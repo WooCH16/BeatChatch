@@ -1,0 +1,363 @@
+{
+  "maps": [
+    {
+      "id": "7a785129-9079-45d5-ab4d-87a8ea0380ed",
+      "bindings": [
+        {
+          "isComposite": true,
+          "interactions": "",
+          "id": "890eeb79-f385-41c3-ba19-6f18aeaf68e0",
+          "processors": "",
+          "path": "2DVector",
+          "isPartOfComposite": false,
+          "name": "WASD",
+          "action": "Move",
+          "groups": ""
+        },
+        {
+          "isComposite": false,
+          "interactions": "",
+          "id": "a26e7452-1be6-42ac-9295-eefca3813262",
+          "processors": "",
+          "path": "<Keyboard>/w",
+          "isPartOfComposite": true,
+          "name": "up",
+          "action": "Move",
+          "groups": "KeyboardMouse"
+        },
+        {
+          "isComposite": false,
+          "interactions": "",
+          "id": "e07aad03-cbdd-4f05-833b-5ffec9764b07",
+          "processors": "",
+          "path": "<Keyboard>/s",
+          "isPartOfComposite": true,
+          "name": "down",
+          "action": "Move",
+          "groups": "KeyboardMouse"
+        },
+        {
+          "isComposite": false,
+          "interactions": "",
+          "id": "ee2caa2a-75f6-4902-8c6b-d392a0c13f0c",
+          "processors": "",
+          "path": "<Keyboard>/a",
+          "isPartOfComposite": true,
+          "name": "left",
+          "action": "Move",
+          "groups": "KeyboardMouse"
+        },
+        {
+          "isComposite": false,
+          "interactions": "",
+          "id": "320271f1-fbcc-4755-87ff-916e2b30e1fe",
+          "processors": "",
+          "path": "<Keyboard>/d",
+          "isPartOfComposite": true,
+          "name": "right",
+          "action": "Move",
+          "groups": "KeyboardMouse"
+        },
+        {
+          "isComposite": false,
+          "interactions": "",
+          "id": "470dbe14-dfe6-4ffa-8fee-36d3d48e4e1e",
+          "processors": "",
+          "path": "<Keyboard>/e",
+          "isPartOfComposite": false,
+          "name": "",
+          "action": "Interact",
+          "groups": "KeyboardMouse"
+        }
+      ],
+      "actions": [
+        {
+          "interactions": "",
+          "initialStateCheck": true,
+          "processors": "",
+          "name": "Move",
+          "expectedControlType": "Vector2",
+          "type": "Value",
+          "id": "f4d82d18-c6d0-46d7-a783-ee94d070311a"
+        },
+        {
+          "interactions": "",
+          "initialStateCheck": false,
+          "processors": "",
+          "name": "Interact",
+          "expectedControlType": "Button",
+          "type": "Button",
+          "id": "713ac273-d062-41ff-afaf-cf7014cd675d"
+        }
+      ],
+      "name": "Field"
+    },
+    {
+      "id": "d3b516aa-146e-4b38-92aa-4e5ab9b5445f",
+      "bindings": [
+        {
+          "isComposite": false,
+          "interactions": "",
+          "id": "29f39c30-8eff-498f-b3fe-011da9b2b909",
+          "processors": "",
+          "path": "<Keyboard>/z",
+          "isPartOfComposite": false,
+          "name": "",
+          "action": "Beat",
+          "groups": "KeyboardMouse"
+        },
+        {
+          "isComposite": false,
+          "interactions": "",
+          "id": "c57a26d9-148c-4a12-adfc-1625ae06cfce",
+          "processors": "",
+          "path": "<Keyboard>/x",
+          "isPartOfComposite": false,
+          "name": "",
+          "action": "Capture",
+          "groups": "KeyboardMouse"
+        }
+      ],
+      "actions": [
+        {
+          "interactions": "",
+          "initialStateCheck": false,
+          "processors": "",
+          "name": "Beat",
+          "expectedControlType": "Button",
+          "type": "Button",
+          "id": "8aceed7c-fa6b-49fa-9278-c9645532a920"
+        },
+        {
+          "interactions": "",
+          "initialStateCheck": false,
+          "processors": "",
+          "name": "Capture",
+          "expectedControlType": "Button",
+          "type": "Button",
+          "id": "7bc31d00-ef7a-40da-a716-074bb03bc538"
+        }
+      ],
+      "name": "Rhythm"
+    },
+    {
+      "id": "d71d9369-7ff4-4c34-82f7-afda074305e1",
+      "bindings": [
+        {
+          "isComposite": false,
+          "interactions": "",
+          "id": "830c307b-ffe3-4070-9108-db1abab57534",
+          "processors": "",
+          "path": "<Keyboard>/escape",
+          "isPartOfComposite": false,
+          "name": "",
+          "action": "Pause",
+          "groups": "KeyboardMouse"
+        }
+      ],
+      "actions": [
+        {
+          "interactions": "",
+          "initialStateCheck": false,
+          "processors": "",
+          "name": "Pause",
+          "expectedControlType": "Button",
+          "type": "Button",
+          "id": "734871bc-ea78-4346-8a6a-9a264161a096"
+        }
+      ],
+      "name": "Common"
+    },
+    {
+      "id": "1ae76819-b0fa-40ee-ae7b-5c251746bd47",
+      "bindings": [
+        {
+          "isComposite": true,
+          "interactions": "",
+          "id": "3d81ba4a-e46d-4d1f-be9d-afc6a0736567",
+          "processors": "",
+          "path": "2DVector",
+          "isPartOfComposite": false,
+          "name": "ArrowKeys",
+          "action": "Navigate",
+          "groups": ""
+        },
+        {
+          "isComposite": false,
+          "interactions": "",
+          "id": "2a7e9403-8dee-49f5-95fc-5612c2acdf91",
+          "processors": "",
+          "path": "<Keyboard>/upArrow",
+          "isPartOfComposite": true,
+          "name": "up",
+          "action": "Navigate",
+          "groups": "KeyboardMouse"
+        },
+        {
+          "isComposite": false,
+          "interactions": "",
+          "id": "d4335260-d7b1-44ba-88e5-63a27ffc5e43",
+          "processors": "",
+          "path": "<Keyboard>/downArrow",
+          "isPartOfComposite": true,
+          "name": "down",
+          "action": "Navigate",
+          "groups": "KeyboardMouse"
+        },
+        {
+          "isComposite": false,
+          "interactions": "",
+          "id": "820330f4-3c85-4f60-9942-ae18287119d1",
+          "processors": "",
+          "path": "<Keyboard>/leftArrow",
+          "isPartOfComposite": true,
+          "name": "left",
+          "action": "Navigate",
+          "groups": "KeyboardMouse"
+        },
+        {
+          "isComposite": false,
+          "interactions": "",
+          "id": "1778f040-e31f-44e6-9ca9-7b21a6d5ee94",
+          "processors": "",
+          "path": "<Keyboard>/rightArrow",
+          "isPartOfComposite": true,
+          "name": "right",
+          "action": "Navigate",
+          "groups": "KeyboardMouse"
+        },
+        {
+          "isComposite": false,
+          "interactions": "",
+          "id": "e234dd7d-3028-4b40-a089-4fc8a70943bb",
+          "processors": "",
+          "path": "<Keyboard>/enter",
+          "isPartOfComposite": false,
+          "name": "",
+          "action": "Submit",
+          "groups": "KeyboardMouse"
+        },
+        {
+          "isComposite": false,
+          "interactions": "",
+          "id": "74b887cc-94fd-4a5c-b35d-ea7a50dc3612",
+          "processors": "",
+          "path": "<Keyboard>/escape",
+          "isPartOfComposite": false,
+          "name": "",
+          "action": "Cancel",
+          "groups": "KeyboardMouse"
+        },
+        {
+          "isComposite": false,
+          "interactions": "",
+          "id": "cd2e9063-a7a9-4f5c-9c7e-91327a6f70e6",
+          "processors": "",
+          "path": "<Mouse>/position",
+          "isPartOfComposite": false,
+          "name": "",
+          "action": "Point",
+          "groups": "KeyboardMouse"
+        },
+        {
+          "isComposite": false,
+          "interactions": "",
+          "id": "f6164053-8996-4cd1-8637-4aa1d90d0576",
+          "processors": "",
+          "path": "<Mouse>/leftButton",
+          "isPartOfComposite": false,
+          "name": "",
+          "action": "Click",
+          "groups": "KeyboardMouse"
+        },
+        {
+          "isComposite": false,
+          "interactions": "",
+          "id": "8e03c7d4-fa43-4b2d-85e3-0c7b7eddd424",
+          "processors": "",
+          "path": "<Mouse>/scroll",
+          "isPartOfComposite": false,
+          "name": "",
+          "action": "ScrollWheel",
+          "groups": "KeyboardMouse"
+        }
+      ],
+      "actions": [
+        {
+          "interactions": "",
+          "initialStateCheck": true,
+          "processors": "",
+          "name": "Navigate",
+          "expectedControlType": "Vector2",
+          "type": "Value",
+          "id": "a4be9436-72e9-4512-ba55-71c691503994"
+        },
+        {
+          "interactions": "",
+          "initialStateCheck": false,
+          "processors": "",
+          "name": "Submit",
+          "expectedControlType": "Button",
+          "type": "Button",
+          "id": "830ea03a-4828-49ef-a47d-57d8d2d649e6"
+        },
+        {
+          "interactions": "",
+          "initialStateCheck": false,
+          "processors": "",
+          "name": "Cancel",
+          "expectedControlType": "Button",
+          "type": "Button",
+          "id": "b9634812-31b1-4c06-8a88-8c3a4cfa0ff6"
+        },
+        {
+          "interactions": "",
+          "initialStateCheck": false,
+          "processors": "",
+          "name": "Point",
+          "expectedControlType": "Vector2",
+          "type": "PassThrough",
+          "id": "5a908ce6-25c2-44f6-8cfa-50e535e3cd45"
+        },
+        {
+          "interactions": "",
+          "initialStateCheck": false,
+          "processors": "",
+          "name": "Click",
+          "expectedControlType": "Button",
+          "type": "PassThrough",
+          "id": "8b7bf560-2bec-4a14-88e0-44f3f72f1296"
+        },
+        {
+          "interactions": "",
+          "initialStateCheck": false,
+          "processors": "",
+          "name": "ScrollWheel",
+          "expectedControlType": "Vector2",
+          "type": "PassThrough",
+          "id": "cea8feb3-d9fe-409c-9841-8b0ad67f5710"
+        }
+      ],
+      "name": "UI"
+    }
+  ],
+  "controlSchemes": [
+    {
+      "devices": [
+        {
+          "devicePath": "<Keyboard>",
+          "isOR": false,
+          "isOptional": false
+        },
+        {
+          "devicePath": "<Mouse>",
+          "isOR": false,
+          "isOptional": true
+        }
+      ],
+      "bindingGroup": "KeyboardMouse",
+      "name": "KeyboardMouse"
+    }
+  ],
+  "name": "GameInputActions"
+}

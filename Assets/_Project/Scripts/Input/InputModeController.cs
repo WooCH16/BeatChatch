@@ -24,6 +24,7 @@ namespace BeatCatch.Input
             uiModule.enabled = false;
             var actions = reader.Actions;
             uiModule.actionsAsset = actions.asset;
+            uiModule.deselectOnBackgroundClick = false;
             if (!ReferencesMatch(actions.asset))
             {
                 ReleaseReferences();

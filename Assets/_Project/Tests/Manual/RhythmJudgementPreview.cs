@@ -18,14 +18,18 @@ namespace BeatCatch.Validation
         {
             textStyle = titleStyle = noteStyle = null;
             judgement.Judged += OnJudged;
+            judgement.CaptureResolved += OnCaptureResolved;
             clock.Started += OnStarted;
         }
         private void OnDisable()
         {
             if (judgement != null) judgement.Judged -= OnJudged;
+            if (judgement != null) judgement.CaptureResolved -= OnCaptureResolved;
             if (clock != null) clock.Started -= OnStarted;
         }
-        private void OnStarted() { latest = "Listen to CALL, wait for RESPONSE. Last X is excluded from Z scoring."; }
+        private void OnStarted() { latest = "Listen to CALL, repeat with Z. Last X: gauge 1 = capture chance 1%."; }
+        private void OnCaptureResolved(CaptureResult result)
+        { latest = $"{result.Message} / Chance {result.ChancePercent:F1}% / Draws {judgement.Battle.Capture.DrawCount}"; }
         private void OnJudged(RhythmJudgementResult result)
         {
             latest = result.Kind == RhythmResultKind.Miss ? "Miss / 놓쳤습니다." :
@@ -50,6 +54,8 @@ namespace BeatCatch.Validation
             var state = judgement.Session;
             double now = input.ToSongTime(AudioSettings.dspTime);
             string phase = "STOPPED";
+            if (judgement.Battle != null && judgement.Battle.IsPaused) phase = "PAUSED / RESUME RESTARTS THIS PHRASE";
+            else if (judgement.Battle != null && judgement.Battle.IsFinished) phase = "RESULT / " + judgement.Battle.Capture.Result.Message;
             if (clock.IsActive && judgement.Chart != null)
             {
                 phase = "READY";

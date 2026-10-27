@@ -1,0 +1,13 @@
+{
+  "source": "C:\\Dev\\GamePrograming\\Art\\CharacterModels\\red-haired-adventurer-thigh-corrected.blend",
+  "sourceSha256": "501b8e3accd10e9b581916c002df4a99d96beac539aa3ee2534c7e8db55e392a",
+  "glbSha256": "7c67cc1d1b4f3130f4a2675fe9bab0740cde3e70c660b388495caedf9482cfb8",
+  "selectedObjects": 69,
+  "bones": 17,
+  "actions": [
+    "Idle",
+    "Walk_InPlace"
+  ],
+  "materialCount": 14,
+  "fbx": "C:\\Dev\\GamePrograming\\MonsterRhythmCapture\\BeatChatch\\Assets\\_Project\\Art\\Player\\RedHairedAdventurer\\RedHairedAdventurer.fbx"
+}

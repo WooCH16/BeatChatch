@@ -19,6 +19,7 @@ namespace BeatCatch.Validation
         [System.NonSerialized] private TimingMeasurementStats screenStats;
         private string latest = "Press START, then Z / X on a beat.";
         private int requests;
+        [SerializeField] private RhythmJudgementController judgement;
         private void OnEnable()
         {
             EnsureStats();
@@ -47,7 +48,14 @@ namespace BeatCatch.Validation
             latest = "Scheduled - inputs accepted after audio starts.";
         }
         private void OnModeChanged(InputMode mode)
-        { if (mode != InputMode.Rhythm) audioPlayer.StopPlayback(); }
+        {
+            if (mode == InputMode.Rhythm && judgement != null && judgement.Battle != null && judgement.Battle.IsPaused)
+                judgement.Resume();
+            else if (mode != InputMode.Rhythm)
+            {
+                if (mode != InputMode.UI || judgement == null || !judgement.Pause()) audioPlayer.StopPlayback();
+            }
+        }
         public void StartAudio() { modes.RequestMode(InputMode.Rhythm); audioPlayer.StartPlayback(); }
         public void StopAudio() { audioPlayer.StopPlayback(); }
         private void OnInputTimed(TimedRhythmInput value)

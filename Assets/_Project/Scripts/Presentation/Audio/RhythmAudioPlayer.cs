@@ -11,6 +11,9 @@ namespace BeatCatch.Audio
         [SerializeField, Min(0.1f)] private float scheduleLeadSeconds = 0.25f;
         private AudioSource source;
         private bool startRequested;
+        private double pendingSongOffset;
+        private double pendingMinimumLead;
+        public bool KeepClockAfterAudio { get; set; }
         public string Status { get; private set; } = "STOPPED";
         public AudioClip Clip => clip;
 
@@ -40,9 +43,17 @@ namespace BeatCatch.Audio
         }
 
         public void StartPlayback()
+        { StartPlaybackFrom(0); }
+        public void StartPlaybackFrom(double songOffset, double minimumLeadSeconds = 0)
         {
             StopPlayback();
             if (clip == null) { Status = "NO AUDIO CLIP"; return; }
+            double duration = (double)clip.samples / clip.frequency;
+            if (double.IsNaN(songOffset) || double.IsInfinity(songOffset) || songOffset < 0 || songOffset >= duration ||
+                double.IsNaN(minimumLeadSeconds) || double.IsInfinity(minimumLeadSeconds) || minimumLeadSeconds < 0)
+                throw new System.ArgumentOutOfRangeException(nameof(songOffset));
+            pendingSongOffset = songOffset;
+            pendingMinimumLead = minimumLeadSeconds;
             startRequested = true;
             if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
             TrySchedule();
@@ -54,10 +65,11 @@ namespace BeatCatch.Audio
             { startRequested = false; Status = "AUDIO LOAD FAILED"; return; }
             if (clip.loadState != AudioDataLoadState.Loaded) { Status = "LOADING"; return; }
             startRequested = false;
-            double start = AudioSettings.dspTime + scheduleLeadSeconds;
+            double start = AudioSettings.dspTime + System.Math.Max(scheduleLeadSeconds, pendingMinimumLead);
             source.clip = clip;
+            source.timeSamples = System.Math.Min(clip.samples - 1, (int)System.Math.Round(pendingSongOffset * clip.frequency));
             source.PlayScheduled(start);
-            clock.Begin(start, (double)clip.samples / clip.frequency);
+            clock.Begin(start, (double)clip.samples / clip.frequency, pendingSongOffset);
             Status = "SCHEDULED";
         }
         private void Update()
@@ -66,7 +78,10 @@ namespace BeatCatch.Audio
             if (!clock.IsActive) return;
             Status = clock.IsScheduled ? "SCHEDULED" : "PLAYING";
             if (AudioSettings.dspTime >= clock.StartDspTime + clock.DurationSeconds)
-            { StopPlayback(); Status = "FINISHED"; }
+            {
+                if (KeepClockAfterAudio) Status = "AUDIO FINISHED / WAITING FOR X";
+                else { StopPlayback(); Status = "FINISHED"; }
+            }
         }
         public void StopPlayback()
         {

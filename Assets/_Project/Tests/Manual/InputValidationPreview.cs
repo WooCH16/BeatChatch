@@ -1,4 +1,5 @@
 using BeatCatch.Input;
+using BeatCatch.Rhythm;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -14,6 +15,7 @@ namespace BeatCatch.Validation
         [SerializeField] private Camera fieldCamera;
         [SerializeField] private Text status;
         [SerializeField] private GameObject resumeButton;
+        [SerializeField] private RhythmJudgementController judgement;
         private Vector2 move;
         private float verticalSpeed;
         private int interactions, beats, captures;
@@ -49,6 +51,8 @@ namespace BeatCatch.Validation
         public void SelectRhythm() { modes.RequestMode(InputMode.Rhythm); }
         public void OpenMenu()
         {
+            if (modes.CurrentMode == InputMode.Rhythm && judgement != null && judgement.Battle != null && judgement.Battle.IsFinished) return;
+            if (judgement != null) judgement.Pause();
             if (modes.CurrentMode != InputMode.UI) returnMode = modes.CurrentMode;
             modes.RequestMode(InputMode.UI);
         }

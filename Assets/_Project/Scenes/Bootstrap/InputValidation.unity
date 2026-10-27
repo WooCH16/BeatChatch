@@ -293,6 +293,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BeatCatch.Rhythm.RhythmJudgementController
   clock: {fileID: 255078293}
   input: {fileID: 255078290}
+  audioPlayer: {fileID: 255078291}
 --- !u!4 &161937490
 Transform:
   m_ObjectHideFlags: 0
@@ -427,6 +428,7 @@ MonoBehaviour:
   timingText: {fileID: 1086363080}
   beatLight: {fileID: 370797874}
   measurementText: {fileID: 376609999}
+  judgement: {fileID: 161937489}
 --- !u!114 &255078290
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1955,13 +1957,13 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: 'START: 128 BPM track / resets measurements.
+  m_Text: 'START: 128 BPM / Call -> Ready -> Response
 
-    Z / X: compare input time to nearest quarter beat.
+    Z: repeat / X: final capture / Esc: pause
 
-    Esc / UI / FIELD stops. START restarts from zero.
+    RESUME restarts the current phrase.
 
-    STOP keeps results. No note judgement or points.'
+    1 gauge = 1% chance / 100+ = 100%.'
 --- !u!222 &819804198
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -2457,6 +2459,7 @@ MonoBehaviour:
   fieldCamera: {fileID: 1839994598}
   status: {fileID: 1216791797}
   resumeButton: {fileID: 365416584}
+  judgement: {fileID: 161937489}
 --- !u!114 &1093916892
 MonoBehaviour:
   m_ObjectHideFlags: 0

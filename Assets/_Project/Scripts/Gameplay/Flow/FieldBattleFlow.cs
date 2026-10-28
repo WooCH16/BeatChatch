@@ -204,7 +204,7 @@ namespace BeatCatch.Flow
             SetState(FieldBattleState.Returning);
             CurrentMonster.Motion.ResetPresentation();
             CurrentMonster.Motion.SetBattleActive(false);
-            if (CurrentMonster.Instance.State == MonsterState.Captured) CurrentMonster.gameObject.SetActive(false);
+            if (CurrentMonster.Instance.State == MonsterState.Captured) Field.Spawner.ScheduleRespawn(CurrentMonster);
             else CurrentMonster.Instance.ReturnToField();
             battleCameraRig.HoldPose();
             battleCameraRig.SetViewActive(false);

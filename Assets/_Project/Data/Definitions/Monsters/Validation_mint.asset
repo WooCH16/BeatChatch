@@ -18,4 +18,4 @@ MonoBehaviour:
   rhythmPatternId: default-128
   prefab: {fileID: 4620324401632297617, guid: d553a0cb34b960f4583798eb6fd49df4, type: 3}
   color: {r: 0.2, g: 0.9, b: 0.65, a: 1}
-  portrait: {fileID: 21300000, guid: 9e153a97e5f45cb4d8ff1f037fd4b9f3, type: 3}
+  portrait: {fileID: -8493615325048322171, guid: 4e524702fc850ce4aaa9db1c452f953f, type: 3}

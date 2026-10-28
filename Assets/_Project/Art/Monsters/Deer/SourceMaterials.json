@@ -1,0 +1,19 @@
+{
+  "materials": [
+    {
+      "name": "tripo_material_81ad20ac-5036-42b7-839a-50bb967278c2",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 1,
+      "baseTexture": "deer_3d_model_basecolor.jpg",
+      "metallicSmoothnessTexture": "deer-metallic-smoothness.png",
+      "normalTexture": "deer_3d_model_normal.png",
+      "normalScale": 1
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "source": "C:\\Dev\\GamePrograming\\Art\\MonsterModels\\boar-tripo-30k-rigged.blend",
+  "sourceSha256": "77cfc7220905a5f303a28bb2e72f7283d8a930a053d9069ffd1502c8fb96530d",
+  "glbSha256": "93af3046d59910e9ced19f466ad51e8f5f7fdfaefcb60055630b971f2721a1bd",
+  "selectedObjects": 2,
+  "bones": 17,
+  "actions": [
+    "Idle",
+    "Walk_InPlace"
+  ],
+  "materialCount": 1,
+  "fbx": "C:\\Dev\\GamePrograming\\MonsterRhythmCapture\\BeatChatch\\Assets\\_Project\\Art\\Monsters\\Boar\\Boar.fbx"
+}

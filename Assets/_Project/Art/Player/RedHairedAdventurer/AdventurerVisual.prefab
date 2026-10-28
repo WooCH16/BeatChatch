@@ -42,27 +42,27 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: a35845abe05a4cb42bd529c5dd715d2b, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.9865338
+      value: 1.7709751
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: a35845abe05a4cb42bd529c5dd715d2b, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.9865338
+      value: 1.7709751
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: a35845abe05a4cb42bd529c5dd715d2b, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.9865338
+      value: 1.7709751
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: a35845abe05a4cb42bd529c5dd715d2b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.000000029802322
+      value: -0.000117845986
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: a35845abe05a4cb42bd529c5dd715d2b, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.058115482
+      value: 0.12907976
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: a35845abe05a4cb42bd529c5dd715d2b, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.01491335
+      value: 0.0054831575
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: a35845abe05a4cb42bd529c5dd715d2b, type: 3}
       propertyPath: m_LocalRotation.w
@@ -96,41 +96,19 @@ PrefabInstance:
       propertyPath: m_Name
       value: RedHairedAdventurer
       objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: a35845abe05a4cb42bd529c5dd715d2b, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 03cfee6d9289c0642b39089e7edae809, type: 2}
+    - target: {fileID: 5866666021909216657, guid: a35845abe05a4cb42bd529c5dd715d2b, type: 3}
+      propertyPath: m_CullingMode
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: a35845abe05a4cb42bd529c5dd715d2b, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 6528041867021093651}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: a35845abe05a4cb42bd529c5dd715d2b, type: 3}
---- !u!1 &1632435157838186697 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: a35845abe05a4cb42bd529c5dd715d2b, type: 3}
-  m_PrefabInstance: {fileID: 1902483807244711320}
-  m_PrefabAsset: {fileID: 0}
---- !u!95 &6528041867021093651
-Animator:
-  serializedVersion: 7
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1632435157838186697}
-  m_Enabled: 1
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: 03cfee6d9289c0642b39089e7edae809, type: 2}
-  m_CullingMode: 0
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_AnimatePhysics: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
 --- !u!4 &2156172590706430579 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: a35845abe05a4cb42bd529c5dd715d2b, type: 3}

@@ -1,0 +1,19 @@
+{
+  "materials": [
+    {
+      "name": "tripo_material_9c0c8be8-037c-49eb-b285-5074d0ec3496",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 1,
+      "baseTexture": "stylized_oak_tree_3d_model_basecolor.jpg",
+      "metallicSmoothnessTexture": "oak-metallic-smoothness.png",
+      "normalTexture": "stylized_oak_tree_3d_model_normal.png",
+      "normalScale": 1
+    }
+  ]
+}

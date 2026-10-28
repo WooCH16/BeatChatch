@@ -1,0 +1,13 @@
+{
+  "source": "C:\\Dev\\GamePrograming\\Art\\MonsterModels\\deer-tripo-30k-rigged.blend",
+  "sourceSha256": "9f849902987134a9a1c540274589b92d0519c7b1942993058af09a63228c288e",
+  "glbSha256": "67d7173cd1fe07257bdd232231c67be98a3898c447da165787b33bca334e8214",
+  "selectedObjects": 2,
+  "bones": 17,
+  "actions": [
+    "Idle",
+    "Walk_InPlace"
+  ],
+  "materialCount": 1,
+  "fbx": "C:\\Dev\\GamePrograming\\MonsterRhythmCapture\\BeatChatch\\Assets\\_Project\\Art\\Monsters\\Deer\\Deer.fbx"
+}

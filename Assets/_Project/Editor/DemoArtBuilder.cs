@@ -191,15 +191,7 @@ namespace BeatCatch.EditorTools
             foreach (string name in new[] { "WallNorth", "WallEast", "WallSouth", "WallWest" }) SetMaterial(scene, name, wood);
             SetMaterial(scene, "FieldObstacle", stone);
             var root = DecorationRoot(scene);
-            for (int i = 0; i < 20; i++)
-            {
-                float angle = i * Mathf.PI * 2 / 20;
-                var tree = Child("RhythmTree" + i, root);
-                tree.localPosition = new Vector3(Mathf.Cos(angle) * 10.2f, 0, Mathf.Sin(angle) * 10.2f);
-                Part("Trunk", tree, disc, wood, new Vector3(0, .7f, 0), new Vector3(.24f, 1.4f, .24f));
-                Part("Crown", tree, pointed, leaves, new Vector3(0, 2f, 0), new Vector3(1.25f, 2.2f, 1.25f));
-                Part("Fruit", tree, round, gold, new Vector3(.4f, 1.9f, .35f), Vector3.one * .21f);
-            }
+            OakTreeBuilder.Populate(root);
             // Small low-profile meadow accents stay away from encounter points and collider volumes.
             for (int i = 0; i < 24; i++)
             {

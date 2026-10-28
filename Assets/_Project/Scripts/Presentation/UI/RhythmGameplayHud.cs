@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using BeatCatch.Flow;
 using BeatCatch.Input;
 using BeatCatch.Rhythm;
@@ -31,6 +32,16 @@ namespace BeatCatch.Presentation
         private const float NoteSize = 60f;
         // 128 BPM / four slots per beat = 117.1875 ms; notes are 65.625 px apart.
         private const float NoteSpeed = 560f;
+        private sealed class NoteFeedback
+        {
+            public Camera Camera;
+            public Vector3 WorldPosition, WorldDrift;
+            public string Text;
+            public Color Color;
+            public double Started;
+        }
+        private readonly List<NoteFeedback> noteFeedback = new List<NoteFeedback>();
+        private const double NoteFeedbackDuration = .3;
 
         private void OnEnable()
         {
@@ -50,10 +61,11 @@ namespace BeatCatch.Presentation
                 else DestroyImmediate(font);
             }
             font = null;
+            noteFeedback.Clear();
             ClearStyles();
         }
         private void ClearStyles() { textStyle = smallStyle = centeredStyle = keyStyle = countdownStyle = null; }
-        private void ClearFeedback() { feedback = ""; feedbackUntil = 0; }
+        private void ClearFeedback() { feedback = ""; feedbackUntil = 0; noteFeedback.Clear(); }
         private void OnJudged(RhythmJudgementResult result)
         {
             switch (result.Kind)
@@ -67,9 +79,71 @@ namespace BeatCatch.Presentation
                 default: return;
             }
             feedbackUntil = Time.unscaledTimeAsDouble + .85;
+            if (result.Kind == RhythmResultKind.Perfect || result.Kind == RhythmResultKind.Good || result.Kind == RhythmResultKind.Miss)
+                AddNoteFeedback(result);
+        }
+
+        private void AddNoteFeedback(RhythmJudgementResult result)
+        {
+            var camera = Camera.main;
+            if (camera == null || judgement.Chart == null || result.CueId < 0 || result.CueId >= judgement.Chart.Cues.Length) return;
+            var cue = judgement.Chart.Cues[result.CueId];
+            double now = timing.ToSongTime(AudioSettings.dspTime);
+            float scale = Mathf.Min(Screen.width / 1440f, Screen.height / 900f);
+            float x = HitX + (float)(cue.SongTime - now) * NoteSpeed;
+            // IMGUI notes have no Transform: snapshot their rendered position on the camera plane.
+            var screen = new Vector3((Screen.width - 1440f * scale) / 2f + (x - NoteSize / 2) * scale,
+                Screen.height - ((Screen.height - 900f * scale) / 2f + LaneY * scale), camera.nearClipPlane + 1f);
+            var world = camera.ScreenToWorldPoint(screen);
+            noteFeedback.Add(new NoteFeedback
+            {
+                Camera = camera, WorldPosition = world,
+                WorldDrift = camera.ScreenToWorldPoint(screen + new Vector3(-40f, 45f, 0) * scale) - world,
+                Text = result.Kind.ToString(), Color = feedbackColor, Started = Time.unscaledTimeAsDouble
+            });
+        }
+        private void Update()
+        {
+            double now = Time.unscaledTimeAsDouble;
+            noteFeedback.RemoveAll(item => item.Camera == null || now - item.Started >= NoteFeedbackDuration);
+        }
+        private void DrawNoteFeedback()
+        {
+            if (noteFeedback.Count == 0) return;
+            EnsureStyles();
+            Matrix4x4 previousMatrix = GUI.matrix;
+            Color previousColor = GUI.color;
+            try
+            {
+                GUI.matrix = Matrix4x4.identity;
+                float scale = Mathf.Min(Screen.width / 1440f, Screen.height / 900f);
+                foreach (var item in noteFeedback)
+                {
+                    if (item.Camera == null || !item.Camera.enabled) continue;
+                    float t = Mathf.Clamp01((float)((Time.unscaledTimeAsDouble - item.Started) / NoteFeedbackDuration));
+                    Vector3 screen = item.Camera.WorldToScreenPoint(item.WorldPosition + item.WorldDrift * t);
+                    Color color = item.Color;
+                    color.a *= 1f - t;
+                    keyStyle.fontSize = Mathf.Max(12, Mathf.RoundToInt(27 * scale));
+                    keyStyle.alignment = TextAnchor.MiddleRight;
+                    Label(new Rect(screen.x - 150 * scale, Screen.height - screen.y - 38 * scale,
+                        150 * scale, 34 * scale), item.Text, keyStyle, color);
+                }
+            }
+            finally
+            {
+                keyStyle.alignment = TextAnchor.MiddleCenter;
+                GUI.color = previousColor; GUI.matrix = previousMatrix;
+            }
         }
 
         private void OnGUI()
+        {
+            DrawGameplayHud();
+            // Draw after the lane, including the last judgement when battle state changes.
+            DrawNoteFeedback();
+        }
+        private void DrawGameplayHud()
         {
             if (flow == null || judgement == null || clock == null || timing == null || input == null ||
                 flow.State != FieldBattleState.Battle || flow.IsPaused || !clock.IsActive ||

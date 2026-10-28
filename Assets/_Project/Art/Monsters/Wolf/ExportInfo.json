@@ -1,0 +1,13 @@
+{
+  "source": "C:\\Dev\\GamePrograming\\Art\\MonsterModels\\wolf-tripo-rigged-50k.blend",
+  "sourceSha256": "ff8d62808f43be4df35799db2b1fc3e86c4fe432dc70a56df6ffd4d6edf20605",
+  "glbSha256": "bf573fbf5dd71e413f0a2a4af93abd95fa2bc165402234b1f7ba7bb038a9ffac",
+  "selectedObjects": 2,
+  "bones": 18,
+  "actions": [
+    "Idle",
+    "Walk_InPlace"
+  ],
+  "materialCount": 1,
+  "fbx": "C:\\Dev\\GamePrograming\\MonsterRhythmCapture\\BeatChatch\\Assets\\_Project\\Art\\Monsters\\Wolf\\Wolf.fbx"
+}

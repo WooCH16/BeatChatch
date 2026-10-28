@@ -1,0 +1,19 @@
+{
+  "materials": [
+    {
+      "name": "tripo_material_1a460c5f-c751-471f-80b5-59ad060a9eeb",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 1,
+      "baseTexture": "fantasy_wolf_3d_model_basecolor.jpg",
+      "metallicSmoothnessTexture": "wolf-metallic-smoothness.png",
+      "normalTexture": "fantasy_wolf_3d_model_normal.png",
+      "normalScale": 1
+    }
+  ]
+}

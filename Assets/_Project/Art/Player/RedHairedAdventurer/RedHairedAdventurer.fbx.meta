@@ -29,8 +29,13 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Leather - warm brown
     second: {fileID: 2100000, guid: 5ed1c91eda15dc94395802af4cbdc38a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: tripo_material_06fbe6ef-b38c-4c2b-8c3b-c505b5475fd7
+    second: {fileID: 2100000, guid: 647cbdc1d37bccb42acae01cbd078f83, type: 2}
   materials:
-    materialImportMode: 2
+    materialImportMode: 1
     materialName: 0
     materialSearch: 1
     materialLocation: 1
@@ -58,8 +63,8 @@ ModelImporter:
     clipAnimations:
     - serializedVersion: 16
       name: Idle
-      takeName: Adventurer - basic deform rig|Idle
-      internalID: -7827408607332099877
+      takeName: character rig|Idle
+      internalID: -9117348716852906625
       firstFrame: 0
       lastFrame: 48
       wrapMode: 0
@@ -87,10 +92,10 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Walk_InPlace
-      takeName: Adventurer - basic deform rig|Walk_InPlace
-      internalID: 701867645637483208
+      takeName: character rig|Walk_InPlace
+      internalID: 6455287417124100806
       firstFrame: 0
-      lastFrame: 32
+      lastFrame: 24
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -127,8 +132,8 @@ ModelImporter:
     importPhysicalCameras: 1
     importVisibility: 1
     importBlendShapes: 1
-    importCameras: 1
-    importLights: 1
+    importCameras: 0
+    importLights: 0
     nodeNameCollisionStrategy: 1
     fileIdsGeneration: 2
     swapUVChannels: 0
@@ -189,7 +194,7 @@ ModelImporter:
   autoGenerateAvatarMappingIfUnspecified: 1
   animationType: 2
   humanoidOversampling: 1
-  avatarSetup: 0
+  avatarSetup: 1
   addHumanoidExtraRootOnlyWhenUsingAvatar: 1
   importBlendShapeDeformPercent: 1
   remapMaterialsIfMaterialImportModeIsNone: 0

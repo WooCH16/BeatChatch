@@ -8,6 +8,7 @@ namespace BeatCatch.Field
     {
         [SerializeField] private CharacterController body;
         [SerializeField] private Renderer visualRenderer;
+        [SerializeField] private bool useDefinitionColor = true;
         [SerializeField] private MonsterMotion motion;
         public MonsterInstance Instance { get; private set; }
         public MonsterDefinition Definition => Instance.Definition;
@@ -19,9 +20,12 @@ namespace BeatCatch.Field
         {
             if (Instance != null) throw new System.InvalidOperationException("Actor already initialized.");
             Instance = instance ?? throw new System.ArgumentNullException(nameof(instance));
-            var properties = new MaterialPropertyBlock();
-            properties.SetColor("_BaseColor", Definition.Color);
-            visualRenderer.SetPropertyBlock(properties);
+            if (useDefinitionColor)
+            {
+                var properties = new MaterialPropertyBlock();
+                properties.SetColor("_BaseColor", Definition.Color);
+                visualRenderer.SetPropertyBlock(properties);
+            }
             destination = transform.position;
             nextWander = Time.time + 2;
             SetFieldActive(true);

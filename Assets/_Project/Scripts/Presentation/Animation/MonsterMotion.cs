@@ -8,6 +8,7 @@ namespace BeatCatch.Presentation
     {
         [SerializeField] private Transform visual;
         [SerializeField] private LineRenderer ring;
+        [SerializeField] private Animator animator;
         [SerializeField, Min(0f)] private float smallJumpHeight = .3f;
         [SerializeField, Min(.01f)] private float smallJumpDuration = .25f;
         [SerializeField, Min(0f)] private float bigJumpHeight = 1.2f;
@@ -27,11 +28,14 @@ namespace BeatCatch.Presentation
         private bool smallJumpActive, callActive;
         private float motionElapsed, callElapsed;
         private Action completed;
+        private Vector3 previousPosition;
+        private static readonly int Walking = Animator.StringToHash("Walking");
         private const float CallDuration = .15f;
 
         private void Awake() { CacheTransforms(); }
         private void OnEnable()
         {
+            previousPosition = transform.position;
             CacheTransforms();
             if (ring != null) ring.enabled = battleActive && !resultLocked;
         }
@@ -173,6 +177,15 @@ namespace BeatCatch.Presentation
             if (jump >= 1f) smallJumpActive = false;
             if (call >= 1f) callActive = false;
             if (!smallJumpActive && !callActive) RestoreVisual();
+        }
+
+        private void LateUpdate()
+        {
+            Vector3 delta = Vector3.ProjectOnPlane(transform.position - previousPosition, Vector3.up);
+            previousPosition = transform.position;
+            if (animator == null) return;
+            animator.speed = paused ? 0 : 1;
+            animator.SetBool(Walking, !paused && !battleActive && delta.sqrMagnitude > .000001f);
         }
 
         private void RestoreVisual()

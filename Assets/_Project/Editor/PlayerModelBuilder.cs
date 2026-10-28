@@ -21,7 +21,7 @@ namespace BeatCatch.EditorTools
         [Serializable] private class MaterialSet { public MaterialInfo[] materials; }
         [Serializable] private class MaterialInfo
         {
-            public string name, normalTexture;
+            public string name, normalTexture, baseTexture, metallicSmoothnessTexture;
             public float[] color;
             public float metallic, roughness, normalScale;
         }
@@ -49,6 +49,28 @@ namespace BeatCatch.EditorTools
                 if (material == null) { material = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(material, path); }
                 material.SetColor("_BaseColor", new Color(info.color[0], info.color[1], info.color[2], info.color[3]).gamma);
                 material.SetFloat("_Metallic", info.metallic); material.SetFloat("_Smoothness", 1 - info.roughness);
+                if (!string.IsNullOrEmpty(info.baseTexture))
+                {
+                    string texturePath = Root + "/Textures/" + info.baseTexture;
+                    AssetDatabase.ImportAsset(texturePath, ImportAssetOptions.ForceSynchronousImport);
+                    var textureImporter = (TextureImporter)AssetImporter.GetAtPath(texturePath);
+                    textureImporter.sRGBTexture = true;
+                    textureImporter.maxTextureSize = 4096;
+                    textureImporter.SaveAndReimport();
+                    material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath));
+                }
+                if (!string.IsNullOrEmpty(info.metallicSmoothnessTexture))
+                {
+                    string texturePath = Root + "/Textures/" + info.metallicSmoothnessTexture;
+                    AssetDatabase.ImportAsset(texturePath, ImportAssetOptions.ForceSynchronousImport);
+                    var textureImporter = (TextureImporter)AssetImporter.GetAtPath(texturePath);
+                    textureImporter.sRGBTexture = false;
+                    textureImporter.alphaSource = TextureImporterAlphaSource.FromInput;
+                    textureImporter.SaveAndReimport();
+                    material.SetTexture("_MetallicGlossMap", AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath));
+                    material.SetFloat("_Smoothness", 1);
+                    material.EnableKeyword("_METALLICSPECGLOSSMAP");
+                }
                 if (!string.IsNullOrEmpty(info.normalTexture))
                 {
                     string texturePath = Root + "/Textures/" + info.normalTexture;

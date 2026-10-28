@@ -147,7 +147,7 @@ namespace BeatCatch.Presentation
             string symbol = call ? "♪" : cue.IsCapture ? captureKey : beatKey;
             if (grade != RhythmGrade.Pending)
             {
-                color = grade == RhythmGrade.Miss ? new Color(.89f, .36f, .35f) : new Color(.46f, .69f, .64f);
+                color = grade == RhythmGrade.Miss ? new Color(.89f, .36f, .35f) : Gold;
                 symbol = grade == RhythmGrade.Miss ? "×" : "✓";
             }
             var box = new Rect(x - NoteSize / 2, LaneY, NoteSize, NoteSize);

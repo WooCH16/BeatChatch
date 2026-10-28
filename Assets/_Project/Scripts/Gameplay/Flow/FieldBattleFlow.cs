@@ -21,12 +21,12 @@ namespace BeatCatch.Flow
         [SerializeField] private InputModeController modes;
         [SerializeField] private FieldPlayerMovement player;
         [SerializeField] private FieldCameraRig cameraRig;
+        [SerializeField] private FieldCameraRig battleCameraRig;
         [SerializeField] private RhythmAudioPlayer audioPlayer;
         [SerializeField] private RhythmJudgementController judgement;
         [SerializeField] private RhythmClock clock;
         [SerializeField] private GameProgress progress;
         [SerializeField] private string fieldScene = "Assets/_Project/Scenes/Field/FieldValidation.unity";
-        [SerializeField] private string battleScene = "Assets/_Project/Scenes/Battle/BattleValidation.unity";
         public FieldBattleState State { get; private set; } = FieldBattleState.LoadingField;
         public bool IsPaused { get; private set; }
         private bool modalOpen;
@@ -47,8 +47,6 @@ namespace BeatCatch.Flow
         public IReadOnlyList<MonsterInstance> Captured => progress != null ? progress.Captured : captured;
         public event Action Changed;
         private readonly List<MonsterInstance> captured = new List<MonsterInstance>();
-        private Vector3 returnPosition, monsterPosition;
-        private Quaternion returnRotation, monsterRotation;
         private double lastMotionTime;
         private void OnEnable()
         {
@@ -76,6 +74,8 @@ namespace BeatCatch.Flow
             Field.Spawner.Spawn();
             player.Teleport(Field.PlayerSpawn.position, Field.PlayerSpawn.rotation);
             cameraRig.SnapField();
+            battleCameraRig.HoldPose();
+            battleCameraRig.SetViewActive(false);
             SceneManager.SetActiveScene(scene);
             Field.Spawner.SetFieldActive(false);
             player.CanMove = false;
@@ -138,27 +138,29 @@ namespace BeatCatch.Flow
             var actor = FindTarget();
             if (actor == null || !actor.Instance.TryEnterEncounter()) return;
             CurrentMonster = actor; Target = null; EncounterCount++;
-            returnPosition = player.transform.position; returnRotation = player.transform.rotation;
-            monsterPosition = actor.transform.position; monsterRotation = actor.transform.rotation;
             player.CanMove = false; Field.Spawner.SetFieldActive(false);
             Mode(InputMode.Transition);
             SetState(FieldBattleState.EnteringBattle);
-            StartCoroutine(EnterBattle());
+            EnterBattle();
         }
-        private IEnumerator EnterBattle()
+        private void EnterBattle()
         {
-            yield return SceneManager.LoadSceneAsync(battleScene, LoadSceneMode.Additive);
-            while (IsPaused) yield return null;
-            var scene = SceneManager.GetSceneByPath(battleScene);
-            var bindings = Find<BattleSceneBindings>(scene);
-            CurrentMonster.transform.SetParent(null, true);
-            SceneManager.MoveGameObjectToScene(CurrentMonster.gameObject, scene);
-            CurrentMonster.Teleport(bindings.MonsterAnchor.position, bindings.MonsterAnchor.rotation);
             CurrentMonster.Motion.ResetPresentation();
             CurrentMonster.Motion.SetBattleActive(true);
-            player.Teleport(bindings.PlayerAnchor.position, bindings.PlayerAnchor.rotation);
-            SceneManager.SetActiveScene(scene);
-            cameraRig.TransitionTo(bindings.CameraPose.position, bindings.CameraPose.rotation, false, StartBattle);
+            cameraRig.HoldPose();
+            cameraRig.SetViewActive(false);
+            battleCameraRig.HoldPose();
+            battleCameraRig.transform.SetPositionAndRotation(cameraRig.transform.position, cameraRig.transform.rotation);
+            battleCameraRig.SetViewActive(true);
+            Vector3 right = Vector3.ProjectOnPlane(CurrentMonster.transform.position - player.transform.position, Vector3.up).normalized;
+            if (right.sqrMagnitude < .001f) right = player.transform.right;
+            Vector3 forward = Vector3.Cross(right, Vector3.up);
+            Vector3 focus = (player.transform.position + CurrentMonster.transform.position) * .5f + Vector3.up * .9f;
+            // Raise the subjects above the screen-space rhythm lane without moving either actor.
+            Vector3 position = focus - forward * 8f + Vector3.up * 7f;
+            Quaternion rotation = Quaternion.LookRotation(focus - position);
+            position -= rotation * Vector3.up * .7f;
+            battleCameraRig.TransitionTo(position, rotation, false, StartBattle);
         }
         private void StartBattle()
         {
@@ -200,24 +202,14 @@ namespace BeatCatch.Flow
             if (State != FieldBattleState.Result || IsPaused) return;
             Mode(InputMode.Transition);
             SetState(FieldBattleState.Returning);
-            StartCoroutine(Return());
-        }
-        private IEnumerator Return()
-        {
-            var scene = SceneManager.GetSceneByPath(fieldScene);
             CurrentMonster.Motion.ResetPresentation();
             CurrentMonster.Motion.SetBattleActive(false);
-            SceneManager.MoveGameObjectToScene(CurrentMonster.gameObject, scene);
-            CurrentMonster.transform.SetParent(Field.Spawner.transform, true);
             if (CurrentMonster.Instance.State == MonsterState.Captured) CurrentMonster.gameObject.SetActive(false);
-            else { CurrentMonster.Instance.ReturnToField(); CurrentMonster.Teleport(monsterPosition, monsterRotation); }
-            player.Teleport(returnPosition, returnRotation);
-            SceneManager.SetActiveScene(scene);
-            bool cameraDone = false;
-            cameraRig.TransitionTo(cameraRig.FieldPosition, cameraRig.FieldRotation, true, () => cameraDone = true);
-            while (!cameraDone) yield return null;
-            yield return SceneManager.UnloadSceneAsync(battleScene);
-            while (IsPaused) yield return null;
+            else CurrentMonster.Instance.ReturnToField();
+            battleCameraRig.HoldPose();
+            battleCameraRig.SetViewActive(false);
+            cameraRig.SetViewActive(true);
+            cameraRig.ResumeFollowing();
             CurrentMonster = null;
             ReturnCount++;
             Field.Spawner.SetFieldActive(true);
@@ -234,6 +226,7 @@ namespace BeatCatch.Flow
             Field.Spawner.SetFieldActive(false);
             if (CurrentMonster != null) CurrentMonster.Motion.SetPaused(true);
             cameraRig.Paused = true;
+            battleCameraRig.Paused = true;
             Mode(InputMode.UI);
             Changed?.Invoke();
         }
@@ -243,6 +236,7 @@ namespace BeatCatch.Flow
             if (!IsPaused || ModalOpen) return;
             IsPaused = false;
             cameraRig.Paused = false;
+            battleCameraRig.Paused = false;
             if (CurrentMonster != null) CurrentMonster.Motion.SetPaused(false);
             if (State == FieldBattleState.Battle) { judgement.Resume(); Mode(InputMode.Rhythm); }
             else if (State == FieldBattleState.Field)

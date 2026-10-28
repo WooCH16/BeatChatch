@@ -14,12 +14,16 @@ namespace BeatCatch.Rhythm
         public string MonsterInstanceId { get; }
         public string MonsterDefinitionId { get; }
         public event Action<CaptureResult> Resolved;
+        public event Action<int> RoundCleared;
+        private readonly RhythmChart chart;
+        private int clearedRounds;
         private int segmentIndex;
         private RhythmJudgementSnapshot snapshot;
 
         public RhythmBattleSession(RhythmChart chart, double secondsPerBeat, Func<double> random,
             string monsterInstanceId = "", string monsterDefinitionId = "")
         {
+            this.chart = chart;
             MonsterInstanceId = monsterInstanceId;
             MonsterDefinitionId = monsterDefinitionId;
             Judgement = new RhythmJudgementSession(chart);
@@ -30,7 +34,7 @@ namespace BeatCatch.Rhythm
                 if (cue.IsCapture) { captures++; captureTime = cue.SongTime; }
             if (captures != 1) throw new ArgumentException("Exactly one final capture cue required.", nameof(chart));
             Capture = new RhythmCaptureAttempt(captureTime, random);
-            Capture.Resolved += result => Resolved?.Invoke(result);
+            Capture.Resolved += result => { CompleteRound(CurrentSegment.Round); Resolved?.Invoke(result); };
             snapshot = Judgement.CaptureSnapshot();
         }
 
@@ -42,6 +46,7 @@ namespace BeatCatch.Rhythm
                 var previous = CurrentSegment;
                 var next = Segments[++segmentIndex];
                 Judgement.Advance(next.Start);
+                if (previous.Round != next.Round) CompleteRound(previous.Round);
                 // Ready has no scoring except the upcoming Response's early window.
                 // Reuse its entry snapshot, captured before that window opened.
                 bool responseAfterReady = next.Kind == RhythmPhaseKind.Response && previous.Kind == RhythmPhaseKind.Ready &&
@@ -50,6 +55,23 @@ namespace BeatCatch.Rhythm
             }
             Judgement.Advance(correctedSongTime);
             Capture.Advance(correctedSongTime, Judgement.Gauge);
+        }
+
+        private void CompleteRound(int round)
+        {
+            int flag = 1 << (round - 1);
+            if ((clearedRounds & flag) != 0) return;
+            bool hasNotes = false;
+            foreach (var cue in chart.Cues)
+            {
+                if (cue.Round != round || cue.IsCapture) continue;
+                hasNotes = true;
+                var grade = Judgement.GetGrade(cue.Id);
+                if (grade != RhythmGrade.Perfect && grade != RhythmGrade.Good) return;
+            }
+            if (!hasNotes) return;
+            clearedRounds |= flag;
+            RoundCleared?.Invoke(round);
         }
 
         public RhythmJudgementResult PressBeat(double correctedSongTime)

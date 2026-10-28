@@ -18,7 +18,63 @@ namespace BeatCatch.Tests.Manual
             Timeline();
             CaptureWindowsAndProbability();
             BattleFlowAndRollback();
+            RoundClearEvents();
             return checks + " flow checks passed (snapshot, timeline, capture, battle rollback).";
+        }
+
+        private static void RoundClearEvents()
+        {
+            var chart = RhythmChart.CreateDefault(Beat);
+            var battle = new RhythmBattleSession(chart, Beat, () => 1d);
+            var rounds = new System.Collections.Generic.List<int>();
+            battle.RoundCleared += rounds.Add;
+            foreach (var cue in chart.Cues)
+            {
+                if (cue.IsCapture) continue;
+                battle.PressBeat(cue.SongTime - (cue.Id % 2 == 0 ? 0 : .09));
+                if (cue.Id == 7) Equal(rounds.Count, 0, "first response alone does not clear a round");
+                if (cue.Id == 15) Equal(rounds.Count, 0, "last note waits for round end");
+            }
+            Equal(rounds.Count, 2, "first two rounds clear at their boundaries");
+            Equal(rounds[0], 1, "round one emits once");
+            Equal(rounds[1], 2, "round two emits once");
+            battle.Advance(chart.DurationSeconds + 1);
+            Equal(rounds.Count, 3, "last round clears even when final X is missed");
+            Equal(rounds[2], 3, "last round is reported");
+            battle.Advance(chart.DurationSeconds + 2);
+            Equal(rounds.Count, 3, "finished battle never repeats clear");
+
+            battle = new RhythmBattleSession(chart, Beat, () => 1d);
+            int emitted = 0;
+            battle.RoundCleared += _ => emitted++;
+            foreach (var cue in chart.Cues)
+                if (cue.Round == 1 && cue.Id != 0) battle.PressBeat(cue.SongTime);
+            battle.Advance(chart.Phrases[1].End);
+            Equal(emitted, 0, "one Miss blocks the round clear");
+
+            battle = new RhythmBattleSession(chart, Beat, () => 1d);
+            emitted = 0;
+            battle.RoundCleared += _ => emitted++;
+            foreach (var cue in chart.Cues)
+                if (cue.Round == 1) battle.PressBeat(cue.SongTime);
+            double boundary = chart.Phrases[1].End;
+            battle.Advance(boundary);
+            Equal(emitted, 1, "round boundary emits clear");
+            Check(battle.Pause(boundary + .1), "pause after clear");
+            double restart = battle.Resume();
+            battle.Advance(restart);
+            Equal(emitted, 1, "pause resume never repeats a cleared round");
+
+            battle = new RhythmBattleSession(chart, Beat, () => 1d);
+            emitted = 0;
+            bool clearBeforeCaptureResult = false;
+            battle.RoundCleared += _ => emitted++;
+            battle.Resolved += _ => clearBeforeCaptureResult = emitted == 3;
+            foreach (var cue in chart.Cues)
+                if (!cue.IsCapture) battle.PressBeat(cue.SongTime);
+            Check(battle.PressCapture(chart.Cues[chart.Cues.Length - 1].SongTime - .09), "early final X accepted");
+            Check(clearBeforeCaptureResult, "last round clear precedes capture result");
+            Equal(emitted, 3, "early X still clears exactly three rounds");
         }
 
         private static void SnapshotRollback()

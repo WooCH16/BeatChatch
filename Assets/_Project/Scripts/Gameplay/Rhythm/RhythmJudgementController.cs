@@ -16,6 +16,7 @@ namespace BeatCatch.Rhythm
         public RhythmJudgementSession Session { get; private set; }
         public RhythmBattleSession Battle { get; private set; }
         public event Action<CaptureResult> CaptureResolved;
+        public event Action<int> RoundCleared;
         private int sessionId;
         private bool resuming;
         public string MonsterInstanceId { get; private set; } = "";
@@ -42,7 +43,7 @@ namespace BeatCatch.Rhythm
             if (clock != null) clock.Started -= BeginSession;
             if (input != null) { input.InputTimed -= OnInput; input.InputFrameCompleted -= Advance; }
             if (Session != null) Session.Judged -= Forward;
-            if (Battle != null) Battle.Resolved -= OnResolved;
+            if (Battle != null) { Battle.Resolved -= OnResolved; Battle.RoundCleared -= OnRoundCleared; }
         }
         private void BeginSession()
         {
@@ -54,13 +55,14 @@ namespace BeatCatch.Rhythm
                 return;
             }
             if (Session != null) Session.Judged -= Forward;
-            if (Battle != null) Battle.Resolved -= OnResolved;
+            if (Battle != null) { Battle.Resolved -= OnResolved; Battle.RoundCleared -= OnRoundCleared; }
             Chart = RhythmChart.CreateDefault(clock.SecondsPerBeat);
             Battle = new RhythmBattleSession(Chart, clock.SecondsPerBeat, () => UnityEngine.Random.value,
                 MonsterInstanceId, MonsterDefinitionId);
             Session = Battle.Judgement;
             Session.Judged += Forward;
             Battle.Resolved += OnResolved;
+            Battle.RoundCleared += OnRoundCleared;
             sessionId = clock.SessionId;
             ConfigureInputTail();
         }
@@ -76,6 +78,7 @@ namespace BeatCatch.Rhythm
             else Battle.PressBeat(value.SongTime);
         }
         private void Forward(RhythmJudgementResult result) { Judged?.Invoke(result); }
+        private void OnRoundCleared(int round) { RoundCleared?.Invoke(round); }
         private void Advance(double correctedSongTime)
         {
             if (clock.IsActive && Battle != null) Battle.Advance(correctedSongTime);

@@ -28,8 +28,9 @@ namespace BeatCatch.Input
             new RebindTarget("field.move.left", "왼쪽 이동", "Field/Move", 3),
             new RebindTarget("field.move.right", "오른쪽 이동", "Field/Move", 4),
             new RebindTarget("field.interact", "상호작용", "Field/Interact", 0),
-            new RebindTarget("rhythm.beat", "리듬 입력", "Rhythm/Beat", 0),
-            new RebindTarget("rhythm.capture", "포획 입력", "Rhythm/Capture", 0)
+            new RebindTarget("rhythm.beat", "왼쪽 레인", "Rhythm/Beat", 0),
+            new RebindTarget("rhythm.laneJ", "가운데 레인", "Rhythm/LaneJ", 0),
+            new RebindTarget("rhythm.capture", "오른쪽 레인 / 포획", "Rhythm/Capture", 0)
         });
         private InputActionRebindingExtensions.RebindingOperation operation;
         private InputMode previousMode;
@@ -176,6 +177,10 @@ namespace BeatCatch.Input
                         if (!(token is JObject entry) || !PropertiesAllowed(entry, "action", "id", "path", "interactions", "processors") ||
                             entry["id"]?.Type != JTokenType.String || !Guid.TryParse((string)entry["id"], out Guid bindingId))
                             return Fail("알 수 없는 키 설정 항목입니다.");
+                        // Pre-three-lane rhythm bindings are deliberately retired; keep other saved settings.
+                        if ((bindingId == new Guid("29f39c30-8eff-498f-b3fe-011da9b2b909") && (string)entry["action"] == "Rhythm/Beat") ||
+                            (bindingId == new Guid("c57a26d9-148c-4a12-adfc-1625ae06cfce") && (string)entry["action"] == "Rhythm/Capture"))
+                            continue;
                         bool found = false;
                         foreach (var target in targets)
                         {

@@ -9,6 +9,7 @@ namespace BeatCatch.Input
     public readonly struct TimedRhythmInput
     {
         public bool IsCapture { get; }
+        public int Lane { get; }
         public InputTimestamp Original { get; }
         public double DspTime { get; }
         public double SongTime { get; }
@@ -16,8 +17,8 @@ namespace BeatCatch.Input
         public double ErrorSeconds { get; }
         public int SessionId { get; }
         public TimedRhythmInput(bool capture, InputTimestamp original, double dspTime, double songTime,
-            int nearestBeat, double error, int sessionId)
-        { IsCapture = capture; Original = original; DspTime = dspTime; SongTime = songTime;
+            int nearestBeat, double error, int sessionId, int lane = 0)
+        { Lane = lane; IsCapture = capture; Original = original; DspTime = dspTime; SongTime = songTime;
             NearestBeatIndex = nearestBeat; ErrorSeconds = error; SessionId = sessionId; }
     }
 
@@ -48,8 +49,7 @@ namespace BeatCatch.Input
 
         private void OnEnable()
         {
-            reader.BeatRequested += OnBeat;
-            reader.CaptureRequested += OnCapture;
+            reader.LaneRequested += OnLane;
             clock.Started += RefreshAnchors;
             clock.Stopped += ClearAnchors;
             InputSystem.onBeforeUpdate += BeforeInputUpdate;
@@ -58,7 +58,7 @@ namespace BeatCatch.Input
         }
         private void OnDisable()
         {
-            if (reader != null) { reader.BeatRequested -= OnBeat; reader.CaptureRequested -= OnCapture; }
+            if (reader != null) reader.LaneRequested -= OnLane;
             if (clock != null) { clock.Started -= RefreshAnchors; clock.Stopped -= ClearAnchors; }
             InputSystem.onBeforeUpdate -= BeforeInputUpdate;
             InputSystem.onAfterUpdate -= AfterInputUpdate;
@@ -99,9 +99,8 @@ namespace BeatCatch.Input
             double anchor = timestamp.Clock == InputClock.InputSystem ? InputAnchorSeconds : RealtimeAnchorSeconds;
             return DspAnchorSeconds + (timestamp.Seconds - anchor);
         }
-        private void OnBeat(InputTimestamp timestamp) { HandleInput(timestamp, false); }
-        private void OnCapture(InputTimestamp timestamp) { HandleInput(timestamp, true); }
-        private void HandleInput(InputTimestamp timestamp, bool capture)
+        private void OnLane(int lane, InputTimestamp timestamp) { HandleInput(timestamp, lane); }
+        private void HandleInput(InputTimestamp timestamp, int lane)
         {
             if (!HasCalibration || !clock.IsActive || calibratedSession != clock.SessionId) return;
             double dsp = ToDspTime(timestamp);
@@ -110,7 +109,7 @@ namespace BeatCatch.Input
             int beat = Math.Max(0, Math.Min(clock.TotalBeats - 1,
                 (int)Math.Round(songTime / clock.SecondsPerBeat, MidpointRounding.AwayFromZero)));
             double error = songTime - beat * clock.SecondsPerBeat;
-            InputTimed?.Invoke(new TimedRhythmInput(capture, timestamp, dsp, songTime, beat, error, clock.SessionId));
+            InputTimed?.Invoke(new TimedRhythmInput(false, timestamp, dsp, songTime, beat, error, clock.SessionId, lane));
         }
     }
 }

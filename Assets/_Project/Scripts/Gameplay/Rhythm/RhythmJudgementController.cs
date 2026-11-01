@@ -75,7 +75,7 @@ namespace BeatCatch.Rhythm
         {
             if (Battle == null || value.SessionId != sessionId) return;
             if (value.IsCapture) Battle.PressCapture(value.SongTime);
-            else Battle.PressBeat(value.SongTime);
+            else Battle.PressBeat(value.SongTime, value.Lane);
         }
         private void Forward(RhythmJudgementResult result) { Judged?.Invoke(result); }
         private void OnRoundCleared(int round) { RoundCleared?.Invoke(round); }

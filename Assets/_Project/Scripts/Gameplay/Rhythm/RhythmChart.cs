@@ -9,8 +9,9 @@ namespace BeatCatch.Rhythm
         public int Round { get; }
         public int Pair { get; }
         public bool IsCapture { get; }
-        public RhythmCue(int id, double songTime, int round, int pair, bool isCapture = false)
-        { Id = id; SongTime = songTime; Round = round; Pair = pair; IsCapture = isCapture; }
+        public int Lane { get; }
+        public RhythmCue(int id, double songTime, int round, int pair, bool isCapture = false, int lane = 0)
+        { Id = id; SongTime = songTime; Round = round; Pair = pair; IsCapture = isCapture; Lane = lane; }
     }
 
     public readonly struct RhythmPhrase
@@ -38,7 +39,7 @@ namespace BeatCatch.Rhythm
             Phrases = (RhythmPhrase[])phrases.Clone();
             DurationSeconds = duration;
             for (int i = 0; i < Cues.Length; i++)
-                if (Cues[i].Id != i || !Finite(Cues[i].SongTime) || Cues[i].SongTime < 0 ||
+                if (Cues[i].Id != i || Cues[i].Lane < 0 || Cues[i].Lane > 2 || !Finite(Cues[i].SongTime) || Cues[i].SongTime < 0 ||
                     Cues[i].SongTime >= duration || (i > 0 && Cues[i].SongTime <= Cues[i - 1].SongTime))
                     throw new ArgumentException("Cue IDs must be consecutive and times strictly increasing.");
             for (int i = 0; i < Phrases.Length; i++)
@@ -66,11 +67,14 @@ namespace BeatCatch.Rhythm
                 {
                     double start = (beat + 12) * secondsPerBeat;
                     phrases[phraseIndex++] = new RhythmPhrase(start, start + 8 * secondsPerBeat, round, pair);
+                    int noteIndex = 0;
                     foreach (int slot in patterns[round - 1])
                     {
                         bool capture = round == 3 && pair == 2 && slot == 30;
-                        cues[cueIndex] = new RhythmCue(cueIndex, start + slot * secondsPerBeat / 4, round, pair, capture);
+                        int lane = capture ? 2 : noteIndex % 3;
+                        cues[cueIndex] = new RhythmCue(cueIndex, start + slot * secondsPerBeat / 4, round, pair, capture, lane);
                         cueIndex++;
+                        noteIndex++;
                     }
                     beat += 20;
                 }

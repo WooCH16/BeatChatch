@@ -31,7 +31,7 @@ namespace BeatCatch.Presentation
         private GameObject startPanel, monsterPanel, settingsPanel, helpPanel;
         private Text emptyText, pageText, volumeText, offsetText, bindingStatus, helpText, saveStatus;
         private Button startButton, monsterTop, settingsTop, monsterBack, settingsBack, helpBack, retry;
-        private Button beatButton, captureButton, previous, next;
+        private Button beatButton, middleButton, captureButton, previous, next;
         private Slider volume, offset;
         private readonly GameObject[] cards = new GameObject[2];
         private readonly Image[] cardImages = new Image[2];
@@ -131,10 +131,11 @@ namespace BeatCatch.Presentation
         {
             monsterTop = Button("MonstersMenu", transform, "몬스터", new Vector2(-490, 355), () => Open(GameMenu.Monsters), 230);
             settingsTop = Button("SettingsMenu", transform, "설정", new Vector2(520, 355), () => Open(GameMenu.Settings), 180);
-            beatButton = Button("BeatInput", transform, "Z", new Vector2(-110, -367), input.RequestBeatFromUI, 180);
-            captureButton = Button("CaptureInput", transform, "X", new Vector2(110, -367), input.RequestCaptureFromUI, 180);
+            beatButton = Button("BeatInput", transform, "F", new Vector2(-200, -395), () => input.RequestLaneFromUI(0), 180);
+            middleButton = Button("LaneJInput", transform, "J", new Vector2(0, -395), () => input.RequestLaneFromUI(1), 180);
+            captureButton = Button("CaptureInput", transform, "Space", new Vector2(200, -395), () => input.RequestLaneFromUI(2), 180);
             AddIcon(monsterTop, collectionIcon); AddIcon(settingsTop, settingsIcon);
-            AddIcon(beatButton, rhythmIcon); AddIcon(captureButton, captureIcon);
+            AddIcon(beatButton, rhythmIcon); AddIcon(middleButton, rhythmIcon); AddIcon(captureButton, captureIcon);
             startPanel = Panel("StartScreen", "BEATCATCH");
             Label("Subtitle", startPanel.transform, "박자를 따라 몬스터를 만나보세요", new Vector2(1100, 65), new Vector2(0, 230), 26);
             startButton = Button("Start", startPanel.transform, "탐험 시작 · Enter", new Vector2(0, 90), flow.BeginAdventure);
@@ -170,8 +171,8 @@ namespace BeatCatch.Presentation
                 string id = rebinding.Targets[i].Id;
                 bindingButtons[i] = Button("Binding" + i, settingsPanel.transform, "", new Vector2(i % 2 == 0 ? -275 : 275, 65 - i / 2 * 70), () => rebinding.Begin(id), 500);
             }
-            Button("ResetBindings", settingsPanel.transform, "키 기본값 복원", new Vector2(275, -145), rebinding.ResetDefaults, 500);
-            bindingStatus = Label("BindingStatus", settingsPanel.transform, "", new Vector2(1170, 95), new Vector2(0, -245), 22);
+            Button("ResetBindings", settingsPanel.transform, "키 기본값 복원", new Vector2(0, -215), rebinding.ResetDefaults, 500);
+            bindingStatus = Label("BindingStatus", settingsPanel.transform, "", new Vector2(1170, 95), new Vector2(0, -275), 22);
             settingsBack = Button("Back", settingsPanel.transform, "돌아가기 · Esc", new Vector2(0, -345), Close);
             helpPanel = Panel("ControlsHelp", "조작 안내");
             helpText = Label("Instructions", helpPanel.transform, "", new Vector2(1130, 500), new Vector2(0, 0), 25);
@@ -279,7 +280,7 @@ namespace BeatCatch.Presentation
         {
             helpText.text = "이동  " + rebinding.GetBindingDisplayString("field.move.up") + " / " + rebinding.GetBindingDisplayString("field.move.left") + " / " + rebinding.GetBindingDisplayString("field.move.down") + " / " + rebinding.GetBindingDisplayString("field.move.right") +
                 "\n정면의 몬스터와 조우  [" + rebinding.GetBindingDisplayString("field.interact") + "]" +
-                "\n\n파란 CALL은 듣고, 민트색 RESPONSE는 [" + rebinding.GetBindingDisplayString("rhythm.beat") + "]로 따라 하세요." +
+                "\n\n파란 CALL은 듣고, RESPONSE는 노트에 맞춰 [" + rebinding.GetBindingDisplayString("rhythm.beat") + "] / [" + rebinding.GetBindingDisplayString("rhythm.laneJ") + "] / [" + rebinding.GetBindingDisplayString("rhythm.capture") + "]로 따라 하세요." +
                 "\n마지막 금색 노트는 [" + rebinding.GetBindingDisplayString("rhythm.capture") + "] · 게이지 1점 = 확률 1%." +
                 "\n100점 이상은 100% · 마지막 노트를 놓치면 놓쳤습니다." +
                 "\n\nEsc 일시정지 / 돌아가기 · 방향키 선택 · Enter 실행" +
@@ -288,11 +289,12 @@ namespace BeatCatch.Presentation
         private void Update()
         {
             bool battle = flow.State == FieldBattleState.Battle && !flow.IsPaused && CurrentMenu == GameMenu.None;
-            beatButton.gameObject.SetActive(battle); captureButton.gameObject.SetActive(battle);
+            beatButton.gameObject.SetActive(battle); middleButton.gameObject.SetActive(battle); captureButton.gameObject.SetActive(battle);
             if (battle)
             {
                 beatButton.GetComponentInChildren<Text>().text = rebinding.GetBindingDisplayString("rhythm.beat") + " · 리듬";
-                captureButton.GetComponentInChildren<Text>().text = rebinding.GetBindingDisplayString("rhythm.capture") + " · 포획";
+                middleButton.GetComponentInChildren<Text>().text = rebinding.GetBindingDisplayString("rhythm.laneJ") + " · 리듬";
+                captureButton.GetComponentInChildren<Text>().text = rebinding.GetBindingDisplayString("rhythm.capture") + " · 리듬/포획";
             }
         }
     }

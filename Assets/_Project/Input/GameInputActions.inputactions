@@ -98,9 +98,9 @@
         {
           "isComposite": false,
           "interactions": "",
-          "id": "29f39c30-8eff-498f-b3fe-011da9b2b909",
+          "id": "e7b25e7b-239b-4b3b-95b8-75c9b8c7933a",
           "processors": "",
-          "path": "<Keyboard>/z",
+          "path": "<Keyboard>/f",
           "isPartOfComposite": false,
           "name": "",
           "action": "Beat",
@@ -109,12 +109,23 @@
         {
           "isComposite": false,
           "interactions": "",
-          "id": "c57a26d9-148c-4a12-adfc-1625ae06cfce",
+          "id": "6ba366f1-2cc6-4bb2-94aa-d12355cf1299",
           "processors": "",
-          "path": "<Keyboard>/x",
+          "path": "<Keyboard>/space",
           "isPartOfComposite": false,
           "name": "",
           "action": "Capture",
+          "groups": "KeyboardMouse"
+        },
+        {
+          "isComposite": false,
+          "interactions": "",
+          "id": "ce91707b-fd9b-479e-b092-39542c3fb0c3",
+          "processors": "",
+          "path": "<Keyboard>/j",
+          "isPartOfComposite": false,
+          "name": "",
+          "action": "LaneJ",
           "groups": "KeyboardMouse"
         }
       ],
@@ -136,6 +147,15 @@
           "expectedControlType": "Button",
           "type": "Button",
           "id": "7bc31d00-ef7a-40da-a716-074bb03bc538"
+        },
+        {
+          "interactions": "",
+          "initialStateCheck": false,
+          "processors": "",
+          "name": "LaneJ",
+          "expectedControlType": "Button",
+          "type": "Button",
+          "id": "df930db6-10bb-48f8-a5e8-e4e529fe6b9a"
         }
       ],
       "name": "Rhythm"

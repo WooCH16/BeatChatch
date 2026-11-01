@@ -207,13 +207,23 @@ namespace BeatCatch.Input
                     ""interactions"": """",
                     ""initialStateCheck"": false,
                     ""priority"": 0
+                },
+                {
+                    ""name"": ""LaneJ"",
+                    ""type"": ""Button"",
+                    ""id"": ""df930db6-10bb-48f8-a5e8-e4e529fe6b9a"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
                 }
             ],
             ""bindings"": [
                 {
                     ""name"": """",
-                    ""id"": ""29f39c30-8eff-498f-b3fe-011da9b2b909"",
-                    ""path"": ""<Keyboard>/z"",
+                    ""id"": ""e7b25e7b-239b-4b3b-95b8-75c9b8c7933a"",
+                    ""path"": ""<Keyboard>/f"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""KeyboardMouse"",
@@ -223,12 +233,23 @@ namespace BeatCatch.Input
                 },
                 {
                     ""name"": """",
-                    ""id"": ""c57a26d9-148c-4a12-adfc-1625ae06cfce"",
-                    ""path"": ""<Keyboard>/x"",
+                    ""id"": ""6ba366f1-2cc6-4bb2-94aa-d12355cf1299"",
+                    ""path"": ""<Keyboard>/space"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""KeyboardMouse"",
                     ""action"": ""Capture"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""ce91707b-fd9b-479e-b092-39542c3fb0c3"",
+                    ""path"": ""<Keyboard>/j"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""KeyboardMouse"",
+                    ""action"": ""LaneJ"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -469,6 +490,7 @@ namespace BeatCatch.Input
             m_Rhythm = asset.FindActionMap("Rhythm", throwIfNotFound: true);
             m_Rhythm_Beat = m_Rhythm.FindAction("Beat", throwIfNotFound: true);
             m_Rhythm_Capture = m_Rhythm.FindAction("Capture", throwIfNotFound: true);
+            m_Rhythm_LaneJ = m_Rhythm.FindAction("LaneJ", throwIfNotFound: true);
             // Common
             m_Common = asset.FindActionMap("Common", throwIfNotFound: true);
             m_Common_Pause = m_Common.FindAction("Pause", throwIfNotFound: true);
@@ -672,6 +694,7 @@ namespace BeatCatch.Input
         private List<IRhythmActions> m_RhythmActionsCallbackInterfaces = new List<IRhythmActions>();
         private readonly InputAction m_Rhythm_Beat;
         private readonly InputAction m_Rhythm_Capture;
+        private readonly InputAction m_Rhythm_LaneJ;
         /// <summary>
         /// Provides access to input actions defined in input action map "Rhythm".
         /// </summary>
@@ -691,6 +714,10 @@ namespace BeatCatch.Input
             /// Provides access to the underlying input action "Rhythm/Capture".
             /// </summary>
             public InputAction @Capture => m_Wrapper.m_Rhythm_Capture;
+            /// <summary>
+            /// Provides access to the underlying input action "Rhythm/LaneJ".
+            /// </summary>
+            public InputAction @LaneJ => m_Wrapper.m_Rhythm_LaneJ;
             /// <summary>
             /// Provides access to the underlying input action map instance.
             /// </summary>
@@ -723,6 +750,9 @@ namespace BeatCatch.Input
                 @Capture.started += instance.OnCapture;
                 @Capture.performed += instance.OnCapture;
                 @Capture.canceled += instance.OnCapture;
+                @LaneJ.started += instance.OnLaneJ;
+                @LaneJ.performed += instance.OnLaneJ;
+                @LaneJ.canceled += instance.OnLaneJ;
             }
 
             /// <summary>
@@ -740,6 +770,9 @@ namespace BeatCatch.Input
                 @Capture.started -= instance.OnCapture;
                 @Capture.performed -= instance.OnCapture;
                 @Capture.canceled -= instance.OnCapture;
+                @LaneJ.started -= instance.OnLaneJ;
+                @LaneJ.performed -= instance.OnLaneJ;
+                @LaneJ.canceled -= instance.OnLaneJ;
             }
 
             /// <summary>
@@ -1076,6 +1109,13 @@ namespace BeatCatch.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnCapture(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "LaneJ" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnLaneJ(InputAction.CallbackContext context);
         }
         /// <summary>
         /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Common" which allows adding and removing callbacks.

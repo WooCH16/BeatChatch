@@ -49,7 +49,7 @@ namespace BeatCatch.Audio
         private void OnEnable()
         {
             clock.Started += BeginSignals; clock.Stopped += ClockStopped;
-            input.BeatRequested += InputFeedback; input.CaptureRequested += InputFeedback;
+            input.LaneRequested += InputFeedback;
             judgement.Judged += Judged; judgement.CaptureResolved += Resolved;
             if (clock.IsActive) BeginSignals();
         }
@@ -58,14 +58,14 @@ namespace BeatCatch.Audio
             // The menus build their static controls during Awake, including inactive screens.
             foreach (var button in FindObjectsByType<Button>(FindObjectsInactive.Include))
             {
-                if (button.name == "BeatInput" || button.name == "CaptureInput") continue;
+                if (button.name == "BeatInput" || button.name == "CaptureInput" || button.name == "LaneJInput") continue;
                 buttons.Add(button); button.onClick.AddListener(UiFeedback);
             }
         }
         private void OnDisable()
         {
             if (clock != null) { clock.Started -= BeginSignals; clock.Stopped -= ClockStopped; }
-            if (input != null) { input.BeatRequested -= InputFeedback; input.CaptureRequested -= InputFeedback; }
+            if (input != null) input.LaneRequested -= InputFeedback;
             if (judgement != null) { judgement.Judged -= Judged; judgement.CaptureResolved -= Resolved; }
             StopSignals();
             if (feedback != null) feedback.Stop();
@@ -134,15 +134,17 @@ namespace BeatCatch.Audio
                     if (voiceUntil[i] <= now)
                     {
                         voices[i].clip = signal.Clip; voices[i].volume = signalVolume;
+                        string species = judgement != null ? judgement.MonsterDefinitionId : "";
+                        voices[i].pitch = signal.Clip == call ? (species == "mint" ? 1.2f : species == "crimson" ? .8f : 1f) : 1f;
                         voices[i].PlayScheduled(when);
-                        voiceUntil[i] = when + (double)signal.Clip.samples / signal.Clip.frequency;
+                        voiceUntil[i] = when + (double)signal.Clip.samples / signal.Clip.frequency / voices[i].pitch;
                         ScheduledSignalCount++; break;
                     }
             }
         }
         private void Play(AudioClip clip, float volume)
         { if (isActiveAndEnabled && feedback != null && clip != null) feedback.PlayOneShot(clip, volume); }
-        private void InputFeedback(InputTimestamp timestamp) { Play(inputSound, feedbackVolume * .5f); }
+        private void InputFeedback(int lane, InputTimestamp timestamp) { Play(inputSound, feedbackVolume * .5f); }
         public void UiFeedback() { Play(ui, feedbackVolume * .6f); }
         private void Judged(RhythmJudgementResult result)
         {

@@ -81,6 +81,16 @@ namespace BeatCatch.Rhythm
             return IsFinished ? new RhythmJudgementResult(RhythmResultKind.Ignored) : Judgement.Press(correctedSongTime);
         }
 
+        public RhythmJudgementResult PressBeat(double correctedSongTime, int lane)
+        {
+            if (IsPaused || IsFinished) return new RhythmJudgementResult(RhythmResultKind.Ignored);
+            Advance(correctedSongTime);
+            if (IsFinished) return new RhythmJudgementResult(RhythmResultKind.Ignored);
+            if (lane == 2 && Capture.TryPress(correctedSongTime, Judgement.Gauge))
+                return new RhythmJudgementResult(RhythmResultKind.Ignored);
+            return Judgement.Press(correctedSongTime, lane);
+        }
+
         public bool PressCapture(double correctedSongTime)
         {
             if (IsPaused || IsFinished) return false;

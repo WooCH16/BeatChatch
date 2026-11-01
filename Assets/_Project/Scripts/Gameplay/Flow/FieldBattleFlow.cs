@@ -147,20 +147,9 @@ namespace BeatCatch.Flow
         {
             CurrentMonster.Motion.ResetPresentation();
             CurrentMonster.Motion.SetBattleActive(true);
+            CurrentMonster.Motion.SetCallColor(CurrentMonster.Definition.Color);
             cameraRig.HoldPose();
-            cameraRig.SetViewActive(false);
-            battleCameraRig.HoldPose();
-            battleCameraRig.transform.SetPositionAndRotation(cameraRig.transform.position, cameraRig.transform.rotation);
-            battleCameraRig.SetViewActive(true);
-            Vector3 right = Vector3.ProjectOnPlane(CurrentMonster.transform.position - player.transform.position, Vector3.up).normalized;
-            if (right.sqrMagnitude < .001f) right = player.transform.right;
-            Vector3 forward = Vector3.Cross(right, Vector3.up);
-            Vector3 focus = (player.transform.position + CurrentMonster.transform.position) * .5f + Vector3.up * .9f;
-            // Raise the subjects above the screen-space rhythm lane without moving either actor.
-            Vector3 position = focus - forward * 8f + Vector3.up * 7f;
-            Quaternion rotation = Quaternion.LookRotation(focus - position);
-            position -= rotation * Vector3.up * .7f;
-            battleCameraRig.TransitionTo(position, rotation, false, StartBattle);
+            StartBattle();
         }
         private void StartBattle()
         {

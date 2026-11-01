@@ -86,13 +86,13 @@ namespace BeatCatch.Presentation
             {
                 var phase = judgement.Battle.CurrentSegment;
                 state = $"{phase.Round} 라운드 · " + (phase.Kind == RhythmPhaseKind.Call ? "CALL · 잘 들어보세요" :
-                    phase.Kind == RhythmPhaseKind.Response ? "RESPONSE · " + input.Actions.Rhythm.Beat.GetBindingDisplayString() + "로 따라 하세요" : "READY · 준비하세요");
+                    phase.Kind == RhythmPhaseKind.Response ? "RESPONSE · 노트에 맞춰 입력하세요" : "READY · 준비하세요");
             }
             heading.text = flow.IsPaused ? "일시정지" : state;
             help.text = flow.State == FieldBattleState.Field ? (flow.Target != null ?
                 $"[{input.Actions.Field.Interact.GetBindingDisplayString()}] {flow.Target.Definition.DisplayName} · 조우하기" :
                 input.Actions.Field.Move.GetBindingDisplayString() + " 이동 · 정면 2.5m에서 조우 · Esc 메뉴") :
-                flow.CurrentMonster != null ? flow.CurrentMonster.Definition.DisplayName + " · " + input.Actions.Rhythm.Beat.GetBindingDisplayString() + " 리듬 입력 · 마지막 " + input.Actions.Rhythm.Capture.GetBindingDisplayString() + " 포획 · Esc 일시정지" : "";
+                flow.CurrentMonster != null ? flow.CurrentMonster.Definition.DisplayName + " · 세 레인 리듬 입력 · 마지막 " + input.Actions.Rhythm.Capture.GetBindingDisplayString() + " 포획 · Esc 일시정지" : "";
             var score = judgement.Session;
             stats.text = flow.State == FieldBattleState.Field ? $"포획한 몬스터 {flow.Captured.Count}마리" : score == null ? "" :
                 $"포획 게이지 {score.Gauge:F1}   ·   콤보 {score.Combo}   ·   피버 {score.FeverPoints}/12   ·   {latest}";

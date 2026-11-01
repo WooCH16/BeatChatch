@@ -31,6 +31,8 @@ namespace BeatCatch.Presentation
         private Vector3 previousPosition;
         private static readonly int Walking = Animator.StringToHash("Walking");
         private const float CallDuration = .15f;
+        private Color callColor = Color.white;
+        public void SetCallColor(Color color) { callColor = color; }
 
         private void Awake() { CacheTransforms(); }
         private void OnEnable()
@@ -79,6 +81,7 @@ namespace BeatCatch.Presentation
             CallCount++;
             callElapsed = 0;
             callActive = true;
+            if (ring != null) { ring.startColor = callColor; ring.endColor = callColor; }
         }
 
         public void SmallJump()
@@ -170,7 +173,7 @@ namespace BeatCatch.Presentation
             float call = callActive ? Mathf.Clamp01(callElapsed / CallDuration) : 0;
             if (cachedVisual != null)
             {
-                cachedVisual.localPosition = basePosition + Vector3.up * smallJumpHeight * Mathf.Sin(jump * Mathf.PI);
+                cachedVisual.localPosition = basePosition + Vector3.up * (smallJumpHeight * Mathf.Sin(jump * Mathf.PI) + .12f * Mathf.Sin(call * Mathf.PI));
                 cachedVisual.localScale = baseScale * (1f + .12f * Mathf.Sin(call * Mathf.PI));
                 cachedVisual.localRotation = baseRotation;
             }

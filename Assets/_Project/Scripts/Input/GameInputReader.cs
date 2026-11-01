@@ -21,6 +21,7 @@ namespace BeatCatch.Input
         public event Action<InputTimestamp> InteractRequested;
         public event Action<InputTimestamp> BeatRequested;
         public event Action<InputTimestamp> CaptureRequested;
+        public event Action<int, InputTimestamp> LaneRequested;
         public event Action PauseRequested;
         public event Action CancelRequested;
 
@@ -43,6 +44,7 @@ namespace BeatCatch.Input
             actions.Field.Interact.performed += OnInteract;
             actions.Rhythm.Beat.performed += OnBeat;
             actions.Rhythm.Capture.performed += OnCapture;
+            actions.asset.FindAction("Rhythm/LaneJ", true).performed += OnLaneJ;
             actions.Common.Pause.performed += OnPause;
             actions.UI.Cancel.performed += OnCancel;
             if (resumeMode != InputMode.Disabled) ApplyMode(resumeMode);
@@ -57,6 +59,7 @@ namespace BeatCatch.Input
             actions.Field.Interact.performed -= OnInteract;
             actions.Rhythm.Beat.performed -= OnBeat;
             actions.Rhythm.Capture.performed -= OnCapture;
+            actions.asset.FindAction("Rhythm/LaneJ", true).performed -= OnLaneJ;
             actions.Common.Pause.performed -= OnPause;
             actions.UI.Cancel.performed -= OnCancel;
             ApplyMode(InputMode.Disabled);
@@ -99,9 +102,11 @@ namespace BeatCatch.Input
         private void OnInteract(InputAction.CallbackContext context)
         { if (Mode == InputMode.Field) InteractRequested?.Invoke(Timestamp(context)); }
         private void OnBeat(InputAction.CallbackContext context)
-        { if (Mode == InputMode.Rhythm) BeatRequested?.Invoke(Timestamp(context)); }
+        { if (Mode == InputMode.Rhythm) { var timestamp = Timestamp(context); BeatRequested?.Invoke(timestamp); LaneRequested?.Invoke(0, timestamp); } }
         private void OnCapture(InputAction.CallbackContext context)
-        { if (Mode == InputMode.Rhythm) CaptureRequested?.Invoke(Timestamp(context)); }
+        { if (Mode == InputMode.Rhythm) { var timestamp = Timestamp(context); CaptureRequested?.Invoke(timestamp); LaneRequested?.Invoke(2, timestamp); } }
+        private void OnLaneJ(InputAction.CallbackContext context)
+        { if (Mode == InputMode.Rhythm) LaneRequested?.Invoke(1, Timestamp(context)); }
 
         private bool ConsumeEscape()
         {
@@ -118,9 +123,15 @@ namespace BeatCatch.Input
         private void OnCancel(InputAction.CallbackContext context)
         { if (Mode == InputMode.UI && ConsumeEscape()) CancelRequested?.Invoke(); }
 
-        public void RequestBeatFromUI()
-        { if (Mode == InputMode.Rhythm) BeatRequested?.Invoke(new InputTimestamp(Time.realtimeSinceStartupAsDouble, InputClock.Realtime)); }
-        public void RequestCaptureFromUI()
-        { if (Mode == InputMode.Rhythm) CaptureRequested?.Invoke(new InputTimestamp(Time.realtimeSinceStartupAsDouble, InputClock.Realtime)); }
+        public void RequestBeatFromUI() { RequestLaneFromUI(0); }
+        public void RequestCaptureFromUI() { RequestLaneFromUI(2); }
+        public void RequestLaneFromUI(int lane)
+        {
+            if (Mode != InputMode.Rhythm || lane < 0 || lane > 2) return;
+            var timestamp = new InputTimestamp(Time.realtimeSinceStartupAsDouble, InputClock.Realtime);
+            if (lane == 0) BeatRequested?.Invoke(timestamp);
+            if (lane == 2) CaptureRequested?.Invoke(timestamp);
+            LaneRequested?.Invoke(lane, timestamp);
+        }
     }
 }

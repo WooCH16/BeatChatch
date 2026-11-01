@@ -102,7 +102,15 @@ namespace BeatCatch.Rhythm
                     Judge(cue, RhythmGrade.Miss, correctedSongTime - cue.SongTime);
         }
 
-        public RhythmJudgementResult Press(double correctedSongTime)
+        public RhythmJudgementResult Press(double correctedSongTime) => PressInternal(correctedSongTime, -1);
+
+        public RhythmJudgementResult Press(double correctedSongTime, int lane)
+        {
+            if (lane < 0 || lane > 2) return new RhythmJudgementResult(RhythmResultKind.Ignored);
+            return PressInternal(correctedSongTime, lane);
+        }
+
+        private RhythmJudgementResult PressInternal(double correctedSongTime, int lane)
         {
             if (!RhythmChart.Finite(correctedSongTime))
                 return new RhythmJudgementResult(RhythmResultKind.Ignored);
@@ -116,7 +124,7 @@ namespace BeatCatch.Rhythm
                 if (distance <= GoodWindow + Epsilon && distance < closest - Epsilon)
                 { candidate = cue.Id; closest = distance; }
             }
-            if (candidate >= 0)
+            if (candidate >= 0 && (lane < 0 || chart.Cues[candidate].Lane == lane))
             {
                 var cue = chart.Cues[candidate];
                 return Judge(cue, closest <= PerfectWindow + Epsilon ? RhythmGrade.Perfect : RhythmGrade.Good,

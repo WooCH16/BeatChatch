@@ -29,10 +29,16 @@
 ## 검증
 
 - 헤드리스 빌드(Unity 번들 .NET SDK 8.0.318, 순수 리듬 소스 대상): 빌드 오류 0, 경고 0.
-- `RhythmRulesChecks`: 288 → 291개 통과 (추가된 3개 포함).
+- `RhythmRulesChecks`: 288 → 291개 통과 (추가된 3개 포함). 후속 레인 결과 기능 추가 후 298개 통과.
 - `RhythmFlowRulesChecks`: 306개 통과.
 - 재현 케이스: 수정 전 `EmptyGrace` → 수정 후 `Perfect (cue 1)`.
 - 미확인: Unity 에디터 콘솔 컴파일, Play Mode에서 실제 입력으로 곡 플레이, 기존 `Tests/Manual` 검사를 에디터에서 실행한 결과.
+
+## 후속 변경 (같은 커밋)
+
+- `RhythmJudgementResult`에 `Lane` 필드를 추가했다. Perfect/Good/Miss는 큐의 레인, 빈 탭(`EmptyGrace`/`EmptyPenalty`/`EmptyCooldown`)은 입력 레인을 담는다. 레인 없는 `Press(time)`은 -1이다.
+- 검사 `ResultLanes`(판정 결과 레인), 빈 탭 입력 레인 검사를 `RhythmRulesChecks`에 추가했다.
+- HUD(`RhythmGameplayHud`)는 아직 `Lane` 값을 사용하지 않는다.
 
 ## 남은 확인 사항
 

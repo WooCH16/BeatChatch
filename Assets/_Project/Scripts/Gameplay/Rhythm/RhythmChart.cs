@@ -61,7 +61,9 @@ namespace BeatCatch.Rhythm
             var cues = new RhythmCue[72];
             var phrases = new RhythmPhrase[6];
             int cueIndex = 0, phraseIndex = 0;
-            double beat = 4;
+            // Phrase start = beat + 12, so beat 8 puts the first phrase at beat 20: 4 beats InitialReady + 16 beats
+            // of Call lead. Each later pair starts 24 beats after the previous one (12 Call + 4 Ready + 8 Response).
+            double beat = 8;
             for (int round = 1; round <= 3; round++)
                 for (int pair = 1; pair <= 2; pair++)
                 {
@@ -76,9 +78,9 @@ namespace BeatCatch.Rhythm
                         cueIndex++;
                         noteIndex++;
                     }
-                    beat += 20;
+                    beat += 24;
                 }
-            return new RhythmChart(cues, phrases, beat * secondsPerBeat);
+            return new RhythmChart(cues, phrases, phrases[phrases.Length - 1].End);
         }
 
         internal static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);

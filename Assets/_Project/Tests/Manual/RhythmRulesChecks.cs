@@ -37,7 +37,9 @@ namespace BeatCatch.Tests.Manual
             var chart = RhythmChart.CreateDefault(60d / 128d);
             Equal(chart.Cues.Length, 72, "default 72 response cues");
             Equal(chart.Phrases.Length, 6, "default six response phrases");
-            Near(chart.DurationSeconds, 58.125, "124 beat duration");
+            Near(chart.DurationSeconds, 148 * 60d / 128d, "148 beat duration");
+            Near(chart.Phrases[0].Start, 20 * 60d / 128d, "first phrase starts at beat 20");
+            Near(chart.Phrases[1].Start - chart.Phrases[0].Start, 24 * 60d / 128d, "phrases 24 beats apart");
             int capture = 0, z = 0;
             for (int i = 0; i < chart.Cues.Length; i++)
             {
@@ -51,7 +53,7 @@ namespace BeatCatch.Tests.Manual
             Near(new RhythmJudgementSession(chart).BaseScore, 130d / 71d, "base score excludes X");
             for (int p = 0; p < 6; p++)
             {
-                Near(chart.Phrases[p].Start, (16 + 20 * p) * 60d / 128d, "response phrase start");
+                Near(chart.Phrases[p].Start, (20 + 24 * p) * 60d / 128d, "response phrase start");
                 Near(chart.Phrases[p].End - chart.Phrases[p].Start, 8 * 60d / 128d, "response phrase length");
                 Equal(chart.Phrases[p].Round, p / 2 + 1, "phrase round");
                 Equal(chart.Phrases[p].Pair, p % 2 + 1, "phrase pair");

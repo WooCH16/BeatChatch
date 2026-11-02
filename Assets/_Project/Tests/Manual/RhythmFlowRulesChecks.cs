@@ -150,11 +150,20 @@ namespace BeatCatch.Tests.Manual
                 Near(segments[i].Start, segments[i - 1].End, "contiguous timeline");
                 int phase = (i - 1) % 3;
                 Equal(segments[i].Kind, phase == 0 ? RhythmPhaseKind.Call : phase == 1 ? RhythmPhaseKind.Ready : RhythmPhaseKind.Response, "Call Ready Response order");
-                Near(segments[i].End - segments[i].Start, (phase == 1 ? 4 : 8) * Beat, "phase length");
+                Near(segments[i].End - segments[i].Start, (phase == 0 ? 12 : phase == 1 ? 4 : 8) * Beat, "phase length");
                 Equal(segments[i].Round, (i - 1) / 6 + 1, "phase round");
                 Equal(segments[i].Pair, ((i - 1) / 3) % 2 + 1, "phase pair");
             }
-            Near(segments[18].End, 58.125, "three rounds total duration");
+            Near(segments[18].End, 148 * Beat, "three rounds total duration");
+            // Each monster demonstration note falls from the top (1.5 s) inside its own Call segment.
+            const double FallSeconds = 1.5; // (HitY - TopY) / NoteSpeed in RhythmGameplayHud
+            for (int k = 0; k < 6; k++)
+            {
+                var call = segments[1 + 3 * k];
+                double firstDemo = chart.Phrases[k].Start - 12 * Beat;
+                Equal(call.Kind, RhythmPhaseKind.Call, "Call segment for phrase " + k);
+                Check(call.Start <= firstDemo - FallSeconds + 1e-7, "phrase " + k + " Call starts before first note enters the top");
+            }
         }
 
         private static void CaptureWindowsAndProbability()

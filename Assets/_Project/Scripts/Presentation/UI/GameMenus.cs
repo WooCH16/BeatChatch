@@ -135,6 +135,8 @@ namespace BeatCatch.Presentation
             middleButton = Button("LaneJInput", transform, "J", new Vector2(0, -395), () => input.RequestLaneFromUI(1), 180);
             captureButton = Button("CaptureInput", transform, "Space", new Vector2(200, -395), () => input.RequestLaneFromUI(2), 180);
             AddIcon(monsterTop, collectionIcon); AddIcon(settingsTop, settingsIcon);
+            // Anchor to the bottom edge so Expand scaling on any aspect ratio never pushes the lane buttons off screen.
+            AnchorBottom(beatButton, -200, 50); AnchorBottom(middleButton, 0, 50); AnchorBottom(captureButton, 200, 50);
             AddIcon(beatButton, rhythmIcon); AddIcon(middleButton, rhythmIcon); AddIcon(captureButton, captureIcon);
             startPanel = Panel("StartScreen", "BEATCATCH");
             Label("Subtitle", startPanel.transform, "박자를 따라 몬스터를 만나보세요", new Vector2(1100, 65), new Vector2(0, 230), 26);
@@ -186,6 +188,12 @@ namespace BeatCatch.Presentation
             Button("Help", pausePanel.transform, "조작 안내", new Vector2(0, -120), () => Open(GameMenu.Help));
             saveStatus = Label("SaveStatus", transform, "", new Vector2(1050, 45), new Vector2(-80, -312), 19);
             retry = Button("RetrySave", transform, "저장 재시도", new Vector2(515, -312), progress.RetrySave, 210);
+        }
+        private static void AnchorBottom(Button button, float x, float y)
+        {
+            var rect = (RectTransform)button.transform;
+            rect.anchorMin = rect.anchorMax = new Vector2(.5f, 0f);
+            rect.anchoredPosition = new Vector2(x, y);
         }
         private void AddIcon(Button button, Sprite sprite)
         {
@@ -294,7 +302,7 @@ namespace BeatCatch.Presentation
             {
                 beatButton.GetComponentInChildren<Text>().text = rebinding.GetBindingDisplayString("rhythm.beat") + " · 리듬";
                 middleButton.GetComponentInChildren<Text>().text = rebinding.GetBindingDisplayString("rhythm.laneJ") + " · 리듬";
-                captureButton.GetComponentInChildren<Text>().text = rebinding.GetBindingDisplayString("rhythm.capture") + " · 리듬/포획";
+                captureButton.GetComponentInChildren<Text>().text = rebinding.GetBindingDisplayString("rhythm.capture") + " · 포획";
             }
         }
     }

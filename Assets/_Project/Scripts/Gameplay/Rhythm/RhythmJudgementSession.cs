@@ -10,8 +10,9 @@ namespace BeatCatch.Rhythm
         public RhythmResultKind Kind { get; }
         public int CueId { get; }
         public double ErrorSeconds { get; }
-        public RhythmJudgementResult(RhythmResultKind kind, int cueId = -1, double errorSeconds = 0)
-        { Kind = kind; CueId = cueId; ErrorSeconds = errorSeconds; }
+        public int Lane { get; }
+        public RhythmJudgementResult(RhythmResultKind kind, int cueId = -1, double errorSeconds = 0, int lane = -1)
+        { Kind = kind; CueId = cueId; ErrorSeconds = errorSeconds; Lane = lane; }
     }
 
     public sealed class RhythmJudgementSnapshot
@@ -120,11 +121,12 @@ namespace BeatCatch.Rhythm
             foreach (var cue in chart.Cues)
             {
                 if (cue.IsCapture || grades[cue.Id] != RhythmGrade.Pending) continue;
+                if (lane >= 0 && cue.Lane != lane) continue;
                 double distance = Math.Abs(correctedSongTime - cue.SongTime);
                 if (distance <= GoodWindow + Epsilon && distance < closest - Epsilon)
                 { candidate = cue.Id; closest = distance; }
             }
-            if (candidate >= 0 && (lane < 0 || chart.Cues[candidate].Lane == lane))
+            if (candidate >= 0)
             {
                 var cue = chart.Cues[candidate];
                 return Judge(cue, closest <= PerfectWindow + Epsilon ? RhythmGrade.Perfect : RhythmGrade.Good,
@@ -134,7 +136,7 @@ namespace BeatCatch.Rhythm
             int phrase = FindPhrase(correctedSongTime);
             if (phrase < 0) return new RhythmJudgementResult(RhythmResultKind.Ignored);
             if (correctedSongTime - lastEmptyPerPhrase[phrase] < EmptyCooldown - Epsilon)
-                return new RhythmJudgementResult(RhythmResultKind.EmptyCooldown);
+                return new RhythmJudgementResult(RhythmResultKind.EmptyCooldown, lane: lane);
             lastEmptyPerPhrase[phrase] = correctedSongTime;
             EmptyCount++;
             bool penalty = ++emptyPerPhrase[phrase] > 2;
@@ -144,7 +146,7 @@ namespace BeatCatch.Rhythm
                 Gauge = Math.Max(0, Gauge - emptyPenaltyMultiplier * BaseScore);
                 ResetComboAndFever();
             }
-            var result = new RhythmJudgementResult(penalty ? RhythmResultKind.EmptyPenalty : RhythmResultKind.EmptyGrace);
+            var result = new RhythmJudgementResult(penalty ? RhythmResultKind.EmptyPenalty : RhythmResultKind.EmptyGrace, lane: lane);
             Judged?.Invoke(result);
             return result;
         }
@@ -183,7 +185,7 @@ namespace BeatCatch.Rhythm
                     if (FeverPoints >= 12) { FeverPoints = 0; FeverRemaining = 8; }
                 }
             }
-            var result = new RhythmJudgementResult(kind, cue.Id, error);
+            var result = new RhythmJudgementResult(kind, cue.Id, error, cue.Lane);
             Judged?.Invoke(result);
             return result;
         }

@@ -18,6 +18,8 @@ namespace BeatCatch.Tests.Manual
             ScoringAndFever();
             EmptyInputPolicy();
             OffsetConsistency();
+            LaneTargeting();
+            ResultLanes();
             string sweep = SpamComparison();
             return checks + " checks passed. " + sweep;
         }
@@ -311,6 +313,37 @@ namespace BeatCatch.Tests.Manual
         }
 
         private static string F(double value) { return value.ToString("F3", CultureInfo.InvariantCulture); }
+        private static void LaneTargeting()
+        {
+            // Cue A (lane 2) is nearer to the press, but cue B (lane 0) is the only lane-0 cue inside its window.
+            var cues = new[] { new RhythmCue(0, 1.0, 1, 1, false, 2), new RhythmCue(1, 1.117, 1, 1, false, 0) };
+            var chart = new RhythmChart(cues, new[] { new RhythmPhrase(0, 3, 1, 1) }, 4);
+            var session = new RhythmJudgementSession(chart);
+            Equal(session.Press(1.055, 0).CueId, 1, "lane press targets in-lane cue inside window");
+            Equal(session.GetGrade(0), RhythmGrade.Pending, "out-of-lane cue is not consumed");
+            Equal(session.Press(1.055, 2).CueId, 0, "lane 2 press consumes lane 2 cue");
+        }
+
+        private static void ResultLanes()
+        {
+            var cues = new[] { new RhythmCue(0, 1.0, 1, 1, false, 2), new RhythmCue(1, 1.117, 1, 1, false, 0) };
+            var chart = new RhythmChart(cues, new[] { new RhythmPhrase(0, 3, 1, 1) }, 4);
+            var hit = new RhythmJudgementSession(chart).Press(1.0);
+            Equal(hit.Kind, RhythmResultKind.Perfect, "lane-agnostic hit is Perfect");
+            Equal(hit.Lane, 2, "Perfect result reports the cue's lane");
+
+            var misses = new System.Collections.Generic.List<int>();
+            var session = new RhythmJudgementSession(chart);
+            session.Judged += result => { if (result.Kind == RhythmResultKind.Miss) misses.Add(result.Lane); };
+            session.Advance(2);
+            Equal(misses.Count, 2, "both untouched cues report Miss");
+            Equal(misses[0], 2, "Miss event reports the missed cue's lane");
+            Equal(misses[1], 0, "Miss event reports the second cue's lane");
+
+            Equal(new RhythmJudgementSession(chart).Press(2.5, 1).Lane, 1, "empty tap reports the input lane");
+            Equal(new RhythmJudgementSession(chart).Press(2.5).Lane, -1, "lane-agnostic empty tap has no lane");
+        }
+
         private static void Near(double actual, double expected, string name) { Check(Math.Abs(actual - expected) < 1e-7, name + " expected " + expected + ", actual " + actual); }
         private static void Equal<T>(T actual, T expected, string name) { Check(object.Equals(actual, expected), name + " expected " + expected + ", actual " + actual); }
         private static void Check(bool passed, string name)

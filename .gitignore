@@ -115,3 +115,17 @@ InitTestScene*.unity*
 
 # Local Graphify analysis output
 /graphify-out/
+
+# Secrets and local credentials (never commit)
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.pfx
+secrets*.json
+
+# Save data accidentally written inside the project folder
+*.save
+save*.json
+PlayerSave*

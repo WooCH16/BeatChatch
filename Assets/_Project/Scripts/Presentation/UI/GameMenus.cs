@@ -119,7 +119,7 @@ namespace BeatCatch.Presentation
         private Slider Slider(string name, Transform parent, Vector2 position, float min, float max)
         {
             var rect = Rect(name, parent, new Vector2(520, 34), position);
-            rect.gameObject.AddComponent<Image>().color = new Color(.15f, .2f, .28f);
+            rect.gameObject.AddComponent<Image>().color = new Color(.15f, .2f, .28f, 0f);
             var fill = Rect("Fill", rect, Vector2.zero, Vector2.zero);
             fill.anchorMin = Vector2.zero; fill.anchorMax = Vector2.one; fill.offsetMin = new Vector2(10, 10); fill.offsetMax = new Vector2(-10, -10);
             fill.gameObject.AddComponent<Image>().color = new Color(.2f, .8f, .8f);
@@ -264,9 +264,8 @@ namespace BeatCatch.Presentation
                 var instance = progress.Captured[index];
                 cardImages[i].sprite = instance.Definition.Portrait != null ? instance.Definition.Portrait : fallbackPortrait;
                 cardImages[i].color = instance.Definition.Portrait != null ? Color.white : instance.Definition.Color;
-                cardTitles[i].text = instance.Definition.DisplayName + " · 개체 " + (index + 1) + " · " + instance.Rank + " 랭크";
-                cardDetails[i].text = "포획 " + instance.CaptureTimestampUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") +
-                    $"\n게이지 {instance.CaptureGauge:F1}점 · 포획 확률 {instance.CaptureChancePercent:F1}%";
+                cardTitles[i].text = instance.Definition.DisplayName + " · 보유 " + (index + 1) + " · " + instance.Rank + " 랭크";
+                cardDetails[i].text = $"최종 점수 {instance.CaptureGauge:F1}점";
             }
         }
         private void OnBindingStatus(string message) { bindingStatus.text = message; RefreshBindings(); }

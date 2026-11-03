@@ -192,7 +192,11 @@ namespace BeatCatch.Presentation
                 }
                 Box(new Rect(475, HitY - 2, 490, 5), Color.white);
                 for (int lane = 0; lane < 3; lane++)
-                    Label(new Rect(LaneX(lane, 1f) - 70, HitY + 8, 140, 38), keys[lane], centeredStyle, Color.white);
+                {
+                    Rect keyRect = new Rect(LaneX(lane, 1f) - 70, HitY + 8, 140, 38);
+                    Box(keyRect, new Color(.875f, .894f, .918f, 1f));
+                    Label(keyRect, keys[lane], centeredStyle, new Color(.043f, .071f, .125f));
+                }
                 if (ready)
                 {
                     int remaining = Math.Max(1, Math.Min(4, (int)Math.Ceiling((segment.End - now) / clock.SecondsPerBeat)));
@@ -201,7 +205,7 @@ namespace BeatCatch.Presentation
                 double gauge = judgement.Session.Gauge;
                 double chance = Math.Max(0d, Math.Min(100d, gauge));
                 Label(new Rect(365, 755, 740, 35), "마지막 [" + keys[2] + "] 포획 · 게이지 " + gauge.ToString("F1") +
-                    "점 = 성공 확률 " + chance.ToString("F1") + "%", smallStyle, Gold);
+                    "점 = 성공 확률 " + chance.ToString("F1") + "%", centeredStyle, Gold);
             }
             finally { GUI.color = previousColor; GUI.matrix = previousMatrix; }
         }
@@ -232,9 +236,9 @@ namespace BeatCatch.Presentation
         private void EnsureStyles()
         {
             if (textStyle != null) return;
-            textStyle = new GUIStyle(GUI.skin.label) { font = font, fontSize = 24, alignment = TextAnchor.MiddleLeft, fontStyle = FontStyle.Bold };
+            textStyle = new GUIStyle(GUI.skin.label) { font = font, fontSize = 24, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             textStyle.normal.textColor = Color.white;
-            smallStyle = new GUIStyle(textStyle) { fontSize = 19, fontStyle = FontStyle.Normal };
+            smallStyle = new GUIStyle(textStyle) { fontSize = 19, fontStyle = FontStyle.Normal, alignment = TextAnchor.MiddleLeft };
             centeredStyle = new GUIStyle(smallStyle) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             keyStyle = new GUIStyle(centeredStyle) { fontSize = 30 };
             countdownStyle = new GUIStyle(centeredStyle) { fontSize = 64 };

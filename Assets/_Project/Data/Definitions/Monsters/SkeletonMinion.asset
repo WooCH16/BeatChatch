@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02839675dd21f984a8dc1818eb543073, type: 3}
+  m_Name: SkeletonMinion
+  m_EditorClassIdentifier: Assembly-CSharp::BeatCatch.Beat.BeatMonsterDef
+  id: skeleton_minion
+  displayName: "\uD574\uACE8 \uC878\uAC1C"
+  description: "\uBB34\uB9AC \uC9C0\uC5B4 \uB2E4\uB2C8\uB294 \uAC00\uC7A5 \uC791\uC740 \uD574\uACE8. \uBAB8\uC774 \uAC00\uBCCD\uACE0 \uBE60\uB974\uC9C0\uB9CC \uCCB4\uB825\uC774 \uC57D\uD558\uB2E4."
+  habitat: "\uC2B5\uD55C \uB2AA\uC9C0\uC640 \uBC84\uB824\uC9C4 \uAD11\uC0B0 \uC785\uAD6C"
+  traits: "\uC774\uB3D9 \uC18D\uB3C4\uAC00 \uAC00\uC7A5 \uBE60\uB974\uB2E4\n\uCCB4\uB825\uC774 \uB0AE\uACE0 \uACF5\uACA9 \uC0AC\uAC70\uB9AC\uAC00 \uC9E7\uB2E4"
+  maxHp: 150
+  scale: 2.4
+  reachM: 5.5
+  fanRangeM: 7
+  moveSpeed: 2
+  bodyRadiusM: 1.8
+  slamClip: attack-melee-left
+  companionHp: 80
+  companionReachM: 2.6
+  companionSwingBeats: 2
+  companionDamage: 5

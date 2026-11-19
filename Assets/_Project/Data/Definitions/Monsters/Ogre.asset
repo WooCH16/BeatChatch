@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02839675dd21f984a8dc1818eb543073, type: 3}
+  m_Name: Ogre
+  m_EditorClassIdentifier: Assembly-CSharp::BeatCatch.Beat.BeatMonsterDef
+  id: ogre
+  displayName: "\uAC70\uB300 \uC624\uC6B0\uAC70"
+  description: "\uBC30\uAC00 \uBD88\uB8E9\uD55C \uAC70\uB300 \uC624\uC6B0\uAC70. \uB545\uC744 \uB0B4\uB9AC\uCC0D\uB294 \uD55C \uBC88\uC758 \uACF5\uACA9\uC774 \uC8FC\uBCC0\uC744 \uD754\uB4E0\uB2E4."
+  habitat: "\uC0B0\uB9E5 \uAE4A\uC219\uD55C \uBC14\uC704 \uACC4\uACE1"
+  traits: "\uBAB8\uC9D1\uC5D0 \uBE44\uD574 \uCCB4\uB825\uC774 \uAC00\uC7A5 \uB192\uB2E4\n\uB290\uB9AC\uC9C0\uB9CC \uCDA9\uACA9\uD30C \uBC18\uACBD\uC774 \uB113\uB2E4"
+  maxHp: 150
+  scale: 3.6
+  reachM: 7
+  fanRangeM: 9
+  moveSpeed: 1
+  bodyRadiusM: 2
+  slamClip: attack-melee-left
+  companionHp: 90
+  companionReachM: 3.8
+  companionSwingBeats: 4
+  companionDamage: 5

@@ -1,0 +1,247 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace BeatCatch.Beat
+{
+    // Battle visuals (design §10, §11): attack telegraphs, shockwave rings, hit sprites, capture ball.
+    // Geometry is generated in code so the scene needs no extra mesh assets.
+    public sealed class BeatEffects : MonoBehaviour
+    {
+        [SerializeField] private Sprite slashSprite;
+        [SerializeField] private Sprite sparkSprite;
+
+        private const float RingLife = 0.5f;
+        private const float HitLife = 0.3f;
+
+        private Transform telegraphRoot;
+        private Transform marker;
+        private readonly List<(Transform t, Renderer r, float age)> flashes = new();
+        private Transform telegraphFill;
+        private Transform telegraphOutline;
+        private Mesh discMesh, ringMesh, sectorMesh, sectorOutlineMesh, sectorFillMesh;
+        private Material fillMat, outlineMat, ringMat;
+        private readonly List<(Transform t, Renderer r, float age)> rings = new();
+        private readonly List<(Transform t, SpriteRenderer[] parts, float age)> hits = new();
+        private Transform ball;
+
+        public void SetSprites(Sprite slash, Sprite spark)
+        {
+            slashSprite = slash;
+            sparkSprite = spark;
+        }
+
+        private void Awake()
+        {
+            discMesh = BuildFan(0f, 360f, 48, 0f);
+            sectorMesh = BuildFan(-40f, 40f, 24, 0f);
+            // Fan outline is a thin sector ring (not a filled sector), so the red fill stays visible inside it.
+            sectorOutlineMesh = BuildFan(-40f, 40f, 24, 0.94f);
+            ringMesh = BuildFan(0f, 360f, 64, 0.94f);
+            sectorFillMesh = sectorMesh;
+            fillMat = MakeMat(new Color(1f, 0.25f, 0.2f, 0.45f));
+            outlineMat = MakeMat(new Color(1f, 0.85f, 0.2f, 0.7f));
+            ringMat = MakeMat(new Color(1f, 0.9f, 0.5f, 0.9f));
+            BuildTelegraph();
+            HideTelegraph();
+        }
+
+        private void Update()
+        {
+            float dt = Time.deltaTime;
+            for (int i = rings.Count - 1; i >= 0; i--)
+            {
+                var (t, r, age) = rings[i];
+                age += dt;
+                if (age >= RingLife) { Destroy(t.gameObject); rings.RemoveAt(i); continue; }
+                float k = age / RingLife;
+                t.localScale = Vector3.one * (1f + age * 8f) * 0.8f;
+                r.material.color = new Color(ringMat.color.r, ringMat.color.g, ringMat.color.b, 0.9f * (1f - k));
+                rings[i] = (t, r, age);
+            }
+            for (int i = flashes.Count - 1; i >= 0; i--)
+            {
+                var (t, r, age) = flashes[i];
+                age += dt;
+                if (age >= RingLife) { Destroy(t.gameObject); flashes.RemoveAt(i); continue; }
+                float k = age / RingLife;
+                t.localScale = Vector3.one * (0.6f + age * 6f);
+                r.material.color = new Color(1f, 0.95f, 0.6f, 0.6f * (1f - k));
+                flashes[i] = (t, r, age);
+            }
+            for (int i = hits.Count - 1; i >= 0; i--)
+            {
+                var (t, parts, age) = hits[i];
+                age += dt;
+                if (age >= HitLife) { Destroy(t.gameObject); hits.RemoveAt(i); continue; }
+                float k = age / HitLife;
+                foreach (var p in parts)
+                {
+                    p.color = new Color(1, 1, 1, 1f - k);
+                    p.transform.localScale = Vector3.one * (1f + age * 3f) * (p == parts[0] ? 2.2f : 1.4f);
+                }
+                hits[i] = (t, parts, age);
+            }
+        }
+
+        public void HideTelegraph()
+        {
+            if (telegraphRoot != null) telegraphRoot.gameObject.SetActive(false);
+            if (marker != null) marker.gameObject.SetActive(false);
+        }
+
+        public void UpdateTelegraph(Vector3 origin, BeatMonster.AttackKind kind, Vector3 fanDir,
+            double elapsed, double total, float reach, float fanRange, float halfAngle, bool visible, Vector3 point)
+        {
+            if (telegraphRoot == null) return;
+            telegraphRoot.gameObject.SetActive(visible);
+            marker.gameObject.SetActive(visible);
+            marker.position = point;
+            if (!visible) return;
+            float progress = Mathf.Clamp01((float)(elapsed / total));
+            telegraphRoot.position = origin + Vector3.up * 0.03f;
+            if (kind == BeatMonster.AttackKind.Circle)
+            {
+                telegraphFill.localRotation = Quaternion.identity;
+                telegraphOutline.localRotation = Quaternion.identity;
+                telegraphFill.localScale = Vector3.one * reach * progress;
+                telegraphOutline.localScale = Vector3.one * reach;
+                telegraphFill.GetComponent<MeshFilter>().sharedMesh = discMesh;
+                telegraphOutline.GetComponent<MeshFilter>().sharedMesh = ringMesh;
+                telegraphRoot.rotation = Quaternion.identity;
+            }
+            else
+            {
+                telegraphRoot.rotation = fanDir.sqrMagnitude > 0f ? Quaternion.LookRotation(fanDir) : Quaternion.identity;
+                telegraphFill.localScale = new Vector3(fanRange * progress, 1f, fanRange * progress);
+                telegraphOutline.localScale = new Vector3(fanRange, 1f, fanRange);
+                telegraphFill.GetComponent<MeshFilter>().sharedMesh = sectorFillMesh;
+                telegraphOutline.GetComponent<MeshFilter>().sharedMesh = sectorOutlineMesh;
+                telegraphFill.localRotation = Quaternion.identity;
+                telegraphOutline.localRotation = Quaternion.identity;
+            }
+        }
+
+        // Ground impact at the marked attack point: an expanding ring plus a fading flash disc.
+        public void Shockwave(Vector3 pos)
+        {
+            var go = new GameObject("Shockwave");
+            go.transform.position = pos;
+            go.transform.rotation = Quaternion.identity;
+            go.AddComponent<MeshFilter>().sharedMesh = ringMesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = ringMat;
+            rings.Add((go.transform, r, 0f));
+
+            var flash = new GameObject("ImpactFlash");
+            flash.transform.position = pos + Vector3.up * 0.01f;
+            flash.AddComponent<MeshFilter>().sharedMesh = discMesh;
+            var fr = flash.AddComponent<MeshRenderer>();
+            fr.sharedMaterial = MakeMat(new Color(1f, 0.95f, 0.6f, 0.6f));
+            flashes.Add((flash.transform, fr, 0f));
+        }
+
+        public void HitSprite(Vector3 pos)
+        {
+            var go = new GameObject("HitFx");
+            go.transform.position = pos + Vector3.up * 1.2f;
+            var slash = AddSprite(go.transform, slashSprite, 2.2f);
+            var spark = AddSprite(go.transform, sparkSprite, 1.4f);
+            hits.Add((go.transform, new[] { slash, spark }, 0f));
+        }
+
+        public Transform CreateBall(float radius, Color color)
+        {
+            if (ball != null) Destroy(ball.gameObject);
+            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            go.name = "CaptureBall";
+            go.transform.localScale = Vector3.one * radius * 2f;
+            go.GetComponent<Renderer>().sharedMaterial = MakeMat(color);
+            Destroy(go.GetComponent<Collider>());
+            ball = go.transform;
+            return ball;
+        }
+
+        public void DestroyBall()
+        {
+            if (ball != null) Destroy(ball.gameObject);
+            ball = null;
+        }
+
+        private SpriteRenderer AddSprite(Transform parent, Sprite sprite, float size)
+        {
+            var child = new GameObject(sprite != null ? sprite.name : "Sprite").transform;
+            child.SetParent(parent, false);
+            var sr = child.gameObject.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sharedMaterial = new Material(Shader.Find("Sprites/Default"));
+            child.localScale = Vector3.one * size;
+            return sr;
+        }
+
+        private void BuildTelegraph()
+        {
+            telegraphRoot = new GameObject("MonsterTelegraph").transform;
+            telegraphRoot.SetParent(transform, false);
+            telegraphFill = NewPart(telegraphRoot, "Fill", discMesh, fillMat);
+            telegraphOutline = NewPart(telegraphRoot, "Outline", ringMesh, outlineMat);
+            // Attack-point dot: world-space child so it stays at the marked point while the telegraph rotates.
+            marker = NewPart(transform, "AttackPointMarker", discMesh, outlineMat);
+            marker.localScale = Vector3.one * 0.35f;
+        }
+
+        private static Transform NewPart(Transform parent, string name, Mesh mesh, Material mat)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            return go.transform;
+        }
+
+        private static Material MakeMat(Color c)
+        {
+            var m = new Material(Shader.Find("Sprites/Default")) { color = c };
+            return m;
+        }
+
+        // Flat fan of triangles on the XZ plane around the origin, facing +Z. innerRadius > 0 gives a ring.
+        private static Mesh BuildFan(float startDeg, float endDeg, int segments, float innerRadius)
+        {
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+            float span = (endDeg - startDeg) * Mathf.Deg2Rad;
+            float start = startDeg * Mathf.Deg2Rad;
+            if (innerRadius <= 0f)
+            {
+                verts.Add(Vector3.zero);
+                for (int i = 0; i <= segments; i++)
+                {
+                    float a = start + span * i / segments;
+                    verts.Add(new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)));
+                    if (i > 0) { tris.Add(0); tris.Add(i); tris.Add(i + 1); }
+                }
+            }
+            else
+            {
+                for (int i = 0; i <= segments; i++)
+                {
+                    float a = start + span * i / segments;
+                    float s = Mathf.Sin(a), c = Mathf.Cos(a);
+                    verts.Add(new Vector3(s * innerRadius, 0f, c * innerRadius));
+                    verts.Add(new Vector3(s, 0f, c));
+                    if (i > 0)
+                    {
+                        int b = (i - 1) * 2;
+                        tris.Add(b); tris.Add(b + 1); tris.Add(b + 2);
+                        tris.Add(b + 1); tris.Add(b + 3); tris.Add(b + 2);
+                    }
+                }
+            }
+            var mesh = new Mesh { name = "BeatFan" };
+            mesh.SetVertices(verts);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            return mesh;
+        }
+    }
+}

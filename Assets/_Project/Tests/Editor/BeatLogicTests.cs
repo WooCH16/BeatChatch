@@ -1,0 +1,211 @@
+using BeatCatch.Beat;
+using NUnit.Framework;
+
+namespace BeatCatch.Tests.Editor
+{
+    // Ported from beat-melee/logic.test.js (16 cases). Expected values are copied unchanged.
+    public sealed class BeatLogicTests
+    {
+        private const double Tol = 1e-9;
+        private const int NoLock = int.MinValue;
+
+        [Test]
+        public void BeatSec_100Bpm_IsPointSixSeconds()
+        {
+            Assert.That(BeatLogic.BeatSec(100), Is.EqualTo(0.6).Within(Tol));
+        }
+
+        [Test]
+        public void NearestBeat_0point69_IsBeat1At0point6()
+        {
+            var b = BeatLogic.NearestBeat(0.69, 100, 0);
+            Assert.AreEqual(1, b.Index);
+            Assert.That(b.Time, Is.EqualTo(0.6).Within(Tol));
+        }
+
+        [Test]
+        public void NearestBeat_WithOffset_ShiftsBeatsToPointZeroFive()
+        {
+            var b = BeatLogic.NearestBeat(0.31, 100, 0.05);
+            Assert.AreEqual(0, b.Index);
+            Assert.That(b.Time, Is.EqualTo(0.05).Within(Tol));
+        }
+
+        [Test]
+        public void JudgeInput_OnBeat_IsAccepted()
+        {
+            var r = BeatLogic.JudgeInput(0.65, 100, 0, 0.1, -1);
+            Assert.IsTrue(r.Ok);
+            Assert.AreEqual(1, r.BeatIndex);
+            Assert.IsNull(r.Reason);
+        }
+
+        [Test]
+        public void JudgeInput_AtWindowEdge_IsAccepted()
+        {
+            Assert.IsTrue(BeatLogic.JudgeInput(0.7, 100, 0, 0.1, -1).Ok);
+        }
+
+        [Test]
+        public void JudgeInput_OutsideWindow_IsOffBeat()
+        {
+            var r = BeatLogic.JudgeInput(0.75, 100, 0, 0.1, -1);
+            Assert.IsFalse(r.Ok);
+            Assert.AreEqual("off-beat", r.Reason);
+            Assert.IsNull(r.BeatIndex);
+        }
+
+        [Test]
+        public void JudgeInput_SecondInputOnUsedBeat_IsBeatUsed()
+        {
+            var r = BeatLogic.JudgeInput(0.62, 100, 0, 0.1, 1);
+            Assert.IsFalse(r.Ok);
+            Assert.AreEqual("beat-used", r.Reason);
+        }
+
+        [Test]
+        public void IsInvulnerable_CoversWindowStartUntilOneBeatAfter()
+        {
+            Assert.IsTrue(BeatLogic.IsInvulnerable(0.6, 0.55, 100, 0.1));
+            Assert.IsTrue(BeatLogic.IsInvulnerable(0.6, 1.19, 100, 0.1));
+            Assert.IsFalse(BeatLogic.IsInvulnerable(0.6, 1.2, 100, 0.1));
+            Assert.IsFalse(BeatLogic.IsInvulnerable(0.6, 0.49, 100, 0.1));
+        }
+
+        [Test]
+        public void MonsterHitTime_TwoTelegraphBeats_LandsOnePointTwoSecondsAfterStart()
+        {
+            Assert.That(BeatLogic.MonsterHitTime(2.0, 100, 2), Is.EqualTo(3.2).Within(Tol));
+        }
+
+        [Test]
+        public void NextBeatIndex_OffBeatAt0point75_LocksIndex2At1point2()
+        {
+            Assert.AreEqual(2, BeatLogic.NextBeatIndex(0.75, 100, 0));
+        }
+
+        [Test]
+        public void JudgeInput_BeatLockedByEarlierOffBeat_IsLocked()
+        {
+            var r = BeatLogic.JudgeInput(1.2, 100, 0, 0.1, -1, 2);
+            Assert.IsFalse(r.Ok);
+            Assert.AreEqual("locked", r.Reason);
+        }
+
+        [Test]
+        public void JudgeInput_LockOnDifferentBeat_DoesNotBlock()
+        {
+            Assert.IsTrue(BeatLogic.JudgeInput(1.2, 100, 0, 0.1, NoLock, 1).Ok);
+        }
+
+        private static readonly string[] Patterns = { "QQWW", "EERR", "QWER" };
+
+        [Test]
+        public void IsCommandPrefix_PartialTypedKeysStayValid()
+        {
+            Assert.IsTrue(BeatLogic.IsCommandPrefix("Q", Patterns));
+            Assert.IsTrue(BeatLogic.IsCommandPrefix("QQW", Patterns));
+            Assert.IsTrue(BeatLogic.IsCommandPrefix("QQWW", Patterns));
+        }
+
+        [Test]
+        public void IsCommandPrefix_WrongKeyFailsImmediately()
+        {
+            Assert.IsFalse(BeatLogic.IsCommandPrefix("QQQ", Patterns));
+            Assert.IsFalse(BeatLogic.IsCommandPrefix("R", Patterns));
+            Assert.IsFalse(BeatLogic.IsCommandPrefix("QQWWW", Patterns));
+        }
+
+        // 100 BPM: beats at 0, 0.6, 1.2 ... ; window 0.1 s.
+        [Test]
+        public void HitsExpectedBeat_WithinWindowOfThatBeat_IsTrue()
+        {
+            Assert.IsTrue(BeatLogic.HitsExpectedBeat(1.27, 100, 0, 0.1, 2));
+            Assert.IsTrue(BeatLogic.HitsExpectedBeat(1.12, 100, 0, 0.1, 2));
+        }
+
+        [Test]
+        public void HitsExpectedBeat_OffBeatOrOtherBeat_IsFalse()
+        {
+            Assert.IsFalse(BeatLogic.HitsExpectedBeat(0.9, 100, 0, 0.1, 2));  // between beats
+            Assert.IsFalse(BeatLogic.HitsExpectedBeat(1.2, 100, 0, 0.1, 1));  // right on beat 2, not 1
+        }
+
+        [Test]
+        public void MissedBeat_AfterWindowClosed_IsTrue()
+        {
+            Assert.IsFalse(BeatLogic.MissedBeat(1.29, 100, 0, 0.1, 2));
+            Assert.IsTrue(BeatLogic.MissedBeat(1.31, 100, 0, 0.1, 2));
+        }
+
+        // A measure is 8 beats: beats 0-3 are the input turn, 4-7 the response turn.
+        [Test]
+        public void MeasureBeat_WrapsEightBeats_AlsoForNegativeIndexes()
+        {
+            Assert.AreEqual(0, BeatLogic.MeasureBeat(0));
+            Assert.AreEqual(3, BeatLogic.MeasureBeat(11));
+            Assert.AreEqual(7, BeatLogic.MeasureBeat(-1));   // lead-in before beat 0
+            Assert.AreEqual(0, BeatLogic.MeasureBeat(-8));
+        }
+
+        [Test]
+        public void IsInputTurn_FirstFourBeatsOfTheMeasureOnly()
+        {
+            Assert.IsTrue(BeatLogic.IsInputTurn(8));
+            Assert.IsTrue(BeatLogic.IsInputTurn(11));
+            Assert.IsFalse(BeatLogic.IsInputTurn(12));
+            Assert.IsFalse(BeatLogic.IsInputTurn(15));
+            Assert.IsFalse(BeatLogic.IsInputTurn(-1));
+        }
+
+        [Test]
+        public void NextMeasureStart_IsTheFollowingMeasuresFirstBeat()
+        {
+            Assert.AreEqual(8, BeatLogic.NextMeasureStart(0));
+            Assert.AreEqual(8, BeatLogic.NextMeasureStart(7));
+            Assert.AreEqual(16, BeatLogic.NextMeasureStart(8));
+            Assert.AreEqual(0, BeatLogic.NextMeasureStart(-1));
+        }
+
+        // Monster attacks: the telegraph starts on measure beat 6 of every other measure and lands 7 beats later (beat 5),
+        // so the player sees it before typing the next input turn and the next attack never lands in the following measure.
+        [Test]
+        public void CanStartMonsterAttack_OnlyBeat6OfEvenMeasures()
+        {
+            Assert.IsTrue(BeatLogic.CanStartMonsterAttack(6));    // measure 0, beat 6
+            Assert.IsFalse(BeatLogic.CanStartMonsterAttack(5));
+            Assert.IsFalse(BeatLogic.CanStartMonsterAttack(14));  // measure 1 is a rest measure
+            Assert.IsTrue(BeatLogic.CanStartMonsterAttack(22));   // measure 2
+            Assert.IsTrue(BeatLogic.CanStartMonsterAttack(-10));  // measure -2, still even
+            Assert.IsFalse(BeatLogic.CanStartMonsterAttack(-2));  // measure -1
+        }
+
+        [Test]
+        public void MonsterHitBeat_IsSevenBeatsAfterTheStart_ActingOnBeat5OfTheNextMeasure()
+        {
+            Assert.AreEqual(13, BeatLogic.MonsterHitBeat(6));
+            Assert.AreEqual(5, BeatLogic.MeasureBeat(BeatLogic.MonsterHitBeat(6)));
+        }
+
+        // A companion swings on its own schedule: the first scheduled beat strictly after the current one.
+        [Test]
+        public void NextScheduledBeat_BeforeTheFirstSwing_IsTheFirstSwing()
+        {
+            Assert.AreEqual(20, BeatLogic.NextScheduledBeat(18, 20, 4));
+        }
+
+        [Test]
+        public void NextScheduledBeat_AfterASwing_IsTheNextSlotOfItsInterval()
+        {
+            Assert.AreEqual(24, BeatLogic.NextScheduledBeat(20, 20, 4));   // just swung on 20
+            Assert.AreEqual(24, BeatLogic.NextScheduledBeat(23, 20, 4));
+            Assert.AreEqual(22, BeatLogic.NextScheduledBeat(20, 20, 2));   // a fast unit swings every 2 beats
+        }
+
+        [Test]
+        public void NextScheduledBeat_AfterALongGap_SkipsMissedSlotsWithoutDoubleSwinging()
+        {
+            Assert.AreEqual(36, BeatLogic.NextScheduledBeat(33, 20, 4));
+        }
+    }
+}

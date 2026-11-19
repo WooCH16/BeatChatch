@@ -1,0 +1,407 @@
+using System.Linq;
+using BeatCatch.Beat;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace BeatCatch.EditorTools
+{
+    // One-shot, re-runnable setup for the beat melee port (menu: BeatCatch/Beat Melee/Build All).
+    // Builds: Sprite import for the two Kenney sprites, Animator controllers from the GLB clips,
+    // monster definition assets, and a BeatMelee root in FieldScene that holds the characters,
+    // effects and the controller, and removes the old Field map (the road comes from Build Road).
+    public static class BeatMeleeSetup
+    {
+        // Kenney Mini Characters: one shared rig and clip set, so one Animator controller serves everyone.
+        private const string KenneyChars = "Assets/ThirdParty/Kenney/MiniCharacters/";
+        private const string PlayerGlb = KenneyChars + "maleA.glb";
+        private const string WarriorGlb = KenneyChars + "maleC.glb";
+        private const string MinionGlb = KenneyChars + "femaleD.glb";
+        private const string MageGlb = KenneyChars + "femaleA.glb";
+        private const string RogueGlb = KenneyChars + "femaleF.glb";
+        private const string OgreGlb = KenneyChars + "maleE.glb";
+        private const string PlayerAttackClip = "attack-melee-right";
+        private const string MonsterSlamClip = "attack-melee-left";
+        private const string SlashPng = "Assets/ThirdParty/Kenney/slash01.png";
+        private const string SparkPng = "Assets/ThirdParty/Kenney/spark01.png";
+        private const string FieldScene = "Assets/_Project/Scenes/Field/FieldScene.unity";
+        private const string ConfigAsset = "Assets/_Project/Data/Definitions/BeatGameConfig.asset";
+        private const string CharCtrl = "Assets/_Project/Animations/Controllers/BeatCharacter.controller";
+        private const string MonsterDefFolder = "Assets/_Project/Data/Definitions/Monsters";
+        // The player spawns at the road start (world origin); the first monster waits 18 m ahead on +X.
+        private static readonly Vector3 ArenaPosition = Vector3.zero;
+
+        [MenuItem("BeatCatch/Beat Melee/Build All")]
+        public static void BuildAll()
+        {
+            ImportSprites();
+            foreach (var glb in new[] { PlayerGlb, WarriorGlb, MinionGlb, MageGlb, RogueGlb, OgreGlb })
+                SetGlbAnimationMethod(glb);
+            BuildControllers();
+            PlaceInFieldScene();
+            Debug.Log("BeatMeleeSetup: done.");
+        }
+
+        private static void ImportSprites()
+        {
+            foreach (var path in new[] { SlashPng, SparkPng })
+            {
+                var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+                if (imp == null) { Debug.LogError($"Missing texture {path}"); continue; }
+                imp.textureType = TextureImporterType.Sprite;
+                imp.spritePixelsPerUnit = 100;
+                imp.filterMode = FilterMode.Bilinear;
+                imp.sRGBTexture = true;
+                imp.SaveAndReimport();
+            }
+        }
+
+        // glTFast defaults clips to Legacy; Animator controllers need Mecanim (generic) clips.
+        private static void SetGlbAnimationMethod(string path)
+        {
+            var importer = AssetImporter.GetAtPath(path);
+            if (importer == null) { Debug.LogError($"Missing GLB {path}"); return; }
+            var so = new SerializedObject(importer);
+            var method = so.FindProperty("importSettings.animationMethod");
+            if (method == null) throw new System.Exception("glTFast importSettings.animationMethod not found");
+            int mecanim = System.Array.FindIndex(method.enumDisplayNames, n => n == "Mecanim");
+            if (mecanim < 0) throw new System.Exception("Mecanim option missing: " + string.Join(",", method.enumDisplayNames));
+            if (method.enumValueIndex == mecanim) return;
+            method.enumValueIndex = mecanim;
+            so.ApplyModifiedProperties();
+            importer.SaveAndReimport();
+        }
+
+        private static void BuildControllers()
+        {
+            // The monster plays Slam shortly before its hit beat (BeatMonster.SlamLeadSec), at normal speed.
+            // Kenney has no hit-reaction clip: "fall" is the short stagger.
+            BuildController(CharCtrl, PlayerGlb, new[]
+            {
+                new Motion("Idle", "idle", loop: true, moving: false),
+                new Motion("Walk", "walk", loop: true, moving: true),
+                new Motion("Attack", PlayerAttackClip, trigger: "Attack"),
+                new Motion("Slam", MonsterSlamClip, trigger: "Slam"),
+                new Motion("Hit", "fall", trigger: "Hit"),
+                new Motion("Death", "die", trigger: "Death", hold: true),
+            });
+        }
+
+        private readonly struct Motion
+        {
+            public Motion(string state, string clip, bool loop = false, bool moving = false, string trigger = null, bool hold = false)
+            {
+                State = state; Clip = clip; Loop = loop; Moving = moving; Trigger = trigger; Hold = hold;
+            }
+            public string State { get; }
+            public string Clip { get; }
+            public bool Loop { get; }
+            public bool Moving { get; }
+            public string Trigger { get; }
+            public bool Hold { get; }
+        }
+
+        private static void BuildController(string ctrlPath, string glbPath, Motion[] motions)
+        {
+            var clips = AssetDatabase.LoadAllAssetsAtPath(glbPath).OfType<AnimationClip>().ToArray();
+            AssetDatabase.DeleteAsset(ctrlPath);
+            var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
+            ctrl.AddParameter("Moving", AnimatorControllerParameterType.Bool);
+            foreach (var m in motions)
+                if (m.Trigger != null && !ctrl.parameters.Any(p => p.name == m.Trigger))
+                    ctrl.AddParameter(m.Trigger, AnimatorControllerParameterType.Trigger);
+
+            var sm = ctrl.layers[0].stateMachine;
+            var states = new System.Collections.Generic.Dictionary<string, AnimatorState>();
+            foreach (var m in motions)
+            {
+                var clip = clips.FirstOrDefault(c => c.name == m.Clip);
+                if (clip == null) throw new System.Exception($"Clip '{m.Clip}' not found in {glbPath}");
+                var st = sm.AddState(m.State);
+                st.motion = clip;
+                st.writeDefaultValues = true;
+                states[m.State] = st;
+            }
+            sm.defaultState = states["Idle"];
+
+            // Locomotion by bool
+            var idle = states["Idle"];
+            var walk = states["Walk"];
+            var toWalk = idle.AddTransition(walk);
+            toWalk.hasExitTime = false; toWalk.duration = 0.15f;
+            toWalk.AddCondition(AnimatorConditionMode.If, 0, "Moving");
+            var toIdle = walk.AddTransition(idle);
+            toIdle.hasExitTime = false; toIdle.duration = 0.15f;
+            toIdle.AddCondition(AnimatorConditionMode.IfNot, 0, "Moving");
+
+            // One-shots: Any State -> state on trigger, then back to Idle when done (or hold for death).
+            foreach (var m in motions)
+            {
+                if (m.Trigger == null) continue;
+                var st = states[m.State];
+                var any = sm.AddAnyStateTransition(st);
+                any.hasExitTime = false; any.duration = 0.1f; any.canTransitionToSelf = false;
+                any.AddCondition(AnimatorConditionMode.If, 0, m.Trigger);
+                if (!m.Hold)
+                {
+                    var back = st.AddTransition(idle);
+                    back.hasExitTime = true; back.exitTime = 0.95f; back.duration = 0.1f;
+                }
+            }
+
+            EditorUtility.SetDirty(ctrl);
+            AssetDatabase.SaveAssets();
+        }
+
+        private struct MonsterAsset
+        {
+            public string glb;
+            public string ctrl;
+            public BeatMonsterDef def;
+        }
+
+        // Dex entries and per-monster stats. Assets are created once and then updated in place.
+        private static MonsterAsset[] BuildMonsterDefs()
+        {
+            if (!AssetDatabase.IsValidFolder(MonsterDefFolder))
+                AssetDatabase.CreateFolder("Assets/_Project/Data/Definitions", "Monsters");
+            var rows = new[]
+            {
+                new { glb = WarriorGlb, ctrl = CharCtrl, file = "SkeletonWarrior", id = "skeleton_warrior", name = "해골 전사",
+                    desc = "폐허가 된 성채를 지키던 해골 병사. 녹슨 검을 들고 있으며 땅을 내리찍어 충격파를 일으킨다.",
+                    habitat = "무너진 성채의 지하 회랑",
+                    traits = "원형 공격과 부채꼴 공격을 번갈아 쓴다\n체력 보통, 이동은 느리지만 한 방이 묵직하다",
+                    hp = 150, scale = 3f, reach = 7.8f, fan = 9.6f, speed = 1.3f, body = 2.2f, slam = MonsterSlamClip, chp = 90, creach = 3.2f, cswing = 4, cdmg = 5 },
+                new { glb = MinionGlb, ctrl = CharCtrl, file = "SkeletonMinion", id = "skeleton_minion", name = "해골 졸개",
+                    desc = "무리 지어 다니는 가장 작은 해골. 몸이 가볍고 빠르지만 체력이 약하다.",
+                    habitat = "습한 늪지와 버려진 광산 입구",
+                    traits = "이동 속도가 가장 빠르다\n체력이 낮고 공격 사거리가 짧다",
+                    hp = 150, scale = 2.4f, reach = 5.5f, fan = 7f, speed = 2f, body = 1.8f, slam = MonsterSlamClip, chp = 80, creach = 2.6f, cswing = 2, cdmg = 5 },
+                new { glb = MageGlb, ctrl = CharCtrl, file = "SkeletonMage", id = "skeleton_mage", name = "해골 마법사",
+                    desc = "오래된 주문을 외우는 해골 마법사. 몸은 느리지만 넓은 부채꼴 마력파를 쏜다.",
+                    habitat = "어두운 숲의 고대 묘지",
+                    traits = "이동이 가장 느리다\n체력이 높고 부채꼴 사거리가 가장 길다",
+                    hp = 150, scale = 3.2f, reach = 6.5f, fan = 11f, speed = 0.9f, body = 2.3f, slam = MonsterSlamClip, chp = 80, creach = 6f, cswing = 4, cdmg = 5 },
+                new { glb = RogueGlb, ctrl = CharCtrl, file = "SkeletonRogue", id = "skeleton_rogue", name = "해골 도적",
+                    desc = "그림자 속에서 몰래 다가오는 해골 도적. 발이 빠르고 짧게 찌르는 공격을 한다.",
+                    habitat = "달빛이 닿지 않는 고대 도굴 터널",
+                    traits = "이동 속도가 빠르다\n체력이 낮고 원형 공격 반경이 좁다",
+                    hp = 150, scale = 2.8f, reach = 6f, fan = 8f, speed = 1.8f, body = 2f, slam = MonsterSlamClip, chp = 80, creach = 2.8f, cswing = 2, cdmg = 5 },
+                new { glb = OgreGlb, ctrl = CharCtrl, file = "Ogre", id = "ogre", name = "거대 오우거",
+                    desc = "배가 불룩한 거대 오우거. 땅을 내리찍는 한 번의 공격이 주변을 흔든다.",
+                    habitat = "산맥 깊숙한 바위 계곡",
+                    traits = "몸집에 비해 체력이 가장 높다\n느리지만 충격파 반경이 넓다",
+                    hp = 150, scale = 3.6f, reach = 7f, fan = 9f, speed = 1f, body = 2f, slam = MonsterSlamClip, chp = 90, creach = 3.8f, cswing = 4, cdmg = 5 },
+            };
+            var result = new MonsterAsset[rows.Length];
+            for (int i = 0; i < rows.Length; i++)
+            {
+                var r = rows[i];
+                string path = $"{MonsterDefFolder}/{r.file}.asset";
+                var def = AssetDatabase.LoadAssetAtPath<BeatMonsterDef>(path);
+                if (def == null)
+                {
+                    def = ScriptableObject.CreateInstance<BeatMonsterDef>();
+                    AssetDatabase.CreateAsset(def, path);
+                }
+                var so = new SerializedObject(def);
+                so.FindProperty("id").stringValue = r.id;
+                so.FindProperty("displayName").stringValue = r.name;
+                so.FindProperty("description").stringValue = r.desc;
+                so.FindProperty("habitat").stringValue = r.habitat;
+                so.FindProperty("traits").stringValue = r.traits;
+                so.FindProperty("maxHp").intValue = r.hp;
+                so.FindProperty("scale").floatValue = r.scale;
+                so.FindProperty("reachM").floatValue = r.reach;
+                so.FindProperty("fanRangeM").floatValue = r.fan;
+                so.FindProperty("moveSpeed").floatValue = r.speed;
+                so.FindProperty("bodyRadiusM").floatValue = r.body;
+                so.FindProperty("slamClip").stringValue = r.slam;
+                so.FindProperty("companionHp").intValue = r.chp;
+                so.FindProperty("companionReachM").floatValue = r.creach;
+                so.FindProperty("companionSwingBeats").intValue = r.cswing;
+                so.FindProperty("companionDamage").intValue = r.cdmg;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(def);
+                result[i] = new MonsterAsset { glb = r.glb, ctrl = r.ctrl, def = def };
+            }
+            AssetDatabase.SaveAssets();
+            return result;
+        }
+
+        private static void PlaceInFieldScene()
+        {
+            var scene = EditorSceneManager.OpenScene(FieldScene, OpenSceneMode.Single);
+            var old = GameObject.Find("BeatMelee");
+            if (old != null) Object.DestroyImmediate(old);
+
+            // Uses the existing Field map as-is; only the battle characters and controller are added.
+            var root = new GameObject("BeatMelee");
+            root.transform.position = ArenaPosition;
+
+            var playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerGlb);
+            var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab, root.transform);
+            player.name = "BeatPlayer";
+            player.transform.localPosition = Vector3.zero;
+            EnsureAnimator(player, CharCtrl);
+            var pBody = player.AddComponent<BeatCharacter>();
+
+            // One GameObject per monster; the controller activates only the chosen one.
+            var defs = BuildMonsterDefs();
+            var slots = new BeatBattleController.MonsterSlot[defs.Length];
+            for (int i = 0; i < defs.Length; i++)
+            {
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(defs[i].glb), root.transform);
+                go.name = "Monster_" + defs[i].def.Id;
+                go.transform.localPosition = new Vector3(18f, 0f, 0f);
+                EnsureAnimator(go, defs[i].ctrl);
+                var body = go.AddComponent<BeatCharacter>();
+                var ai = go.AddComponent<BeatMonster>();
+                slots[i] = new BeatBattleController.MonsterSlot(defs[i].def, body, ai);
+            }
+
+            // The old Field map, its idle field monsters and the field avatar are gone from the battle scene.
+            // The Player avatar is only deactivated (the field camera rig still references it).
+            foreach (var n in new[] { "Field", "FieldMonsters" })
+            {
+                var g = GameObject.Find(n);
+                if (g != null) Object.DestroyImmediate(g);
+            }
+            var avatar = GameObject.Find("Player");
+            if (avatar != null) avatar.SetActive(false);
+
+            var fxGo = new GameObject("Effects");
+            fxGo.transform.SetParent(root.transform, false);
+            var fx = fxGo.AddComponent<BeatEffects>();
+            fx.SetSprites(AssetDatabase.LoadAssetAtPath<Sprite>(SlashPng), AssetDatabase.LoadAssetAtPath<Sprite>(SparkPng));
+
+            var metroGo = new GameObject("Metronome");
+            metroGo.transform.SetParent(root.transform, false);
+            var src = metroGo.AddComponent<AudioSource>();
+            src.spatialBlend = 0f;
+            var metro = metroGo.AddComponent<BeatMetronome>();
+
+            var ctrl = root.AddComponent<BeatBattleController>();
+            var mainCam = GameObject.FindWithTag("MainCamera").GetComponent<Camera>();
+            var fieldRig = mainCam.GetComponent<BeatCatch.Presentation.FieldCameraRig>();
+            ctrl.SetReferences(
+                AssetDatabase.LoadAssetAtPath<BeatGameConfig>(ConfigAsset),
+                pBody, slots, fx, metro, mainCam, fieldRig);
+
+            EditorUtility.SetDirty(root);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
+        private const string NatureKit = "Assets/ThirdParty/Kenney/NatureKit/";
+        private const float RoadStartX = -20f;    // some road behind the player spawn at x = 0
+        private const float RoadLengthM = 320f;   // runs along +X
+        private const float FloorTopY = 0.02f;    // top of the path tiles (the characters stand at y = 0)
+        private const float ClearLaneHalfWidthM = 2.0f;   // no props this close to the road centre
+        private const float PropEdgeMarginM = 1.0f;       // keep props this far inside the tile edge (clear of the wall)
+        private const float PropSpacingM = 4f;            // one prop per side about every 4 m
+
+        // Long road toward +X from the battle start, built from Kenney Nature Kit pieces.
+        // Re-runnable: replaces the previous "Road" root. Only scene objects are added.
+        [MenuItem("BeatCatch/Beat Melee/Build Road")]
+        public static void BuildRoad()
+        {
+            var scene = EditorSceneManager.OpenScene(FieldScene, OpenSceneMode.Single);
+            var old = GameObject.Find("Road");
+            if (old != null) Object.DestroyImmediate(old);
+            var root = new GameObject("Road");
+
+            // The floor is ground_pathStraight tiles only, scaled up with the monsters (their average scale; the player is 1x),
+            // so far fewer tiles cover the road.
+            float pathScale = AverageMonsterScale();
+            float tileLen = 0f, tileWidth = 0f;
+            float placed = 0f;
+            int tiles = 0;
+            while (placed < RoadLengthM)
+            {
+                var path = Spawn("ground_pathStraight", root.transform, new Vector3(RoadStartX + placed, 0f, 0f), 90f);
+                path.transform.localScale *= pathScale;
+                Bounds pb = RendererBounds(path);
+                if (tileLen == 0f) { tileLen = pb.size.x; tileWidth = pb.size.z; }   // measured once (yaw 90 puts the length on X)
+                // Centre on its slot with its top at floor level, whatever the scaled thickness is.
+                path.transform.position += new Vector3(RoadStartX + placed + tileLen / 2f - pb.center.x, FloorTopY - pb.max.y, -pb.center.z);
+                placed += tileLen;
+                tiles++;
+            }
+            Debug.Log($"BeatMeleeSetup: {tiles} path tiles x{pathScale:0.0} ({tileLen:0.0} m x {tileWidth:0.0} m each).");
+
+            // Walls along both edges so nobody walks off the floor. Same scale as the tiles: a segment is one tile long,
+            // and the wall stands ~1.6x the player's height, about half a monster and clearly lower than the trees.
+            float wallLen = 0f, wallThick = 0f;
+            int walls = 0;
+            foreach (int side in new[] { -1, 1 })
+                for (float wx = 0f; wx < RoadLengthM; wx += wallLen > 0f ? wallLen : float.MaxValue)
+                {
+                    var wall = Spawn("fence_planks", root.transform, new Vector3(RoadStartX + wx, 0f, 0f), 0f);
+                    wall.transform.localScale *= pathScale;
+                    Bounds wb = RendererBounds(wall);
+                    if (wallLen == 0f) { wallLen = wb.size.x; wallThick = wb.size.z; }
+                    float zc = side * (tileWidth / 2f - wallThick / 2f);   // flush with the tile edge, inside it
+                    wall.transform.position += new Vector3(RoadStartX + wx + wallLen / 2f - wb.center.x, FloorTopY - wb.min.y, zc - wb.center.z);
+                    walls++;
+                }
+            Debug.Log($"BeatMeleeSetup: {walls} wall segments x{pathScale:0.0} ({wallLen:0.0} m long, {wallThick:0.0} m thick).");
+
+            // Trees, rocks and grass tufts scattered at random on the tiles, from a fixed seed so rebuilds match.
+            // The middle strip stays clear: the player, the monsters and the party walk there.
+            var rng = new System.Random(7);
+            string[] props = { "tree_default", "tree_cone", "tree_default", "rock_largeA", "grass_large" };
+            float edge = tileWidth / 2f - PropEdgeMarginM;
+            int placedProps = 0;
+            for (float x = RoadStartX + 2f; x < RoadStartX + RoadLengthM; x += PropSpacingM)
+                foreach (int side in new[] { -1, 1 })
+                {
+                    string name = props[rng.Next(props.Length)];
+                    float z = side * Mathf.Lerp(ClearLaneHalfWidthM, edge, (float)rng.NextDouble());
+                    float jitterX = ((float)rng.NextDouble() - 0.5f) * PropSpacingM;
+                    Spawn(name, root.transform, new Vector3(x + jitterX, FloorTopY, z), (float)rng.NextDouble() * 360f);
+                    placedProps++;
+                }
+            Debug.Log($"BeatMeleeSetup: {placedProps} props on the path tiles (clear strip +-{ClearLaneHalfWidthM:0.0} m).");
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("BeatMeleeSetup: road built.");
+        }
+
+        // Average Scale of the monster definitions: how much bigger than the player (1x) the monsters are.
+        private static float AverageMonsterScale()
+        {
+            var defs = AssetDatabase.FindAssets("t:BeatMonsterDef", new[] { MonsterDefFolder })
+                .Select(g => AssetDatabase.LoadAssetAtPath<BeatMonsterDef>(AssetDatabase.GUIDToAssetPath(g))).ToArray();
+            return defs.Length > 0 ? defs.Average(d => d.Scale) : 1f;
+        }
+
+        private static Bounds RendererBounds(GameObject go)
+        {
+            var rs = go.GetComponentsInChildren<Renderer>();
+            var b = rs[0].bounds;
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            return b;
+        }
+
+        private static GameObject Spawn(string file, Transform parent, Vector3 pos, float yaw)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(NatureKit + file + ".glb");
+            if (prefab == null) throw new System.Exception($"Missing {NatureKit}{file}.glb");
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
+            return go;
+        }
+
+        private static Animator EnsureAnimator(GameObject go, string ctrlPath)
+        {
+            var anim = go.GetComponent<Animator>();
+            if (anim == null) anim = go.AddComponent<Animator>();
+            anim.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(ctrlPath);
+            anim.applyRootMotion = false;
+            return anim;
+        }
+    }
+}

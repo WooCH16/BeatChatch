@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02839675dd21f984a8dc1818eb543073, type: 3}
+  m_Name: SkeletonWarrior
+  m_EditorClassIdentifier: Assembly-CSharp::BeatCatch.Beat.BeatMonsterDef
+  id: skeleton_warrior
+  displayName: "\uD574\uACE8 \uC804\uC0AC"
+  description: "\uD3D0\uD5C8\uAC00 \uB41C \uC131\uCC44\uB97C \uC9C0\uD0A4\uB358 \uD574\uACE8 \uBCD1\uC0AC. \uB179\uC2A8 \uAC80\uC744 \uB4E4\uACE0 \uC788\uC73C\uBA70 \uB545\uC744 \uB0B4\uB9AC\uCC0D\uC5B4 \uCDA9\uACA9\uD30C\uB97C \uC77C\uC73C\uD0A8\uB2E4."
+  habitat: "\uBB34\uB108\uC9C4 \uC131\uCC44\uC758 \uC9C0\uD558 \uD68C\uB791"
+  traits: "\uC6D0\uD615 \uACF5\uACA9\uACFC \uBD80\uCC44\uAF34 \uACF5\uACA9\uC744 \uBC88\uAC08\uC544 \uC4F4\uB2E4\n\uCCB4\uB825 \uBCF4\uD1B5, \uC774\uB3D9\uC740 \uB290\uB9AC\uC9C0\uB9CC \uD55C \uBC29\uC774 \uBB35\uC9C1\uD558\uB2E4"
+  maxHp: 150
+  scale: 3
+  reachM: 7.8
+  fanRangeM: 9.6
+  moveSpeed: 1.3
+  bodyRadiusM: 2.2
+  slamClip: attack-melee-left
+  companionHp: 90
+  companionReachM: 3.2
+  companionSwingBeats: 4
+  companionDamage: 5

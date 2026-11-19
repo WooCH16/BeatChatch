@@ -25,6 +25,8 @@ MonoBehaviour:
   bodyRadiusM: 2.3
   slamClip: attack-melee-left
   companionHp: 80
-  companionReachM: 6
+  companionReachM: 4.5
   companionSwingBeats: 4
   companionDamage: 5
+  companionRangedReachM: 10
+  companionRangedDamage: 5

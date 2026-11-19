@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -147,6 +148,24 @@ namespace BeatCatch.Beat
             var slash = AddSprite(go.transform, slashSprite, 2.2f);
             var spark = AddSprite(go.transform, sparkSprite, 1.4f);
             hits.Add((go.transform, new[] { slash, spark }, 0f));
+        }
+
+        // A small bolt flying from a shooter to the monster (ranged attacks). Visual only; the damage is applied by the caller.
+        public void Tracer(Vector3 from, Vector3 to, Color color, float seconds = 0.15f) => StartCoroutine(FlyTracer(from, to, color, seconds));
+
+        private IEnumerator FlyTracer(Vector3 from, Vector3 to, Color color, float seconds)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            go.name = "Shot";
+            go.transform.localScale = Vector3.one * 0.3f;
+            go.GetComponent<Renderer>().sharedMaterial = MakeMat(color);
+            Destroy(go.GetComponent<Collider>());
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                go.transform.position = Vector3.Lerp(from, to, t / seconds);
+                yield return null;
+            }
+            Destroy(go);
         }
 
         public Transform CreateBall(float radius, Color color)

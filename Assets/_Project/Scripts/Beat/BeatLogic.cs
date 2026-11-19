@@ -74,6 +74,11 @@ namespace BeatCatch.Beat
 
         public static int MonsterHitBeat(int startBeatIndex) => startBeatIndex + 7;
 
+        // The run ends the road: once enough monsters are captured the party walks to a finish line.
+        public static bool ShouldStartFinishRun(int monstersCaptured, int required) => monstersCaptured >= required;
+
+        public static bool HasCrossedFinish(float playerX, float finishX) => playerX >= finishX;
+
         // A companion swings every `interval` beats starting at `scheduledBeat`: the first scheduled beat after `currentBeat`.
         // Missed slots are skipped, so a late frame never makes it swing twice.
         public static int NextScheduledBeat(int currentBeat, int scheduledBeat, int interval)

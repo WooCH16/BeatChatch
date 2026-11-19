@@ -187,6 +187,24 @@ namespace BeatCatch.Tests.Editor
             Assert.AreEqual(5, BeatLogic.MeasureBeat(BeatLogic.MonsterHitBeat(6)));
         }
 
+        // The run: after enough monsters are captured the road ahead is empty and ends at a finish line.
+        [Test]
+        public void ShouldStartFinishRun_OnceTheRequiredMonstersAreCaptured()
+        {
+            Assert.IsFalse(BeatLogic.ShouldStartFinishRun(0, 2));
+            Assert.IsFalse(BeatLogic.ShouldStartFinishRun(1, 2));
+            Assert.IsTrue(BeatLogic.ShouldStartFinishRun(2, 2));
+            Assert.IsTrue(BeatLogic.ShouldStartFinishRun(3, 2));
+        }
+
+        [Test]
+        public void HasCrossedFinish_OnTheLineOrBeyond()
+        {
+            Assert.IsFalse(BeatLogic.HasCrossedFinish(79.9f, 80f));
+            Assert.IsTrue(BeatLogic.HasCrossedFinish(80f, 80f));
+            Assert.IsTrue(BeatLogic.HasCrossedFinish(81.5f, 80f));
+        }
+
         // A companion swings on its own schedule: the first scheduled beat strictly after the current one.
         [Test]
         public void NextScheduledBeat_BeforeTheFirstSwing_IsTheFirstSwing()

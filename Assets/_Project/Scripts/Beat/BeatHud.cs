@@ -7,7 +7,7 @@ namespace BeatCatch.Beat
     public sealed class BeatHud
     {
         private BeatBattleController c;
-        private GUIStyle big, small, center;
+        private GUIStyle big, small, center, leftInfo;
 
         public void Init(BeatBattleController controller) { c = controller; }
 
@@ -42,17 +42,44 @@ namespace BeatCatch.Beat
             DrawDexButton();
 
             // Capture chance, top-right.
-            if (c.BallActive || c.CurrentPhase == BeatBattleController.Phase.Play)
+            if (!c.FinishRun && (c.BallActive || c.CurrentPhase == BeatBattleController.Phase.Play))
                 GUI.Label(new Rect(Screen.width - 170, 48, 160, 20), $"포획 확률 {c.CapturePercent:0}%", small);
 
-            // Command hint, and the keys typed so far for the current command.
-            GUI.Label(new Rect(16, 70, 460, 20), "전진 ←←↑↑ · 공격 ←↑→↓ · 방어 →→↓↓ (마디 첫 박부터 4박)", small);
-            GUI.Label(new Rect(16, 90, 460, 20), $"입력: {c.CommandTyped}  {(c.QueuedName.Length > 0 ? "→ " + c.QueuedName : "")}   현재: {c.ModeName}", small);
+            // Left column, black text: the four commands one per line (name | arrows), then the keys typed so far,
+            // the current mode, the party and the run progress.
+            float y = 68f;
+            GUI.Label(new Rect(16, y, 420, 20), "명령  (마디 첫 박부터 4박)", leftInfo);
+            string[,] commands =
+            {
+                { "전진", "←←↑↑" },
+                { "근접 공격", "←↑→↓" },
+                { "원거리 공격", "↑↑→→" },
+                { "방어", "→→↓↓" },
+            };
+            for (int i = 0; i < commands.GetLength(0); i++)
+            {
+                y += 20f;
+                GUI.Label(new Rect(16, y, 96, 20), commands[i, 0], leftInfo);
+                GUI.Label(new Rect(112, y, 140, 20), commands[i, 1], leftInfo);
+            }
+            y += 26f;
+            GUI.Label(new Rect(16, y, 460, 20), $"입력: {c.CommandTyped}  {(c.QueuedName.Length > 0 ? "→ " + c.QueuedName : "")}", leftInfo);
+            y += 20f;
+            GUI.Label(new Rect(16, y, 460, 20), $"현재: {c.ModeName}", leftInfo);
 
             // The party: how many are still standing; each unit shows its own HP bar above its head.
             if (c.CompanionCount > 0)
-                GUI.Label(new Rect(16, 110, 360, 20), $"동료 {c.AliveCompanionCount}/{c.CompanionCount}", small);
+            {
+                y += 20f;
+                GUI.Label(new Rect(16, y, 360, 20), $"동료 {c.AliveCompanionCount}/{c.CompanionCount}", leftInfo);
+            }
             DrawPartyBars();
+
+            // Run progress: monsters captured so far, then the distance left to the finish line.
+            y += 20f;
+            GUI.Label(new Rect(16, y, 460, 20), c.FinishRun
+                ? $"종료선까지 {c.DistanceToFinish:0} m  (전진 명령으로 걸어가세요)"
+                : $"몬스터 포획 {c.MonstersCaptured}/{c.MonstersBeforeFinish}", leftInfo);
 
             if (c.Groggy)
             {
@@ -237,7 +264,7 @@ namespace BeatCatch.Beat
             GUI.Label(new Rect(x, y, 520, 40), "박자 근접전", big);
             GUI.Label(new Rect(x, y + 50, 520, 150),
                 "한 마디 = 입력 차례 4박 + 응답 차례 4박. 입력은 마디 첫 박에서 시작\n" +
-                "박에 맞춰 방향키 명령: ←←↑↑ 전진 · ←↑→↓ 공격 · →→↓↓ 방어\n" +
+                "박에 맞춰 방향키 명령: ←←↑↑ 전진 · ←↑→↓ 근접 공격 · ↑↑→→ 원거리 공격 · →→↓↓ 방어\n" +
                 "그로기 때 좌클릭 포획 볼   ESC 도감   P 일시 정지\n" +
                 "Tab 시작 화면   Enter/Space 시작   마우스 좌우/상하 카메라", small);
             if (GUI.Button(new Rect(x, y + 230, 200, 40), "시작")) c.StartFight();
@@ -264,6 +291,7 @@ namespace BeatCatch.Beat
             if (big != null) return;
             big = new GUIStyle(GUI.skin.label) { fontSize = 28, alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } };
             small = new GUIStyle(GUI.skin.label) { fontSize = 14, normal = { textColor = Color.white } };
+            leftInfo = new GUIStyle(small) { fontStyle = FontStyle.Bold, normal = { textColor = Color.black } };
             center = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter, fontSize = 18 };
             wrapped = new GUIStyle(small) { wordWrap = true, fontSize = 14 };
         }

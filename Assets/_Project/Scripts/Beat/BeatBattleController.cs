@@ -10,11 +10,11 @@ namespace BeatCatch.Beat
     // Input is read from the active Input System devices directly (activeInputHandler = new system only).
     public sealed class BeatBattleController : MonoBehaviour
     {
-        public enum Phase { Play, Lose }
+        public enum Phase { Play, Lose, Win }
 
         // Command keys are the arrow keys, typed one per beat. Internally each arrow is one letter slot:
         // Q = left, W = up, E = right, R = down. A typed sequence must match a pattern exactly.
-        private enum CommandKind { Advance, Attack, Defend }
+        private enum CommandKind { Advance, Melee, Ranged, Defend }
 
         private readonly struct Command
         {
@@ -30,7 +30,8 @@ namespace BeatCatch.Beat
         private static readonly Command[] Commands =
         {
             new Command("QQWW", CommandKind.Advance, 0, "전진"),
-            new Command("QWER", CommandKind.Attack, 5, "공격"),
+            new Command("QWER", CommandKind.Melee, 5, "근접 공격"),
+            new Command("WWEE", CommandKind.Ranged, 3, "원거리 공격"),
             new Command("EERR", CommandKind.Defend, 0, "방어"),
         };
 
@@ -53,6 +54,13 @@ namespace BeatCatch.Beat
         [SerializeField] private float engageRangeM = 9f;
         [SerializeField] private float companionScale = 0.35f;
         private const float MaxCompanionJitterSec = 0.2f;   // each companion lags the beat by up to this much
+        // The run: capture this many monsters, then walk the empty road to the finish line (world X) to clear it.
+        public const float DefaultFinishX = 80f;
+        [SerializeField] private int monstersBeforeFinish = 2;
+        [SerializeField] private float finishX = DefaultFinishX;
+        private int monstersCaptured;
+        private bool finishRun;
+
         // Walking speed of the advance mode.
         [SerializeField] private float advanceSpeedMps = 2.9f;
 
@@ -61,6 +69,10 @@ namespace BeatCatch.Beat
         private readonly List<BeatCompanion> companions = new();
         private readonly HashSet<string> companionIds = new();
         public int CompanionCount => companions.Count;
+        public bool FinishRun => finishRun;
+        public int MonstersCaptured => monstersCaptured;
+        public int MonstersBeforeFinish => monstersBeforeFinish;
+        public float DistanceToFinish => Mathf.Max(0f, finishX - playerT.position.x);
         public IReadOnlyList<BeatCompanion> Party => companions;
         public int AliveCompanionCount { get { int n = 0; foreach (var u in companions) if (!u.Down) n++; return n; } }
 
@@ -104,7 +116,7 @@ namespace BeatCatch.Beat
         private Command queued;
         private int queuedBeat;
         public string QueuedName => hasQueued ? queued.Name : "";
-        public string ModeName => mode == CommandKind.Advance ? "전진 중" : mode == CommandKind.Attack ? "공격 중" : mode == CommandKind.Defend ? "방어 중" : "대기";
+        public string ModeName => mode == CommandKind.Advance ? "전진 중" : mode == CommandKind.Melee ? "근접 공격 중" : mode == CommandKind.Ranged ? "원거리 공격 중" : mode == CommandKind.Defend ? "방어 중" : "대기";
         private int commandStartBeat;
         private int pendingDamage;
         private double attackUntil = -1;
@@ -164,6 +176,7 @@ namespace BeatCatch.Beat
             playerT = playerBody.transform;
             playerBody.AnimEvent += OnPlayerAnimEvent;
             playerBody.AddHitEvent("attack-melee-right", playerHitSec, "playerHit");
+            playerBody.AddHitEvent("holding-right-shoot", 0.1f, "playerShot");
             foreach (var s in roster)
             {
                 s.Body.AnimEvent += OnMonsterAnimEvent;
@@ -234,7 +247,8 @@ namespace BeatCatch.Beat
         // in pairs (left, right) a little further back each, out of the follow camera's view.
         private void TickCompanions(float dt, double now)
         {
-            bool engaging = mode == CommandKind.Attack && !Groggy && !ballActive && MonsterHp > 0;
+            bool ranged = mode == CommandKind.Ranged;
+            bool engaging = (mode == CommandKind.Melee || ranged) && !Groggy && !ballActive && MonsterHp > 0;
             int beatNow = (int)Math.Floor((now - config.OffsetSec) / config.BeatSec);
             int slot = 0;   // formation place among the units still standing
             foreach (var u in companions)
@@ -251,7 +265,8 @@ namespace BeatCatch.Beat
                     // Stand at this unit's own reach (never inside the monster's body), spread sideways by slot.
                     Vector3 away = BeatMonster.Flat(playerT.position - monsterT.position);
                     away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.back;
-                    float stand = Mathf.Max(u.Def.CompanionReachM * 0.85f, CurrentDef.BodyRadiusM + 0.4f);
+                    float reach = ranged ? u.Def.CompanionRangedReachM : u.Def.CompanionReachM;
+                    float stand = Mathf.Max(reach * 0.85f, CurrentDef.BodyRadiusM + 0.4f);
                     target = monsterT.position + away * stand + RightOf(-away) * (1.2f * side * (1 + slot / 2));
                 }
                 slot++;
@@ -271,10 +286,12 @@ namespace BeatCatch.Beat
                 if (engaging && now >= config.OffsetSec + u.NextSwingBeat * config.BeatSec + u.JitterSec)
                 {
                     int unitBeat = (int)Math.Floor((now - u.JitterSec - config.OffsetSec) / config.BeatSec);
-                    if (BeatMonster.DistFlat(t.position, monsterT.position) <= u.Def.CompanionReachM + 0.5f)
+                    float swingReach = (ranged ? u.Def.CompanionRangedReachM : u.Def.CompanionReachM) + 0.5f;
+                    if (BeatMonster.DistFlat(t.position, monsterT.position) <= swingReach)
                     {
                         monster.StartBattle();
-                        u.Body.Play("Attack");
+                        u.HitRanged = ranged;
+                        u.Body.Play(ranged ? "Shoot" : "Attack");
                         u.SwingUntil = now + 0.45;
                         u.HitAt = now + playerHitSec;
                     }
@@ -287,8 +304,11 @@ namespace BeatCatch.Beat
         private void ResolveCompanionHit(BeatCompanion u, double now)
         {
             if (MonsterHp <= 0 || CurrentPhase != Phase.Play) return;
-            if (BeatMonster.DistFlat(u.Position, monsterT.position) <= u.Def.CompanionReachM + 0.5f)
-                ApplyHitOnMonster(now, u.Def.CompanionDamage, u.Position, byPlayer: false);
+            bool shot = u.HitRanged;
+            float reach = (shot ? u.Def.CompanionRangedReachM : u.Def.CompanionReachM) + 0.5f;
+            if (BeatMonster.DistFlat(u.Position, monsterT.position) > reach) return;
+            if (shot) effects.Tracer(u.Position + Vector3.up * 1.2f, monsterT.position + Vector3.up * 1.2f, new Color(0.6f, 1f, 0.6f));
+            ApplyHitOnMonster(now, shot ? u.Def.CompanionRangedDamage : u.Def.CompanionDamage, u.Position, byPlayer: false, stagger: false);
         }
 
         // The monster's slam reached this unit: HP down, flash, hit reaction and a small shove away from the monster.
@@ -401,6 +421,8 @@ namespace BeatCatch.Beat
             commandBuffer = "";
             hasQueued = false;
             mode = null;
+            finishRun = false;
+            monstersCaptured = 0;
             pendingDamage = 0;
             attackUntil = -1; ballCooldownUntil = -1;
             ballActive = false;
@@ -462,7 +484,8 @@ namespace BeatCatch.Beat
             }
 
             TickAdvance(dt);
-            if (!monster.BattleStarted && !Groggy && MonsterDistance <= engageRangeM) monster.StartBattle();
+            if (finishRun && BeatLogic.HasCrossedFinish(playerT.position.x, finishX)) { EnterWin(now); return; }
+            if (!finishRun && !monster.BattleStarted && !Groggy && MonsterDistance <= engageRangeM) monster.StartBattle();
             HandleCommandKeys(kb, now);
             TickQueuedCommand(now);
             TickMode(now);
@@ -473,7 +496,7 @@ namespace BeatCatch.Beat
             // Fallback: if the hit event never fired, resolve the slam shortly after its frame.
             if (monster.Attacking && now >= monster.HitTime + monsterFallbackSec) ResolveMonsterSlam(now);
             // A groggy monster stays down: it neither walks nor attacks until it is captured.
-            if (!ballActive && !Groggy) monster.Tick(now, dt, playerT.position, ArenaCenter, arenaRadius);
+            if (!ballActive && !Groggy && !finishRun) monster.Tick(now, dt, playerT.position, ArenaCenter, arenaRadius);
         }
 
         private void LateUpdate()
@@ -503,7 +526,7 @@ namespace BeatCatch.Beat
 
             if (monsterFlashUntil > 0 && now > monsterFlashUntil) monsterFlashUntil = -1;
 
-            SeparatePlayerFromMonster();
+            if (!finishRun) SeparatePlayerFromMonster();
             // Every frame, so the facing follows the monster that is active now, including while groggy or outside Play.
             FacePlayerTowardsMonster();
 
@@ -637,7 +660,7 @@ namespace BeatCatch.Beat
             if (mode == CommandKind.Advance && !Groggy)
             {
                 Vector3 to = BeatMonster.Flat(monsterT.position - playerT.position);
-                float gap = to.magnitude - config.MonsterStopM;
+                float gap = to.magnitude - (finishRun ? 0f : config.MonsterStopM);
                 if (gap > 0.05f)
                 {
                     playerT.position += to.normalized * Mathf.Min(advanceSpeedMps * dt, gap);
@@ -648,14 +671,15 @@ namespace BeatCatch.Beat
             playerBody.SetMoving(moving);
         }
 
-        // Attack mode: one swing every 4 beats (measure beats 4 and 0) until the next command.
+        // Melee / ranged mode: one swing or shot every 4 beats (measure beats 4 and 0) until the next command.
         private void TickMode(double now)
         {
-            if (mode != CommandKind.Attack || Groggy || ballActive) return;
+            bool melee = mode == CommandKind.Melee;
+            if (!(melee || mode == CommandKind.Ranged) || Groggy || ballActive || MonsterHp <= 0) return;
             if (now < config.OffsetSec + swingBeat * config.BeatSec) return;
             while (now >= config.OffsetSec + swingBeat * config.BeatSec) swingBeat += BeatLogic.CommandLength;
             monster.StartBattle();
-            playerBody.Play("Attack");
+            playerBody.Play(melee ? "Attack" : "Shoot");
             attackUntil = now + 0.45;
             pendingDamage = modeDamage;
         }
@@ -683,17 +707,22 @@ namespace BeatCatch.Beat
         // Hit frame of the player's attack animation (event "playerHit").
         private void OnPlayerAnimEvent(BeatCharacter from, string key)
         {
-            if (from != playerBody || key != "playerHit" || CurrentPhase != Phase.Play || !Started || Paused) return;
+            if (from != playerBody || (key != "playerHit" && key != "playerShot") || CurrentPhase != Phase.Play || !Started || Paused) return;
             double now = clock.Now;
             if (MonsterHp <= 0) return;
-            if (BeatMonster.DistFlat(playerT.position, monsterT.position) <= config.AttackRangeM)
-                ApplyHitOnMonster(now, pendingDamage, playerT.position, byPlayer: true);
+            bool shot = key == "playerShot";
+            if (BeatMonster.DistFlat(playerT.position, monsterT.position) <= (shot ? config.RangedAttackRangeM : config.AttackRangeM))
+            {
+                if (shot) effects.Tracer(playerT.position + Vector3.up * 1.2f, monsterT.position + Vector3.up * 1.2f, new Color(1f, 0.9f, 0.3f));
+                // A shot does not stagger the monster: that is what melee is for.
+                ApplyHitOnMonster(now, pendingDamage, playerT.position, byPlayer: true, stagger: !shot);
+            }
             else
                 ShowToast("빗나감", now);
         }
 
         // `from` is where the blow came from (the player or a companion); only the player's blows shake the camera.
-        private void ApplyHitOnMonster(double now, int damage, Vector3 from, bool byPlayer)
+        private void ApplyHitOnMonster(double now, int damage, Vector3 from, bool byPlayer, bool stagger = true)
         {
             MonsterHp = Math.Max(0, MonsterHp - damage);
             monsterHitTaken = now;
@@ -712,7 +741,34 @@ namespace BeatCatch.Beat
                 return;
             }
             // Only the player blows stagger it: a busy party would otherwise keep it from ever attacking on its beat.
-            if (byPlayer && !monster.Attacking) monster.ApplyHitStun(now, now + 0.5);
+            if (byPlayer && stagger && !monster.Attacking) monster.ApplyHitStun(now, now + 0.5);
+        }
+
+        // The last capture clears the road: no more wild monsters, and the (hidden) monster body stands past the finish
+        // line so the follow camera, facing and the advance command all point down the road.
+        private void BeginFinishRun(double now)
+        {
+            finishRun = true;
+            Groggy = false;
+            MonsterHp = 0;
+            MonsterHpShown = 0; MonsterHpLag = 0;
+            mode = null;
+            hasQueued = false;
+            commandBuffer = "";
+            ReviveParty();
+            monsterBody.ShowRenderers(false);
+            monsterT.position = new Vector3(finishX + 3f, 0f, ArenaCenter.z);
+            ShowToast("종료선까지 전진하세요!", now);
+        }
+
+        private void EnterWin(double now)
+        {
+            CurrentPhase = Phase.Win;
+            EndText = "클리어!";
+            mode = null;
+            hasQueued = false;
+            playerBody.SetMoving(false);
+            ShowToast("종료선 통과!", now);
         }
 
         // HP at zero: the monster goes down and the player is prompted to throw a capture ball.
@@ -766,7 +822,9 @@ namespace BeatCatch.Beat
                 AddCompanion();
                 ShowToast(joined ? $"포획 성공! {CurrentDef.DisplayName} 동료 합류" : $"포획 성공! {CurrentDef.DisplayName} 도감 등록", now);
                 monster.CancelAttack();
-                NextWildMonster();
+                monstersCaptured++;
+                if (BeatLogic.ShouldStartFinishRun(monstersCaptured, monstersBeforeFinish)) BeginFinishRun(now);
+                else NextWildMonster();
                 return;
             }
             // Still groggy: the monster stays down and the player can throw again after the cooldown.

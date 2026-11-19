@@ -27,6 +27,7 @@ namespace BeatCatch.Beat
         public int NextSwingBeat { get; set; }
         public double HitAt { get; set; } = -1;        // game time at which the current swing connects
         public double SwingUntil { get; set; } = -1;   // a hit reaction must not cut the swing before it lands
+        public bool HitRanged { get; set; }            // the swing in flight is a shot, not a melee blow
 
         public void Revive()
         {

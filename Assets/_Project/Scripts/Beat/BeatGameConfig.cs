@@ -15,7 +15,8 @@ namespace BeatCatch.Beat
         [SerializeField] private int playerHp = 100;
         [SerializeField] private int monsterDamage = 10;   // what one monster slam takes from the player or a companion
         [SerializeField] private float playerSpeed = 6f;
-        [SerializeField] private float attackRangeM = 3.6f;
+        [SerializeField] private float attackRangeM = 3.6f;            // melee reach of the player
+        [SerializeField] private float rangedAttackRangeM = 9f;        // how far the player can shoot
         [SerializeField] private float playerScale = 1f;
 
         [Header("Monster")]
@@ -50,6 +51,7 @@ namespace BeatCatch.Beat
         public int MonsterDamage => monsterDamage;
         public float PlayerSpeed => playerSpeed;
         public float AttackRangeM => attackRangeM;
+        public float RangedAttackRangeM => rangedAttackRangeM;
         public float PlayerScale => playerScale;
 
         public int MonsterHp => monsterHp;

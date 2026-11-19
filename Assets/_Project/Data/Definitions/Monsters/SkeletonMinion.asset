@@ -28,3 +28,5 @@ MonoBehaviour:
   companionReachM: 2.6
   companionSwingBeats: 2
   companionDamage: 5
+  companionRangedReachM: 7
+  companionRangedDamage: 3

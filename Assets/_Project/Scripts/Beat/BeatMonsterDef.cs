@@ -27,12 +27,16 @@ namespace BeatCatch.Beat
         [SerializeField] private int companionHp = 80;
         [SerializeField] private float companionReachM = 3f;      // swings only when the monster is this close
         [SerializeField] private int companionSwingBeats = 4;     // beats between its swings in attack mode
-        [SerializeField] private int companionDamage = 5;         // damage of one swing
+        [SerializeField] private int companionDamage = 5;         // damage of one melee swing
+        [SerializeField] private float companionRangedReachM = 8f;  // how far it shoots in ranged mode
+        [SerializeField] private int companionRangedDamage = 3;     // damage of one shot
 
         public int CompanionHp => companionHp;
         public float CompanionReachM => companionReachM;
         public int CompanionSwingBeats => Mathf.Max(1, companionSwingBeats);
         public int CompanionDamage => companionDamage;
+        public float CompanionRangedReachM => companionRangedReachM;
+        public int CompanionRangedDamage => companionRangedDamage;
 
         public string Id => id;
         public string DisplayName => displayName;

@@ -83,6 +83,7 @@ namespace BeatCatch.EditorTools
                 new Motion("Walk", "walk", loop: true, moving: true),
                 new Motion("Attack", PlayerAttackClip, trigger: "Attack"),
                 new Motion("Slam", MonsterSlamClip, trigger: "Slam"),
+                new Motion("Shoot", "holding-right-shoot", trigger: "Shoot"),
                 new Motion("Hit", "fall", trigger: "Hit"),
                 new Motion("Death", "die", trigger: "Death", hold: true),
             });
@@ -172,27 +173,27 @@ namespace BeatCatch.EditorTools
                     desc = "폐허가 된 성채를 지키던 해골 병사. 녹슨 검을 들고 있으며 땅을 내리찍어 충격파를 일으킨다.",
                     habitat = "무너진 성채의 지하 회랑",
                     traits = "원형 공격과 부채꼴 공격을 번갈아 쓴다\n체력 보통, 이동은 느리지만 한 방이 묵직하다",
-                    hp = 150, scale = 3f, reach = 7.8f, fan = 9.6f, speed = 1.3f, body = 2.2f, slam = MonsterSlamClip, chp = 90, creach = 3.2f, cswing = 4, cdmg = 5 },
+                    hp = 150, scale = 3f, reach = 7.8f, fan = 9.6f, speed = 1.3f, body = 2.2f, slam = MonsterSlamClip, chp = 90, creach = 3.2f, cswing = 4, cdmg = 5, crr = 8f, crd = 3 },
                 new { glb = MinionGlb, ctrl = CharCtrl, file = "SkeletonMinion", id = "skeleton_minion", name = "해골 졸개",
                     desc = "무리 지어 다니는 가장 작은 해골. 몸이 가볍고 빠르지만 체력이 약하다.",
                     habitat = "습한 늪지와 버려진 광산 입구",
                     traits = "이동 속도가 가장 빠르다\n체력이 낮고 공격 사거리가 짧다",
-                    hp = 150, scale = 2.4f, reach = 5.5f, fan = 7f, speed = 2f, body = 1.8f, slam = MonsterSlamClip, chp = 80, creach = 2.6f, cswing = 2, cdmg = 5 },
+                    hp = 150, scale = 2.4f, reach = 5.5f, fan = 7f, speed = 2f, body = 1.8f, slam = MonsterSlamClip, chp = 80, creach = 2.6f, cswing = 2, cdmg = 5, crr = 7f, crd = 3 },
                 new { glb = MageGlb, ctrl = CharCtrl, file = "SkeletonMage", id = "skeleton_mage", name = "해골 마법사",
                     desc = "오래된 주문을 외우는 해골 마법사. 몸은 느리지만 넓은 부채꼴 마력파를 쏜다.",
                     habitat = "어두운 숲의 고대 묘지",
                     traits = "이동이 가장 느리다\n체력이 높고 부채꼴 사거리가 가장 길다",
-                    hp = 150, scale = 3.2f, reach = 6.5f, fan = 11f, speed = 0.9f, body = 2.3f, slam = MonsterSlamClip, chp = 80, creach = 6f, cswing = 4, cdmg = 5 },
+                    hp = 150, scale = 3.2f, reach = 6.5f, fan = 11f, speed = 0.9f, body = 2.3f, slam = MonsterSlamClip, chp = 80, creach = 4.5f, cswing = 4, cdmg = 5, crr = 10f, crd = 5 },
                 new { glb = RogueGlb, ctrl = CharCtrl, file = "SkeletonRogue", id = "skeleton_rogue", name = "해골 도적",
                     desc = "그림자 속에서 몰래 다가오는 해골 도적. 발이 빠르고 짧게 찌르는 공격을 한다.",
                     habitat = "달빛이 닿지 않는 고대 도굴 터널",
                     traits = "이동 속도가 빠르다\n체력이 낮고 원형 공격 반경이 좁다",
-                    hp = 150, scale = 2.8f, reach = 6f, fan = 8f, speed = 1.8f, body = 2f, slam = MonsterSlamClip, chp = 80, creach = 2.8f, cswing = 2, cdmg = 5 },
+                    hp = 150, scale = 2.8f, reach = 6f, fan = 8f, speed = 1.8f, body = 2f, slam = MonsterSlamClip, chp = 80, creach = 2.8f, cswing = 2, cdmg = 5, crr = 8f, crd = 3 },
                 new { glb = OgreGlb, ctrl = CharCtrl, file = "Ogre", id = "ogre", name = "거대 오우거",
                     desc = "배가 불룩한 거대 오우거. 땅을 내리찍는 한 번의 공격이 주변을 흔든다.",
                     habitat = "산맥 깊숙한 바위 계곡",
                     traits = "몸집에 비해 체력이 가장 높다\n느리지만 충격파 반경이 넓다",
-                    hp = 150, scale = 3.6f, reach = 7f, fan = 9f, speed = 1f, body = 2f, slam = MonsterSlamClip, chp = 90, creach = 3.8f, cswing = 4, cdmg = 5 },
+                    hp = 150, scale = 3.6f, reach = 7f, fan = 9f, speed = 1f, body = 2f, slam = MonsterSlamClip, chp = 90, creach = 3.8f, cswing = 4, cdmg = 5, crr = 7f, crd = 3 },
             };
             var result = new MonsterAsset[rows.Length];
             for (int i = 0; i < rows.Length; i++)
@@ -222,6 +223,8 @@ namespace BeatCatch.EditorTools
                 so.FindProperty("companionReachM").floatValue = r.creach;
                 so.FindProperty("companionSwingBeats").intValue = r.cswing;
                 so.FindProperty("companionDamage").intValue = r.cdmg;
+                so.FindProperty("companionRangedReachM").floatValue = r.crr;
+                so.FindProperty("companionRangedDamage").intValue = r.crd;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(def);
                 result[i] = new MonsterAsset { glb = r.glb, ctrl = r.ctrl, def = def };
@@ -296,7 +299,8 @@ namespace BeatCatch.EditorTools
 
         private const string NatureKit = "Assets/ThirdParty/Kenney/NatureKit/";
         private const float RoadStartX = -20f;    // some road behind the player spawn at x = 0
-        private const float RoadLengthM = 320f;   // runs along +X
+        private const float PastFinishM = 12f;    // a little road after the finish line
+        private static readonly float RoadLengthM = BeatBattleController.DefaultFinishX - RoadStartX + PastFinishM;   // runs along +X
         private const float FloorTopY = 0.02f;    // top of the path tiles (the characters stand at y = 0)
         private const float ClearLaneHalfWidthM = 2.0f;   // no props this close to the road centre
         private const float PropEdgeMarginM = 1.0f;       // keep props this far inside the tile edge (clear of the wall)
@@ -365,9 +369,74 @@ namespace BeatCatch.EditorTools
                 }
             Debug.Log($"BeatMeleeSetup: {placedProps} props on the path tiles (clear strip +-{ClearLaneHalfWidthM:0.0} m).");
 
+            BuildFinishLine(root.transform, BeatBattleController.DefaultFinishX, tileWidth - 2f * wallThick, pathScale);
+
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             Debug.Log("BeatMeleeSetup: road built.");
+        }
+
+        // Finish line: a chequered strip across the road and a red gate over it, sized with the monsters
+        // (the gate stands about as tall as one). Primitives with three small material assets.
+        private static void BuildFinishLine(Transform parent, float x, float width, float scale)
+        {
+            var white = FinishMaterial("FinishWhite", Color.white);
+            var dark = FinishMaterial("FinishDark", new Color(0.1f, 0.1f, 0.12f));
+            var red = FinishMaterial("FinishRed", new Color(0.85f, 0.15f, 0.15f));
+
+            var group = new GameObject("FinishLine");
+            group.transform.SetParent(parent, false);
+
+            const float cell = 0.75f;
+            int cols = Mathf.Max(2, Mathf.RoundToInt(width / cell));
+            const int rows = 3;
+            for (int r = 0; r < rows; r++)
+                for (int c = 0; c < cols; c++)
+                {
+                    var tile = Primitive(group.transform, "Check", PrimitiveType.Cube, (r + c) % 2 == 0 ? white : dark);
+                    tile.transform.localScale = new Vector3(cell, 0.04f, cell);
+                    tile.transform.position = new Vector3(x + (r - (rows - 1) / 2f) * cell, FloorTopY + 0.02f, (c - (cols - 1) / 2f) * cell);
+                }
+
+            float height = 1.9f * scale;   // roughly a monster's height
+            float inner = width / 2f - 0.25f;
+            foreach (int side in new[] { -1, 1 })
+            {
+                var post = Primitive(group.transform, "Post", PrimitiveType.Cube, red);
+                post.transform.localScale = new Vector3(0.5f, height, 0.5f);
+                post.transform.position = new Vector3(x, FloorTopY + height / 2f, side * inner);
+            }
+            var bar = Primitive(group.transform, "Bar", PrimitiveType.Cube, red);
+            bar.transform.localScale = new Vector3(0.5f, 0.6f, inner * 2f + 0.5f);
+            bar.transform.position = new Vector3(x, FloorTopY + height - 0.3f, 0f);
+            Debug.Log($"BeatMeleeSetup: finish line at x = {x:0.0} ({cols * cell:0.0} m wide, gate {height:0.0} m tall).");
+        }
+
+        private static GameObject Primitive(Transform parent, string name, PrimitiveType type, Material mat)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            Object.DestroyImmediate(go.GetComponent<Collider>());   // purely visual: nothing walks into physics here
+            go.GetComponent<Renderer>().sharedMaterial = mat;
+            return go;
+        }
+
+        private static Material FinishMaterial(string name, Color color)
+        {
+            const string folder = "Assets/_Project/Art/Materials";
+            if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder("Assets/_Project/Art", "Materials");
+            string path = $"{folder}/{name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetColor("_BaseColor", color);
+            EditorUtility.SetDirty(mat);
+            AssetDatabase.SaveAssets();
+            return mat;
         }
 
         // Average Scale of the monster definitions: how much bigger than the player (1x) the monsters are.

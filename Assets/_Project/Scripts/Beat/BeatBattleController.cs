@@ -590,18 +590,18 @@ namespace BeatCatch.Beat
             bool starting = commandBuffer.Length == 0;
             if (starting)
             {
-                if (Math.Abs(t - beat.Time) > config.WindowSec) { RejectKey("박 밖!", now); return; }
-                // A command may only start on the first beat of a measure's input turn.
-                if (BeatLogic.MeasureBeat(beat.Index) != 0)
+                if (Math.Abs(t - beat.Time) > config.WindowSec) { RejectKey(); return; }
+                // A command may only start on the first beat after the game's call (sound only, no message).
+                if (BeatLogic.MeasureBeat(beat.Index) != BeatLogic.CommandLength)
                 {
-                    RejectKey(BeatLogic.IsInputTurn(beat.Index) ? "마디 첫 박에서 시작!" : "응답 차례", now);
+                    RejectKey();
                     return;
                 }
             }
             else if (!BeatLogic.HitsExpectedBeat(t, config.Bpm, config.OffsetSec, config.WindowSec, commandStartBeat + commandBuffer.Length))
             {
                 // Off the beat or a second press on the same beat: ignored, the chain keeps waiting.
-                RejectKey("박 밖!", now);
+                RejectKey();
                 return;
             }
 
@@ -609,7 +609,7 @@ namespace BeatCatch.Beat
             var patterns = new string[Commands.Length];
             for (int i = 0; i < Commands.Length; i++) patterns[i] = Commands[i].Keys;
             // A wrong key is ignored as well, so it can still be corrected inside the same beat window.
-            if (!BeatLogic.IsCommandPrefix(typed, patterns)) { RejectKey("틀린 키!", now); return; }
+            if (!BeatLogic.IsCommandPrefix(typed, patterns)) { RejectKey(); return; }
 
             if (starting) commandStartBeat = beat.Index;
             commandBuffer = typed;
@@ -621,18 +621,19 @@ namespace BeatCatch.Beat
             {
                 if (c.Keys != commandBuffer) continue;
                 commandBuffer = "";
-                // The party answers on the first beat of the response turn, not on the 4th key.
+                // The party acts on the beat of the 4th key (a slightly early press waits for that beat).
                 queued = c;
-                queuedBeat = commandStartBeat + BeatLogic.CommandLength;
+                queuedBeat = commandStartBeat + BeatLogic.CommandLength - 1;
                 hasQueued = true;
                 ShowToast(c.Name, now);
                 return;
             }
         }
 
-        private void RejectKey(string text, double now)
+        // Plays the thud; shows a toast only when a text is given (off-beat and wrong keys are sound only).
+        private void RejectKey(string text = null, double now = 0)
         {
-            ShowToast(text, now);
+            if (text != null) ShowToast(text, now);
             metronome.PlayDrum(4);
         }
 

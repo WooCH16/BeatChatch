@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace BeatCatch.Beat
 {
-    // Metronome clicks (design §4.2): 880 Hz sine, 0.05 s decay, scheduled on the DSP clock 0.3 s ahead.
+    // The game's call drum on beats 0-3 of each measure, scheduled on the DSP clock 0.3 s ahead.
     [RequireComponent(typeof(AudioSource))]
     public sealed class BeatMetronome : MonoBehaviour
     {
@@ -21,7 +21,8 @@ namespace BeatCatch.Beat
         {
             source = GetComponent<AudioSource>();
             source.playOnAwake = false;
-            click = MakeClick(44100, 880f, 0.05f);
+            // The game's call: a full, low drum (two octaves layered), the same on all four beats.
+            click = MakeCall(44100);
             // Left / up / right / down drums (rising pitch) and a dull thud for a rejected key.
             drums = new[]
             {
@@ -78,21 +79,25 @@ namespace BeatCatch.Beat
                 double gameTime = offsetSec + nextBeat * beatSec;
                 double dspAt = clock.DspAt(gameTime);
                 if (dspAt > dspNow + Lookahead) break;
-                if (dspAt >= dspNow) source.PlayScheduled(dspAt);
+                // Only the call beats sound; the player's turn is silent apart from their own drums.
+                if (dspAt >= dspNow && BeatLogic.IsCallBeat(nextBeat)) source.PlayScheduled(dspAt);
                 nextBeat++;
             }
         }
 
-        private static AudioClip MakeClick(int rate, float freq, float seconds)
+        private static AudioClip MakeCall(int rate)
         {
-            int n = Mathf.CeilToInt(rate * seconds);
+            int n = Mathf.CeilToInt(rate * 0.3f);
             var data = new float[n];
             for (int i = 0; i < n; i++)
             {
                 float t = i / (float)rate;
-                data[i] = Mathf.Sin(2f * Mathf.PI * freq * t) * Mathf.Exp(-t * 90f) * 0.5f;
+                float env = Mathf.Exp(-t * 12f);
+                float low = Mathf.Sin(2f * Mathf.PI * 196f * (1f + 0.6f * Mathf.Exp(-t * 25f)) * t);
+                float high = Mathf.Sin(2f * Mathf.PI * 392f * t);
+                data[i] = (low * 0.6f + high * 0.25f) * env;
             }
-            var clip = AudioClip.Create("BeatClick", n, 1, rate, false);
+            var clip = AudioClip.Create("BeatCall", n, 1, rate, false);
             clip.SetData(data, 0);
             return clip;
         }

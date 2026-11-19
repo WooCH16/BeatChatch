@@ -38,7 +38,6 @@ namespace BeatCatch.Beat
                 GUI.Label(new Rect((Screen.width - w) / 2f, -2, w, 18), "몬스터", small);
             }
 
-            DrawBeatIndicator();
             DrawDexButton();
 
             // Capture chance, top-right.
@@ -48,7 +47,7 @@ namespace BeatCatch.Beat
             // Left column, black text: the four commands one per line (name | arrows), then the keys typed so far,
             // the current mode, the party and the run progress.
             float y = 68f;
-            GUI.Label(new Rect(16, y, 420, 20), "명령  (마디 첫 박부터 4박)", leftInfo);
+            GUI.Label(new Rect(16, y, 420, 20), "명령  (북 4박 뒤 이어서 4박)", leftInfo);
             string[,] commands =
             {
                 { "전진", "←←↑↑" },
@@ -121,36 +120,6 @@ namespace BeatCatch.Beat
                 DrawBar(r, 0f, u.Down ? 0f : u.Hp / (float)u.MaxHp, false, new Color(0.35f, 0.85f, 0.4f));
                 GUI.Label(new Rect(s.x - 50f, r.y - 18f, 100f, 18f), u.Down ? $"{u.Def.DisplayName} (쓰러짐)" : $"{u.Hp}/{u.MaxHp}", small);
             }
-        }
-
-        // Beat cue above the player: the measure strip (the closing ring gauge was removed).
-        private void DrawBeatIndicator()
-        {
-            if (c.CurrentPhase != BeatBattleController.Phase.Play || c.PlayerTransform == null) return;
-            Camera cam = Camera.main;
-            if (cam == null) return;
-            Vector3 s = cam.WorldToScreenPoint(c.PlayerTransform.position + Vector3.up * 2.1f);
-            if (s.z <= 0) return;
-
-            double now = c.GameNow;
-            double offset = c.Config.OffsetSec;
-            double beatSec = c.Config.BeatSec;
-
-            // Measure strip: 4 input beats (blue) then 4 response beats (orange); the current beat is filled.
-            int beatNow = (int)System.Math.Floor((now - offset) / beatSec);
-            int pos = BeatLogic.MeasureBeat(beatNow);
-            const float cell = 16f, gap = 4f;
-            float stripW = BeatLogic.MeasureBeats * (cell + gap) - gap;
-            float sx = s.x - stripW / 2f, sy = Screen.height - s.y - 28f;
-            for (int i = 0; i < BeatLogic.MeasureBeats; i++)
-            {
-                bool input = i < BeatLogic.CommandLength;
-                Color baseColor = input ? new Color(0.3f, 0.6f, 1f) : new Color(1f, 0.6f, 0.2f);
-                GUI.color = new Color(baseColor.r, baseColor.g, baseColor.b, i == pos ? 1f : 0.3f);
-                GUI.DrawTexture(new Rect(sx + i * (cell + gap), sy, cell, cell), Texture2D.whiteTexture);
-            }
-            GUI.color = Color.white;
-            GUI.Label(new Rect(s.x - 60, sy - 22, 120, 20), pos < BeatLogic.CommandLength ? "입력 차례" : "응답 차례", small);
         }
 
         // 도감: unknown monsters show "???" until captured. Session-only registry (BeatPokedex).
@@ -263,8 +232,8 @@ namespace BeatCatch.Beat
             float x = Screen.width / 2f - 260, y = Screen.height / 2f - 150;
             GUI.Label(new Rect(x, y, 520, 40), "박자 근접전", big);
             GUI.Label(new Rect(x, y + 50, 520, 150),
-                "한 마디 = 입력 차례 4박 + 응답 차례 4박. 입력은 마디 첫 박에서 시작\n" +
-                "박에 맞춰 방향키 명령: ←←↑↑ 전진 · ←↑→↓ 근접 공격 · ↑↑→→ 원거리 공격 · →→↓↓ 방어\n" +
+                "소리로만 맞추기: 북이 4박 울리면, 같은 박자로 방향키 4개를 이어서 입력\n" +
+                "방향키 명령: ←←↑↑ 전진 · ←↑→↓ 근접 공격 · ↑↑→→ 원거리 공격 · →→↓↓ 방어\n" +
                 "그로기 때 좌클릭 포획 볼   ESC 도감   P 일시 정지\n" +
                 "Tab 시작 화면   Enter/Space 시작   마우스 좌우/상하 카메라", small);
             if (GUI.Button(new Rect(x, y + 230, 200, 40), "시작")) c.StartFight();

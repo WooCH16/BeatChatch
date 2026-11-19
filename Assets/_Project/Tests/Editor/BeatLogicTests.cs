@@ -149,13 +149,22 @@ namespace BeatCatch.Tests.Editor
         }
 
         [Test]
-        public void IsInputTurn_FirstFourBeatsOfTheMeasureOnly()
+        public void IsInputTurn_LastFourBeatsOfTheMeasure_AfterTheGamesCall()
         {
-            Assert.IsTrue(BeatLogic.IsInputTurn(8));
-            Assert.IsTrue(BeatLogic.IsInputTurn(11));
-            Assert.IsFalse(BeatLogic.IsInputTurn(12));
-            Assert.IsFalse(BeatLogic.IsInputTurn(15));
-            Assert.IsFalse(BeatLogic.IsInputTurn(-1));
+            Assert.IsFalse(BeatLogic.IsInputTurn(8));
+            Assert.IsFalse(BeatLogic.IsInputTurn(11));
+            Assert.IsTrue(BeatLogic.IsInputTurn(12));
+            Assert.IsTrue(BeatLogic.IsInputTurn(15));
+            Assert.IsTrue(BeatLogic.IsInputTurn(-1));
+        }
+
+        [Test]
+        public void IsCallBeat_FirstFourBeatsOfTheMeasureOnly()
+        {
+            Assert.IsTrue(BeatLogic.IsCallBeat(8));
+            Assert.IsTrue(BeatLogic.IsCallBeat(11));
+            Assert.IsFalse(BeatLogic.IsCallBeat(12));
+            Assert.IsFalse(BeatLogic.IsCallBeat(-1));
         }
 
         [Test]

@@ -51,7 +51,8 @@ namespace BeatCatch.Beat
 
         public const int CommandLength = 4;
 
-        // A measure is two turns: the player types a command (beats 0-3), then the party answers (beats 4-7).
+        // A measure is two turns: the game drums the call (beats 0-3, same drum each beat), then the player
+        // types the command back in silence (beats 4-7). Judged by ear only, nothing is shown on screen.
         public const int MeasureBeats = 8;
 
         // Position inside the measure. Floor-mod, because beat indexes are negative during the start lead-in.
@@ -61,7 +62,10 @@ namespace BeatCatch.Beat
             return m < 0 ? m + MeasureBeats : m;
         }
 
-        public static bool IsInputTurn(int beatIndex) => MeasureBeat(beatIndex) < CommandLength;
+        public static bool IsInputTurn(int beatIndex) => MeasureBeat(beatIndex) >= CommandLength;
+
+        // The game's call drums the first four beats of the measure.
+        public static bool IsCallBeat(int beatIndex) => MeasureBeat(beatIndex) < CommandLength;
 
         public static int NextMeasureStart(int beatIndex) => beatIndex - MeasureBeat(beatIndex) + MeasureBeats;
 

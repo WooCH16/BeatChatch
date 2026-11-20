@@ -176,24 +176,26 @@ namespace BeatCatch.Tests.Editor
             Assert.AreEqual(0, BeatLogic.NextMeasureStart(-1));
         }
 
-        // Monster attacks: the telegraph starts on measure beat 6 of every other measure and lands 7 beats later (beat 5),
-        // so the player sees it before typing the next input turn and the next attack never lands in the following measure.
+        // Monster attacks: the telegraph starts with the game's first call drum (beat 0) of every other measure and
+        // lands on the next measure's beat 0, so a defend typed in the same measure's input turn is up in time.
         [Test]
-        public void CanStartMonsterAttack_OnlyBeat6OfEvenMeasures()
+        public void CanStartMonsterAttack_OnlyTheFirstCallBeatOfEvenMeasures()
         {
-            Assert.IsTrue(BeatLogic.CanStartMonsterAttack(6));    // measure 0, beat 6
-            Assert.IsFalse(BeatLogic.CanStartMonsterAttack(5));
-            Assert.IsFalse(BeatLogic.CanStartMonsterAttack(14));  // measure 1 is a rest measure
-            Assert.IsTrue(BeatLogic.CanStartMonsterAttack(22));   // measure 2
-            Assert.IsTrue(BeatLogic.CanStartMonsterAttack(-10));  // measure -2, still even
-            Assert.IsFalse(BeatLogic.CanStartMonsterAttack(-2));  // measure -1
+            Assert.IsTrue(BeatLogic.CanStartMonsterAttack(0));    // measure 0, beat 0
+            Assert.IsFalse(BeatLogic.CanStartMonsterAttack(6));
+            Assert.IsFalse(BeatLogic.CanStartMonsterAttack(8));   // measure 1 is a rest measure
+            Assert.IsTrue(BeatLogic.CanStartMonsterAttack(16));   // measure 2
+            Assert.IsTrue(BeatLogic.CanStartMonsterAttack(-16));  // measure -2, still even
+            Assert.IsFalse(BeatLogic.CanStartMonsterAttack(-8));  // measure -1
         }
 
         [Test]
-        public void MonsterHitBeat_IsSevenBeatsAfterTheStart_ActingOnBeat5OfTheNextMeasure()
+        public void MonsterHitBeat_IsTheNextMeasuresFirstBeat_AfterTheInputTurnsLastKey()
         {
-            Assert.AreEqual(13, BeatLogic.MonsterHitBeat(6));
-            Assert.AreEqual(5, BeatLogic.MeasureBeat(BeatLogic.MonsterHitBeat(6)));
+            Assert.AreEqual(8, BeatLogic.MonsterHitBeat(0));
+            Assert.AreEqual(0, BeatLogic.MeasureBeat(BeatLogic.MonsterHitBeat(0)));
+            // A defend finished on the 4th key (beat 7) is up before the hit.
+            Assert.Less(BeatLogic.CommandLength * 2 - 1, BeatLogic.MonsterHitBeat(0));
         }
 
         // The run: after enough monsters are captured the road ahead is empty and ends at a finish line.

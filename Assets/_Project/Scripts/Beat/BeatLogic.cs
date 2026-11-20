@@ -71,12 +71,13 @@ namespace BeatCatch.Beat
 
         public static int MeasureIndex(int beatIndex) => (beatIndex - MeasureBeat(beatIndex)) / MeasureBeats;
 
-        // A monster telegraph may start only on measure beat 6, and only in even measures: its hit then lands
-        // 7 beats later (beat 5 of the next measure) and the following measure is a rest measure.
+        // A monster telegraph may start only with the first call drum (measure beat 0), and only in even measures:
+        // the player hears and sees it before their input turn, and the hit lands on the next measure's beat 0,
+        // one beat after a defend typed in that input turn takes effect. The following measure is a rest measure.
         public static bool CanStartMonsterAttack(int beatIndex) =>
-            MeasureBeat(beatIndex) == 6 && (MeasureIndex(beatIndex) & 1) == 0;
+            MeasureBeat(beatIndex) == 0 && (MeasureIndex(beatIndex) & 1) == 0;
 
-        public static int MonsterHitBeat(int startBeatIndex) => startBeatIndex + 7;
+        public static int MonsterHitBeat(int startBeatIndex) => startBeatIndex + MeasureBeats;
 
         // The run ends the road: once enough monsters are captured the party walks to a finish line.
         public static bool ShouldStartFinishRun(int monstersCaptured, int required) => monstersCaptured >= required;

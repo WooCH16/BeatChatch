@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 
 namespace BeatCatch.Beat
@@ -12,28 +11,7 @@ namespace BeatCatch.Beat
     {
         public enum Phase { Play, Lose, Win }
 
-        // Command keys are the arrow keys, typed one per beat. Internally each arrow is one letter slot:
-        // Q = left, W = up, E = right, R = down. A typed sequence must match a pattern exactly.
-        private enum CommandKind { Advance, Melee, Ranged, Defend }
-
-        private readonly struct Command
-        {
-            public Command(string keys, CommandKind kind, int damage, string name) { Keys = keys; Kind = kind; Damage = damage; Name = name; }
-            public string Keys { get; }
-            public CommandKind Kind { get; }
-            public int Damage { get; }
-            public string Name { get; }
-        }
-
-        // A command sets the party's mode, which lasts until the next command: advance keeps walking toward the monster,
-        // attack swings every 4 beats, defend blocks the monster's hits.
-        private static readonly Command[] Commands =
-        {
-            new Command("QQWW", CommandKind.Advance, 0, "전진"),
-            new Command("QWER", CommandKind.Melee, 5, "근접 공격"),
-            new Command("WWEE", CommandKind.Ranged, 3, "원거리 공격"),
-            new Command("EERR", CommandKind.Defend, 0, "방어"),
-        };
+        // Command keys are the arrow keys, typed one per beat; the commands and their rules live in BeatCommandRunner.
 
         [SerializeField] private BeatGameConfig config;
         [SerializeField] private BeatCharacter playerBody;
@@ -44,7 +22,6 @@ namespace BeatCatch.Beat
         [SerializeField] private BeatEffects effects;
         [SerializeField] private BeatMetronome metronome;
         [SerializeField] private Camera battleCamera;
-        [SerializeField] private Behaviour fieldCameraRig;
         [SerializeField] private float arenaRadius = 0f; // 0 = free roam on the Field map
         [SerializeField] private float playerHitSec = 0.2f;
         [SerializeField] private float monsterFallbackSec = 0.2f;
@@ -95,7 +72,7 @@ namespace BeatCatch.Beat
         public float CapturePercent => Mathf.Lerp(config.CaptureMin, config.CaptureMax, 1f - MonsterHp / (float)MonsterMaxHp) * 100f;
         public BeatGameConfig Config => config;
         public double GameNow => clock.Now;
-        public string CommandTyped => commandBuffer.Replace('Q', '←').Replace('W', '↑').Replace('E', '→').Replace('R', '↓');
+        public string CommandTyped => runner.Buffer.Replace('Q', '←').Replace('W', '↑').Replace('E', '→').Replace('R', '↓');
         public bool BallActive => ballActive;
         public float PlayerHpShown { get; private set; }
         public float PlayerHpLag { get; private set; }
@@ -107,30 +84,28 @@ namespace BeatCatch.Beat
         public bool PlayerAlive => PlayerHp > 0;
         public bool MonsterAlive => MonsterHp > 0;
 
-        private string commandBuffer = "";
-        private CommandKind? mode;   // what the party is doing until the next command
-        private int modeDamage;
+        private BeatCommandRunner runner;
+        private CommandKind? mode => runner.Mode;   // what the party is doing until the next command
         private int swingBeat;       // next beat on which attack mode swings
         private bool playerWalking;   // the player moved this frame (companions keep walking with it)
-        private bool hasQueued;
-        private Command queued;
-        private int queuedBeat;
-        public string QueuedName => hasQueued ? queued.Name : "";
-        public string ModeName => mode == CommandKind.Advance ? "전진 중" : mode == CommandKind.Melee ? "근접 공격 중" : mode == CommandKind.Ranged ? "원거리 공격 중" : mode == CommandKind.Defend ? "방어 중" : "대기";
-        private int commandStartBeat;
+        private Vector3 retreatStep;  // how far the push-back moved the player this frame; companions step back by it too
+        public string QueuedName => runner.QueuedName;
+        public string ModeName => runner.ModeName;
         private int pendingDamage;
+        public int Combo => runner.Combo;
+        public bool Fever => runner.Fever;
         private double attackUntil = -1;
-        private double ballCooldownUntil = -1;
         private double playerHitTaken = double.NegativeInfinity;
         private double monsterHitTaken = double.NegativeInfinity;
         private double monsterFlashUntil = -1;
-        private double shakeUntil = -1;
-        private float camYaw;
-        private float camHeight = 3.2f;
-        private bool ballActive;
-        private Vector3 ballFrom, ballTo;
-        private double ballStart;
+        private BeatCapture capture;
+        private bool ballActive => capture.Active;
         private Transform ball;
+        private readonly BeatFollowCamera followCam = new();
+        // A back-step walk: 1 m in about one beat (0.6 s), a little slower than the advance walk.
+        private const float RetreatSpeedMps = 1.7f;
+        private readonly BeatRetreat retreat = new(RetreatSpeedMps);
+        private BeatInput input;
 
         [Serializable]
         public sealed class MonsterSlot
@@ -146,7 +121,7 @@ namespace BeatCatch.Beat
 
         // Used by the editor setup so scene wiring is reproducible.
         public void SetReferences(BeatGameConfig cfg, BeatCharacter player, MonsterSlot[] monsterRoster,
-            BeatEffects fx, BeatMetronome click, Camera cam, Behaviour rig)
+            BeatEffects fx, BeatMetronome click, Camera cam)
         {
             config = cfg;
             playerBody = player;
@@ -154,7 +129,6 @@ namespace BeatCatch.Beat
             effects = fx;
             metronome = click;
             battleCamera = cam;
-            fieldCameraRig = rig;
         }
 
         public IReadOnlyList<BeatMonsterDef> Defs
@@ -173,6 +147,14 @@ namespace BeatCatch.Beat
 
         private void Awake()
         {
+            runner = new BeatCommandRunner(new BeatTiming(config.Bpm, config.OffsetSec, config.WindowSec, config.PerfectWindowSec));
+            runner.KeyAccepted += (key, perfect) => { metronome.PlayDrum(key, perfect); PulseParty(); };
+            runner.KeyRejected += () => metronome.PlayDrum(4);
+            runner.BeatMissed += () => ShowToast("박 놓침", clock.Now);
+            runner.ComboBroken += wasFever => { if (wasFever) ShowToast("피버 끝", clock.Now); };
+            runner.CommandExecuted += OnCommandExecuted;
+            capture = new BeatCapture(config.BallFlightSec, config.BallCooldownSec);
+            input = new BeatInput();
             playerT = playerBody.transform;
             playerBody.AnimEvent += OnPlayerAnimEvent;
             playerBody.AddHitEvent("attack-melee-right", playerHitSec, "playerHit");
@@ -202,8 +184,8 @@ namespace BeatCatch.Beat
             monsterHitTaken = double.NegativeInfinity;
             monsterFlashUntil = -1;
             Groggy = false;
-            commandBuffer = "";
-            hasQueued = false;
+            runner.ClearBuffer();
+            runner.CancelQueued();
             monster.ResetFight();
             monsterBody.ShowRenderers(true);
             ReviveParty();
@@ -251,6 +233,9 @@ namespace BeatCatch.Beat
             bool engaging = (mode == CommandKind.Melee || ranged) && !Groggy && !ballActive && MonsterHp > 0;
             int beatNow = (int)Math.Floor((now - config.OffsetSec) / config.BeatSec);
             int slot = 0;   // formation place among the units still standing
+            Vector3 step = retreatStep;
+            bool pushed = step.sqrMagnitude > 0f;
+            retreatStep = Vector3.zero;   // used once, so a frame outside Play never repeats it
             foreach (var u in companions)
             {
                 u.Body.Tick(dt);
@@ -271,16 +256,27 @@ namespace BeatCatch.Beat
                 }
                 slot++;
 
-                Vector3 to = BeatMonster.Flat(target - t.position);
-                bool arrived = to.magnitude <= 0.3f;
-                if (to.sqrMagnitude > 0.0001f) t.position += to.normalized * Mathf.Min(to.magnitude, config.PlayerSpeed * 1.2f * dt);
-                // Keep walking while the player walks: a slow advance would otherwise make it catch up and stop over and over.
-                bool moving = playerWalking || !arrived;
-                u.Body.SetMoving(moving);
-                Vector3 look = engaging && arrived ? BeatMonster.Flat(monsterT.position - t.position)
-                    : moving ? (to.magnitude > 0.05f ? to : BeatMonster.Flat(playerT.forward))
-                    : BeatMonster.Flat(monsterT.position - t.position);
-                if (look.sqrMagnitude > 0.0001f) t.rotation = Quaternion.LookRotation(look);
+                if (pushed)
+                {
+                    // The party is pushed back together: step back the player's distance, still facing the monster.
+                    t.position = BeatMonster.ClampArena(t.position + step, ArenaCenter, arenaRadius);
+                    u.Body.SetMoving(true, backward: true);
+                    Vector3 face = BeatMonster.Flat(monsterT.position - t.position);
+                    if (face.sqrMagnitude > 0.0001f) t.rotation = Quaternion.LookRotation(face);
+                }
+                else
+                {
+                    Vector3 to = BeatMonster.Flat(target - t.position);
+                    bool arrived = to.magnitude <= 0.3f;
+                    if (to.sqrMagnitude > 0.0001f) t.position += to.normalized * Mathf.Min(to.magnitude, config.PlayerSpeed * 1.2f * dt);
+                    // Keep walking while the player walks: a slow advance would otherwise make it catch up and stop over and over.
+                    bool moving = playerWalking || !arrived;
+                    u.Body.SetMoving(moving);
+                    Vector3 look = engaging && arrived ? BeatMonster.Flat(monsterT.position - t.position)
+                        : moving ? (to.magnitude > 0.05f ? to : BeatMonster.Flat(playerT.forward))
+                        : BeatMonster.Flat(monsterT.position - t.position);
+                    if (look.sqrMagnitude > 0.0001f) t.rotation = Quaternion.LookRotation(look);
+                }
 
                 // Swing on the unit's own schedule; a slot it cannot reach is simply skipped.
                 if (engaging && now >= config.OffsetSec + u.NextSwingBeat * config.BeatSec + u.JitterSec)
@@ -347,8 +343,12 @@ namespace BeatCatch.Beat
             slot.Body.ResetPose();   // a stale Hit trigger from its last fight must not replay when it comes back
         }
 
+        private void OnEnable() => input?.Enable();
+        private void OnDisable() => input?.Disable();
+
         private void OnDestroy()
         {
+            input?.Dispose();
             if (playerBody != null) playerBody.AnimEvent -= OnPlayerAnimEvent;
             if (roster != null)
                 foreach (var s in roster)
@@ -366,7 +366,6 @@ namespace BeatCatch.Beat
             clock.Stop();
             metronome.Stop();
             SetCursor(true);
-            SetFieldCamera(false);
         }
 
         public void StartFight()
@@ -380,7 +379,6 @@ namespace BeatCatch.Beat
             clock.Begin(0.1);
             metronome.Begin(clock, (float)config.BeatSec, config.OffsetSec);
             SetCursor(false);
-            SetFieldCamera(false);
             battleCamera.enabled = true;
         }
 
@@ -418,19 +416,19 @@ namespace BeatCatch.Beat
             CurrentPhase = Phase.Play;
             EndText = "";
             Groggy = false;
-            commandBuffer = "";
-            hasQueued = false;
-            mode = null;
+            // The clock restarts, so beat-indexed combo state is cleared as well.
+            runner.Reset();
             finishRun = false;
             monstersCaptured = 0;
             pendingDamage = 0;
-            attackUntil = -1; ballCooldownUntil = -1;
-            ballActive = false;
+            attackUntil = -1;
+            capture.Reset();
+            retreat.Reset();
             effects.DestroyBall();
             ball = null;
             Toast = "";
             // Clear timers from the previous run so a restart does not replay shake/flash/toast.
-            shakeUntil = -1;
+            followCam.Reset();
             playerHitTaken = double.NegativeInfinity;
             monsterHitTaken = double.NegativeInfinity;
             monsterFlashUntil = -1;
@@ -453,29 +451,29 @@ namespace BeatCatch.Beat
 
         private void Update()
         {
-            var kb = Keyboard.current;
-            var mouse = Mouse.current;
-            if (kb == null || mouse == null) return;
+            // Taken every frame, so a key pressed on the title screen or while paused is not judged later.
+            int key = input.TakeCommand(out double keyInputTime);
+            Vector2 look = input.LookDelta;
 
             // R is a command key now, so returning to the start screen moved to Tab.
-            if (kb.tabKey.wasPressedThisFrame && Started)
+            if (input.Title && Started)
             {
                 ShowTitle();
                 return;
             }
             if (!Started)
             {
-                UpdateCamera(mouse, clock.Now);
-                if (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) StartFight();
+                UpdateCamera(look);
+                if (input.StartGame) StartFight();
                 return;
             }
-            if (kb.escapeKey.wasPressedThisFrame) hud.ToggleDex();
-            if (kb.pKey.wasPressedThisFrame) TogglePause();
+            if (input.Dex) hud.ToggleDex();
+            if (input.Pause) TogglePause();
             if (Paused) return;
 
             float dt = Time.deltaTime;
             double now = clock.Now;
-            UpdateCamera(mouse, now);
+            UpdateCamera(look);
 
             if (CurrentPhase != Phase.Play)
             {
@@ -484,31 +482,29 @@ namespace BeatCatch.Beat
             }
 
             TickAdvance(dt);
+            TickRetreat(now, dt);
             if (finishRun && BeatLogic.HasCrossedFinish(playerT.position.x, finishX)) { EnterWin(now); return; }
             if (!finishRun && !monster.BattleStarted && !Groggy && MonsterDistance <= engageRangeM) monster.StartBattle();
-            HandleCommandKeys(kb, now);
+            HandleCommandKeys(key, keyInputTime, now);
+            metronome.Fever = Fever;
             TickQueuedCommand(now);
             TickMode(now);
-            if (mouse.leftButton.wasPressedThisFrame) TryThrowBall(now);
+            if (input.Throw) TryThrowBall(now);
 
             TickBall(now);
             TickCommon(now, dt);
             // Fallback: if the hit event never fired, resolve the slam shortly after its frame.
             if (monster.Attacking && now >= monster.HitTime + monsterFallbackSec) ResolveMonsterSlam(now);
             // A groggy monster stays down: it neither walks nor attacks until it is captured.
-            if (!ballActive && !Groggy && !finishRun) monster.Tick(now, dt, playerT.position, ArenaCenter, arenaRadius);
+            if (!ballActive && !Groggy && !finishRun) monster.Tick(now, playerT.position);
         }
 
         private void LateUpdate()
         {
             // Camera shake is applied after the follow rig so it stays additive and frame-local.
             if (battleCamera == null) return;
-            if (clock.Now < shakeUntil && Started && !Paused)
-                battleCamera.transform.position += new Vector3(RandSigned(), RandSigned(), 0f) * 0.125f;
-            // Note: shake offset is additive per frame; UpdateCamera resets the base pose each frame.
+            if (Started && !Paused) followCam.ApplyShake(battleCamera.transform, clock.Now);
         }
-
-        private float RandSigned() => UnityEngine.Random.Range(-1f, 1f);
 
         private void TickCommon(double now, float dt)
         {
@@ -555,110 +551,46 @@ namespace BeatCatch.Beat
         // Right-hand side of a forward direction in Unity's left-handed space (facing +X, right is -Z).
         private static Vector3 RightOf(Vector3 forward) => Vector3.Cross(Vector3.up, forward);
 
-        private Vector3 CameraForward()
-        {
-            Vector3 toMonster = BeatMonster.Flat(monsterT.position - playerT.position).normalized;
-            if (toMonster.sqrMagnitude < 0.0001f) toMonster = Vector3.right;
-            return Quaternion.Euler(0f, camYaw, 0f) * toMonster;
-        }
-
         // ---------- Command attack / groggy / capture ----------
 
         // Arrow keys typed one per beat. Each key must land on the next beat of the run. A wrong key, or a beat
         // that passes with no key, fails the whole command; a stray off-beat press is just ignored.
         // Once four keys match a pattern the attack is played.
-        private void HandleCommandKeys(Keyboard kb, double now)
+        private void HandleCommandKeys(int key, double keyInputTime, double now)
         {
-            if (Groggy || ballActive) return;
-
-            // A chain whose next beat passed with no key is dropped; the party's current mode keeps running.
-            if (commandBuffer.Length > 0 &&
-                BeatLogic.MissedBeat(now, config.Bpm, config.OffsetSec, config.WindowSec, commandStartBeat + commandBuffer.Length))
-            {
-                commandBuffer = "";
-                ShowToast("박 놓침", now);
-            }
-
-            char key = PressedCommandKey(kb);
-            if (key == '\0') return;
-
+            // Input is ignored while the monster is down or the ball flies, so the combo waits instead of breaking.
+            bool blocked = Groggy || ballActive;
+            runner.Tick(now, blocked);
+            if (blocked) return;
+            if (key < 0) return;
             // Judge at the moment the key went down, not at this frame's start: a slow frame would otherwise push it off the beat.
-            double pressAge = Math.Clamp(InputState.currentTime - kb.lastUpdateTime, 0.0, 0.1);
-            double t = now - pressAge;
-
-            var beat = BeatLogic.NearestBeat(t, config.Bpm, config.OffsetSec);
-            bool starting = commandBuffer.Length == 0;
-            if (starting)
-            {
-                if (Math.Abs(t - beat.Time) > config.WindowSec) { RejectKey(); return; }
-                // A command may only start on the first beat after the game's call (sound only, no message).
-                if (BeatLogic.MeasureBeat(beat.Index) != BeatLogic.CommandLength)
-                {
-                    RejectKey();
-                    return;
-                }
-            }
-            else if (!BeatLogic.HitsExpectedBeat(t, config.Bpm, config.OffsetSec, config.WindowSec, commandStartBeat + commandBuffer.Length))
-            {
-                // Off the beat or a second press on the same beat: ignored, the chain keeps waiting.
-                RejectKey();
-                return;
-            }
-
-            string typed = commandBuffer + key;
-            var patterns = new string[Commands.Length];
-            for (int i = 0; i < Commands.Length; i++) patterns[i] = Commands[i].Keys;
-            // A wrong key is ignored as well, so it can still be corrected inside the same beat window.
-            if (!BeatLogic.IsCommandPrefix(typed, patterns)) { RejectKey(); return; }
-
-            if (starting) commandStartBeat = beat.Index;
-            commandBuffer = typed;
-            metronome.PlayDrum("QWER".IndexOf(key));
-            PulseParty();
-            if (commandBuffer.Length < BeatLogic.CommandLength) return;
-
-            foreach (var c in Commands)
-            {
-                if (c.Keys != commandBuffer) continue;
-                commandBuffer = "";
-                // The party acts on the beat of the 4th key (a slightly early press waits for that beat).
-                queued = c;
-                queuedBeat = commandStartBeat + BeatLogic.CommandLength - 1;
-                hasQueued = true;
-                ShowToast(c.Name, now);
-                return;
-            }
+            double pressAge = Math.Clamp(InputState.currentTime - keyInputTime, 0.0, 0.1);
+            runner.Press(key, now - pressAge);
         }
 
-        // Plays the thud; shows a toast only when a text is given (off-beat and wrong keys are sound only).
-        private void RejectKey(string text = null, double now = 0)
-        {
-            if (text != null) ShowToast(text, now);
-            metronome.PlayDrum(4);
-        }
-
-        // Every accepted key makes the party pop a little, on the beat.
+        // Every accepted key makes the party pop a little, on the beat; in fever they jump much bigger.
         private void PulseParty()
         {
-            playerBody.Pulse();
-            foreach (var u in companions) if (!u.Down) u.Body.Pulse();
+            float amount = Fever ? 0.35f : 0.18f;
+            playerBody.Pulse(amount);
+            foreach (var u in companions) if (!u.Down) u.Body.Pulse(amount);
         }
 
         // Fires the queued command on its response beat (time-based, so pause and clock restarts stay correct).
         private void TickQueuedCommand(double now)
         {
-            if (!hasQueued) return;
-            if (Groggy || CurrentPhase != Phase.Play) { hasQueued = false; return; }
-            if (now < config.OffsetSec + queuedBeat * config.BeatSec) return;
-            hasQueued = false;
-            ExecuteCommand(queued, now, queuedBeat);
+            if (!runner.HasQueued) return;
+            if (Groggy || CurrentPhase != Phase.Play) { runner.CancelQueued(); return; }
+            runner.ExecuteDue(now);
         }
 
-        // Advance mode: walks the player toward the monster, stopping where a monster would stop.
+        // Advance and melee modes walk the player toward the monster, stopping where a monster would stop, so after a
+        // push-back the player comes forward again. Melee waits for the current swing to finish first.
         private void TickAdvance(float dt)
         {
             bool moving = false;
-            if (mode == CommandKind.Advance && !Groggy)
+            bool swinging = mode == CommandKind.Melee && clock.Now < attackUntil;
+            if (BeatLogic.WalksIn(mode) && !Groggy && !retreat.Moving && !swinging)
             {
                 Vector3 to = BeatMonster.Flat(monsterT.position - playerT.position);
                 float gap = to.magnitude - (finishRun ? 0f : config.MonsterStopM);
@@ -672,6 +604,25 @@ namespace BeatCatch.Beat
             playerBody.SetMoving(moving);
         }
 
+        // Push-back: while a battle runs the player is pushed half a cell away from the monster every two input turns
+        // (and on a successful defend), stepping back still facing it; advance or melee walks them in again.
+        private void TickRetreat(double now, float dt)
+        {
+            if (finishRun || !monster.BattleStarted) { retreat.Reset(); return; }
+            int beat = (int)Math.Floor((now - config.OffsetSec) / config.BeatSec);
+            if (!retreat.Scheduled) retreat.Begin(beat);
+            // Past the engage range the push pauses, so a player who stops giving commands does not drift off the road.
+            else retreat.TickSchedule(beat, blocked: Groggy || ballActive || MonsterDistance >= engageRangeM);
+            float d = retreat.Step(dt);
+            if (d <= 0f) return;
+            Vector3 away = BeatMonster.Flat(playerT.position - monsterT.position);
+            away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.back;
+            playerT.position = BeatMonster.ClampArena(playerT.position + away * d, ArenaCenter, arenaRadius);
+            retreatStep = away * d;
+            playerWalking = true;
+            playerBody.SetMoving(true, backward: true);
+        }
+
         // Melee / ranged mode: one swing or shot every 4 beats (measure beats 4 and 0) until the next command.
         private void TickMode(double now)
         {
@@ -682,27 +633,16 @@ namespace BeatCatch.Beat
             monster.StartBattle();
             playerBody.Play(melee ? "Attack" : "Shoot");
             attackUntil = now + 0.45;
-            pendingDamage = modeDamage;
+            pendingDamage = runner.ModeDamage;
         }
 
-        private static char PressedCommandKey(Keyboard kb)
+        private void OnCommandExecuted(BeatCommand command, int execBeat, string toast)
         {
-            if (kb.leftArrowKey.wasPressedThisFrame) return 'Q';
-            if (kb.upArrowKey.wasPressedThisFrame) return 'W';
-            if (kb.rightArrowKey.wasPressedThisFrame) return 'E';
-            if (kb.downArrowKey.wasPressedThisFrame) return 'R';
-            return '\0';
-        }
-
-        private void ExecuteCommand(Command command, double now, int execBeat)
-        {
-            mode = command.Kind;
-            modeDamage = command.Damage;
             swingBeat = execBeat;   // attack mode swings right away, then every 4 beats
             // Every companion starts its own swing schedule from this beat (plus its own lag).
             foreach (var u in companions) u.NextSwingBeat = execBeat;
             if (command.Kind == CommandKind.Defend) playerBody.Flash(new Color(0.3f, 0.8f, 1f), 0.25f);
-            ShowToast(command.Name, now);
+            ShowToast(toast, clock.Now);
         }
 
         // Hit frame of the player's attack animation (event "playerHit").
@@ -725,11 +665,12 @@ namespace BeatCatch.Beat
         // `from` is where the blow came from (the player or a companion); only the player's blows shake the camera.
         private void ApplyHitOnMonster(double now, int damage, Vector3 from, bool byPlayer, bool stagger = true)
         {
+            // Every blow (player and companions) is scaled by the current command's perfect keys and by fever, at hit time.
+            damage = BeatLogic.ScaledDamage(damage, runner.Combo, runner.ModePerfect);
             MonsterHp = Math.Max(0, MonsterHp - damage);
             monsterHitTaken = now;
             monsterFlashUntil = now + 0.15;
             monsterBody.Flash(Color.white, 0.15f);
-            monster.KnockBack(from, 0.5f, arenaRadius, ArenaCenter);
             effects.HitSprite(monsterT.position);
             if (byPlayer)
             {
@@ -753,9 +694,9 @@ namespace BeatCatch.Beat
             Groggy = false;
             MonsterHp = 0;
             MonsterHpShown = 0; MonsterHpLag = 0;
-            mode = null;
-            hasQueued = false;
-            commandBuffer = "";
+            runner.ClearMode();
+            runner.CancelQueued();
+            runner.ClearBuffer();
             ReviveParty();
             monsterBody.ShowRenderers(false);
             monsterT.position = new Vector3(finishX + 3f, 0f, ArenaCenter.z);
@@ -766,8 +707,8 @@ namespace BeatCatch.Beat
         {
             CurrentPhase = Phase.Win;
             EndText = "클리어!";
-            mode = null;
-            hasQueued = false;
+            runner.ClearMode();
+            runner.CancelQueued();
             playerBody.SetMoving(false);
             ShowToast("종료선 통과!", now);
         }
@@ -776,8 +717,8 @@ namespace BeatCatch.Beat
         private void EnterGroggy(double now)
         {
             Groggy = true;
-            hasQueued = false;
-            mode = null;
+            runner.CancelQueued();
+            runner.ClearMode();
             monster.CancelAttack();
             monsterBody.Play("Hit");
             ShowToast("그로기!", now);
@@ -785,35 +726,24 @@ namespace BeatCatch.Beat
 
         private void TryThrowBall(double now)
         {
-            if (!Groggy || ballActive || CurrentPhase != Phase.Play) return;
-            if (now < ballCooldownUntil) return;
-            ballActive = true;
+            if (!Groggy || CurrentPhase != Phase.Play) return;
+            Vector3 from = playerT.position + Vector3.up * 1.4f;
+            if (!capture.TryThrow(now, from, monsterT.position + Vector3.up * 1.2f)) return;
             monster.StartBattle();
             monster.CancelAttack();
-            ballStart = now;
-            ballFrom = playerT.position + Vector3.up * 1.4f;
-            ballTo = monsterT.position + Vector3.up * 1.2f;
             ball = effects.CreateBall(0.18f, new Color(0.9f, 0.15f, 0.15f)).transform;
-            ball.position = ballFrom;
+            ball.position = from;
             monsterBody.ShowRenderers(false);
             playerBody.Play("Attack");
         }
 
         private void TickBall(double now)
         {
-            if (!ballActive) return;
-            double k = (now - ballStart) / config.BallFlightSec;
-            if (k < 1)
-            {
-                Vector3 p = Vector3.Lerp(ballFrom, ballTo, (float)k);
-                p.y += 1.5f * Mathf.Sin(Mathf.PI * (float)k);
-                ball.position = p;
-                return;
-            }
-            ballActive = false;
+            if (capture.Tick(now, out var p)) { ball.position = p; return; }
+            if (!capture.Landed) return;
             effects.DestroyBall();
             ball = null;
-            float chance = Mathf.Lerp(config.CaptureMin, config.CaptureMax, 1f - MonsterHp / (float)MonsterMaxHp);
+            float chance = BeatCapture.Chance(config.CaptureMin, config.CaptureMax, MonsterHp, MonsterMaxHp);
             if (UnityEngine.Random.value < chance)
             {
                 // A capture does not end the run: register it and bring in the next wild monster.
@@ -830,7 +760,7 @@ namespace BeatCatch.Beat
             }
             // Still groggy: the monster stays down and the player can throw again after the cooldown.
             monsterBody.ShowRenderers(true);
-            ballCooldownUntil = now + config.BallCooldownSec;
+            capture.Fail(now);
             ShowToast("포획 실패! 다시 던지세요", now);
         }
 
@@ -859,6 +789,7 @@ namespace BeatCatch.Beat
             {
                 playerBody.Flash(new Color(0.3f, 0.8f, 1f), 0.25f);
                 ShowToast("방어 성공!", now);
+                retreat.Push(BeatRetreat.StepM);   // the blow still shoves the guarding player back half a cell
                 return;
             }
             PlayerHp = Mathf.Max(0, PlayerHp - config.MonsterDamage);
@@ -880,25 +811,13 @@ namespace BeatCatch.Beat
 
         // ---------- Camera ----------
 
-        private void UpdateCamera(Mouse mouse, double now)
+        private void UpdateCamera(Vector2 look)
         {
             if (battleCamera == null) return;
-            Vector2 d = mouse.delta.ReadValue();
-            camYaw += d.x * 0.006f * MouseSens * Mathf.Rad2Deg;
-            camHeight = Mathf.Clamp(camHeight - d.y * 0.02f * MouseSens, 0.8f, 8f);
-            Vector3 f = CameraForward();
-            Vector3 p = playerT.position;
-            battleCamera.transform.position = p - f * 6f + Vector3.up * camHeight;
-            battleCamera.transform.LookAt(p + f * 2f + Vector3.up * 1.3f);
-            battleCamera.fieldOfView = 42f;
+            followCam.Apply(battleCamera.transform, playerT.position, monsterT.position, look, MouseSens);
         }
 
-        private void ShakeCamera(double now, double seconds) => shakeUntil = now + seconds;
-
-        private void SetFieldCamera(bool enabled)
-        {
-            if (fieldCameraRig != null) fieldCameraRig.enabled = enabled;
-        }
+        private void ShakeCamera(double now, double seconds) => followCam.Shake(now, seconds);
 
         private void SetCursor(bool visible)
         {

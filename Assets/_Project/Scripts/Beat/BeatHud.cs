@@ -65,6 +65,10 @@ namespace BeatCatch.Beat
             GUI.Label(new Rect(16, y, 460, 20), $"입력: {c.CommandTyped}  {(c.QueuedName.Length > 0 ? "→ " + c.QueuedName : "")}", leftInfo);
             y += 20f;
             GUI.Label(new Rect(16, y, 460, 20), $"현재: {c.ModeName}", leftInfo);
+            // Combo / fever state (not a beat cue: it changes only when a command completes or the combo breaks).
+            y += 20f;
+            GUI.Label(new Rect(16, y, 460, 20), c.Fever ? $"콤보 {c.Combo}  피버! (대미지 2배)"
+                : $"콤보 {c.Combo}  (피버까지 {BeatLogic.FeverCombo - c.Combo})", leftInfo);
 
             // The party: how many are still standing; each unit shows its own HP bar above its head.
             if (c.CompanionCount > 0)
@@ -186,7 +190,7 @@ namespace BeatCatch.Beat
             float px = x0 + listW + 16, pw = w - listW - 16;
             string body = seen
                 ? $"이름  {d.DisplayName}\n\n설명\n{d.Description}\n\n서식지  {d.Habitat}\n\n특징\n{d.Traits}\n\n" +
-                  $"체력 {d.MaxHp}   크기 x{d.Scale:0.0}   이동 {d.MoveSpeed:0.0}m/s\n원형 반경 {d.ReachM:0.0}m   부채꼴 사거리 {d.FanRangeM:0.0}m"
+                  $"체력 {d.MaxHp}   크기 x{d.Scale:0.0}\n원형 반경 {d.ReachM:0.0}m   부채꼴 사거리 {d.FanRangeM:0.0}m"
                 : "이름  ???\n\n포획하면 설명, 서식지, 특징과 능력치를 볼 수 있습니다.";
             GUI.Label(new Rect(px, y0 + 44, pw, h - 100), body, wrapped);
 

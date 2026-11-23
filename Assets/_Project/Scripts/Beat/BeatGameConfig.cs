@@ -9,6 +9,7 @@ namespace BeatCatch.Beat
         [Header("Beat")]
         [SerializeField] private float bpm = 100f;
         [SerializeField] private float windowMs = 100f;
+        [SerializeField] private float perfectWindowMs = 80f;   // inside this a key counts as "정확" (bigger drum, combo, damage)
         [SerializeField] private float offsetMs = 0f;
 
         [Header("Player")]
@@ -45,6 +46,7 @@ namespace BeatCatch.Beat
         public float OffsetMs => offsetMs;
         public float BeatSec => 60f / bpm;
         public float WindowSec => windowMs / 1000f;
+        public float PerfectWindowSec => perfectWindowMs / 1000f;
         public float OffsetSec => offsetMs / 1000f;
 
         public int PlayerHp => playerHp;

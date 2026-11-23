@@ -236,5 +236,68 @@ namespace BeatCatch.Tests.Editor
         {
             Assert.AreEqual(36, BeatLogic.NextScheduledBeat(33, 20, 4));
         }
+
+        // Two-tier judgement: inside the perfect window a key is "정확", otherwise (still inside the beat window) "보통".
+        [Test]
+        public void IsPerfect_InsideThePerfectWindowOnly()
+        {
+            Assert.IsTrue(BeatLogic.IsPerfect(6.05, 6.0, 0.08));
+            Assert.IsTrue(BeatLogic.IsPerfect(5.93, 6.0, 0.08));
+            Assert.IsFalse(BeatLogic.IsPerfect(6.10, 6.0, 0.08));
+            Assert.IsFalse(BeatLogic.IsPerfect(5.80, 6.0, 0.08));
+        }
+
+        [Test]
+        public void NextCombo_AddsOne_OrTwoWhenAllFourKeysArePerfect()
+        {
+            Assert.AreEqual(1, BeatLogic.NextCombo(0, 0));
+            Assert.AreEqual(4, BeatLogic.NextCombo(3, 3));
+            Assert.AreEqual(5, BeatLogic.NextCombo(3, 4));
+        }
+
+        [Test]
+        public void IsFever_FromSixCombo()
+        {
+            Assert.IsFalse(BeatLogic.IsFever(5));
+            Assert.IsTrue(BeatLogic.IsFever(6));
+            Assert.IsTrue(BeatLogic.IsFever(20));
+        }
+
+        // A command finished in measure M keeps the combo through the next input turn (measure M+1, beats 4-7);
+        // if that turn ends with no command, the combo breaks when measure M+2 begins.
+        [Test]
+        public void ComboExpiresAtBeat_IsTheStartOfTheMeasureAfterNext()
+        {
+            Assert.AreEqual(16, BeatLogic.ComboExpiresAtBeat(0));
+            Assert.AreEqual(40, BeatLogic.ComboExpiresAtBeat(3));
+            // The 4th key of the next input turn (beat 15) still lands before it.
+            Assert.Less(BeatLogic.MeasureBeats + 7, BeatLogic.ComboExpiresAtBeat(0));
+        }
+
+        [Test]
+        public void ScaledDamage_PerfectKeysAndFeverRaiseTheBaseDamage()
+        {
+            Assert.AreEqual(5, BeatLogic.ScaledDamage(5, 0, 0));    // plain command
+            Assert.AreEqual(7, BeatLogic.ScaledDamage(5, 0, 4));    // all four keys perfect: x1.4
+            Assert.AreEqual(6, BeatLogic.ScaledDamage(5, 0, 1));    // 5.5 rounds up
+            Assert.AreEqual(10, BeatLogic.ScaledDamage(5, 6, 0));   // fever: x2
+            Assert.AreEqual(14, BeatLogic.ScaledDamage(5, 6, 4));   // fever and perfect
+            Assert.AreEqual(3, BeatLogic.ScaledDamage(3, 0, 1));    // 3.3 stays 3
+            Assert.AreEqual(4, BeatLogic.ScaledDamage(3, 0, 4));    // 4.2
+            Assert.AreEqual(0, BeatLogic.ScaledDamage(0, 6, 4));    // no damage stays none
+        }
+
+        [Test]
+        public void KeyNoteHz_RisesLeftToDown_AndStaysInTheMusicsAMinorPentatonic()
+        {
+            int[] pentatonic = { 9, 0, 2, 4, 7 };   // A C D E G as pitch classes
+            for (int i = 0; i < BeatLogic.CommandLength; i++)
+            {
+                float hz = BeatMusic.KeyNoteHz(i);
+                if (i > 0) Assert.Greater(hz, BeatMusic.KeyNoteHz(i - 1));
+                int midi = UnityEngine.Mathf.RoundToInt(69f + 12f * UnityEngine.Mathf.Log(hz / 440f, 2f));
+                CollectionAssert.Contains(pentatonic, ((midi % 12) + 12) % 12, $"key {i} at {hz} Hz");
+            }
+        }
     }
 }

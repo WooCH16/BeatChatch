@@ -287,10 +287,9 @@ namespace BeatCatch.EditorTools
 
             var ctrl = root.AddComponent<BeatBattleController>();
             var mainCam = GameObject.FindWithTag("MainCamera").GetComponent<Camera>();
-            var fieldRig = mainCam.GetComponent<BeatCatch.Presentation.FieldCameraRig>();
             ctrl.SetReferences(
                 AssetDatabase.LoadAssetAtPath<BeatGameConfig>(ConfigAsset),
-                pBody, slots, fx, metro, mainCam, fieldRig);
+                pBody, slots, fx, metro, mainCam);
 
             EditorUtility.SetDirty(root);
             EditorSceneManager.MarkSceneDirty(scene);

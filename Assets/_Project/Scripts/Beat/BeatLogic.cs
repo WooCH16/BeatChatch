@@ -79,10 +79,36 @@ namespace BeatCatch.Beat
 
         public static int MonsterHitBeat(int startBeatIndex) => startBeatIndex + MeasureBeats;
 
+        // Two-tier judgement: a key inside the (narrow) perfect window is "정확", otherwise "보통".
+        public static bool IsPerfect(double pressTime, double beatTime, double perfectWindowSec) =>
+            Math.Abs(pressTime - beatTime) <= perfectWindowSec;
+
+        // Combo: +1 per completed command, +2 when all four keys were perfect. Fever from FeverCombo on.
+        public const int FeverCombo = 6;
+
+        public static int NextCombo(int combo, int perfectKeys) => combo + (perfectKeys >= CommandLength ? 2 : 1);
+
+        public static bool IsFever(int combo) => combo >= FeverCombo;
+
+        // A command finished in measure M keeps the combo alive through the next input turn (measure M+1);
+        // if that turn passes with no command, the combo breaks when measure M+2 starts.
+        public static int ComboExpiresAtBeat(int lastCommandMeasure) => (lastCommandMeasure + 2) * MeasureBeats;
+
+        // Damage of one blow: each perfect key of the current command adds 10 %, fever doubles it.
+        public static int ScaledDamage(int baseDamage, int combo, int perfectKeys)
+        {
+            double mult = (1.0 + 0.1 * perfectKeys) * (IsFever(combo) ? 2.0 : 1.0);
+            return (int)Math.Round(baseDamage * mult, MidpointRounding.AwayFromZero);
+        }
+
         // The run ends the road: once enough monsters are captured the party walks to a finish line.
         public static bool ShouldStartFinishRun(int monstersCaptured, int required) => monstersCaptured >= required;
 
         public static bool HasCrossedFinish(float playerX, float finishX) => playerX >= finishX;
+
+        // Modes that walk the player back up to the monster after a push-back: advance, and melee (it needs to be close
+        // to land). Ranged shoots from where it stands and defend holds its ground.
+        public static bool WalksIn(CommandKind? mode) => mode == CommandKind.Advance || mode == CommandKind.Melee;
 
         // A companion swings every `interval` beats starting at `scheduledBeat`: the first scheduled beat after `currentBeat`.
         // Missed slots are skipped, so a late frame never makes it swing twice.

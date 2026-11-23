@@ -17,6 +17,7 @@ namespace BeatCatch.Beat
         private Color flashColor;
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int MovingId = Animator.StringToHash("Moving"); // Animator params hash differently from shader props
+        private static readonly int WalkDirId = Animator.StringToHash("WalkDir");
 
         public Animator Animator { get { EnsureInit(); return animator; } }
 
@@ -66,7 +67,13 @@ namespace BeatCatch.Beat
             animator.Play("Idle", 0, 0f);
         }
 
-        public void SetMoving(bool moving) { EnsureInit(); animator.SetBool(MovingId, moving); }
+        // `backward` plays the walk clip in reverse (Walk state speed x WalkDir), for stepping back while facing ahead.
+        public void SetMoving(bool moving, bool backward = false)
+        {
+            EnsureInit();
+            animator.SetBool(MovingId, moving);
+            animator.SetFloat(WalkDirId, backward ? -1f : 1f);
+        }
         public void Play(string trigger) { EnsureInit(); animator.SetTrigger(trigger); }
         public void ShowRenderers(bool visible)
         {
@@ -78,11 +85,14 @@ namespace BeatCatch.Beat
         private const float PulseSec = 0.14f;
         private float pulseLeft;
         private Vector3 pulseBase;
+        private float pulseAmount = 0.18f;
 
-        public void Pulse()
+        // `amount` is how much bigger it pops (0.18 = 18 %); fever uses a bigger jump.
+        public void Pulse(float amount = 0.18f)
         {
             if (pulseLeft <= 0f) pulseBase = transform.localScale;
             pulseLeft = PulseSec;
+            pulseAmount = amount;
         }
 
         public void Flash(Color color, float seconds)
@@ -102,7 +112,7 @@ namespace BeatCatch.Beat
             {
                 pulseLeft -= gameDt;
                 float k = pulseLeft > 0f ? Mathf.Sin(Mathf.PI * (1f - pulseLeft / PulseSec)) : 0f;
-                transform.localScale = pulseBase * (1f + 0.18f * k);
+                transform.localScale = pulseBase * (1f + pulseAmount * k);
             }
             if (flashLeft > 0f) flashLeft -= gameDt;
             bool active = flashLeft > 0f;

@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace BeatCatch.Beat
 {
-    // Monster AI (design §6). Waits until the first player attack or capture ball, then approaches,
-    // telegraphs (circle / fan, alternating) and sets up the slam. The damage check runs in the
+    // Monster AI (design §6). Waits until the battle starts, then stands its ground, faces the player and,
+    // while the player is in range, telegraphs (circle / fan, alternating) and sets up the slam. The damage check runs in the
     // controller at the animation hit frame.
     public sealed class BeatMonster : MonoBehaviour
     {
@@ -62,20 +62,13 @@ namespace BeatCatch.Beat
             effects.HideTelegraph();
         }
 
-
-        public void KnockBack(Vector3 fromPos, float metres, float arenaRadius, Vector3 center)
-        {
-            Vector3 dir = Flat(transform.position - fromPos).normalized;
-            transform.position = ClampArena(transform.position + dir * metres, center, arenaRadius);
-        }
-
         public void ApplyHitStun(double now, double untilGameTime)
         {
             body.Play("Hit");
             hitStunUntil = untilGameTime;
         }
 
-        public void Tick(double now, float dt, Vector3 playerPos, Vector3 center, float arenaRadius)
+        public void Tick(double now, Vector3 playerPos)
         {
             if (!battleStarted) return;
             if (attacking)
@@ -90,18 +83,10 @@ namespace BeatCatch.Beat
             }
             if (now < hitStunUntil) { body.SetMoving(false); return; }
 
+            // The monster holds its ground: it only turns to the player and attacks once the player is in range.
             float dist = DistFlat(transform.position, playerPos);
-            if (dist > cfg.MonsterStopM)
-            {
-                Vector3 dir = Flat(playerPos - transform.position).normalized;
-                transform.position = ClampArena(transform.position + dir * def.MoveSpeed * dt, center, arenaRadius);
-                FaceTowards(playerPos);
-                body.SetMoving(true);
-            }
-            else
-            {
-                body.SetMoving(false);
-            }
+            FaceTowards(playerPos);
+            body.SetMoving(false);
 
             // Attacks sit on the measure grid so the player can read the telegraph and answer with a defend command.
             int beatIdx = (int)System.Math.Floor((now - cfg.OffsetSec) / cfg.BeatSec);

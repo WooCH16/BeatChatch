@@ -6,17 +6,8 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
-  - enabled: 1
-    path: Assets/_Project/Scenes/Bootstrap/GameplayValidation.unity
-    guid: fe9f578ef61ab2c4abfb89044c7fb7b2
-  - enabled: 1
-    path: Assets/_Project/Scenes/Field/FieldValidation.unity
-    guid: f3b9b4e0c3238904f83f82eb662a7220
-  - enabled: 1
-    path: Assets/_Project/Scenes/Battle/BattleValidation.unity
-    guid: d61f26ca6462e34488029a002418da09
+    path: Assets/_Project/Scenes/Field/FieldScene.unity
+    guid: 003f08b3885e68e4db332ded96431a80
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

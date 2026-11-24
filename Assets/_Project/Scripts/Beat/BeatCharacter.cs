@@ -67,12 +67,13 @@ namespace BeatCatch.Beat
             animator.Play("Idle", 0, 0f);
         }
 
-        // `backward` plays the walk clip in reverse (Walk state speed x WalkDir), for stepping back while facing ahead.
-        public void SetMoving(bool moving, bool backward = false)
+        // `backward` plays the walk clip in reverse (Walk state speed x WalkDir), for stepping back while facing ahead;
+        // `speed` scales the walk cycle (running plays it faster).
+        public void SetMoving(bool moving, bool backward = false, float speed = 1f)
         {
             EnsureInit();
             animator.SetBool(MovingId, moving);
-            animator.SetFloat(WalkDirId, backward ? -1f : 1f);
+            animator.SetFloat(WalkDirId, (backward ? -1f : 1f) * speed);
         }
         public void Play(string trigger) { EnsureInit(); animator.SetTrigger(trigger); }
         public void ShowRenderers(bool visible)

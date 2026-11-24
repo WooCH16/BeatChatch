@@ -7,8 +7,8 @@ namespace BeatCatch.Beat
     public sealed class BeatGameConfig : ScriptableObject
     {
         [Header("Beat")]
-        [SerializeField] private float bpm = 100f;
-        [SerializeField] private float windowMs = 100f;
+        [SerializeField] private float bpm = 120f;               // one beat 0.5 s
+        [SerializeField] private float windowMs = 210f;          // must stay under half a beat (250 ms at 120 BPM)
         [SerializeField] private float perfectWindowMs = 80f;   // inside this a key counts as "정확" (bigger drum, combo, damage)
         [SerializeField] private float offsetMs = 0f;
 
@@ -27,7 +27,6 @@ namespace BeatCatch.Beat
         [SerializeField] private float fanHalfAngleDeg = 40f;
         [SerializeField] private float attackLockSec = 0.1f;
         [SerializeField] private float monsterStartRangeM = 4.5f;
-        [SerializeField] private float monsterStopM = 3f;
         [SerializeField] private float monsterSpeed = 1.3f;
         [SerializeField] private float gaugeHiddenSec = 0.5f;
         [SerializeField] private float hpBarRangeM = 3.5f;
@@ -62,7 +61,6 @@ namespace BeatCatch.Beat
         public float FanHalfAngleDeg => fanHalfAngleDeg;
         public float AttackLockSec => attackLockSec;
         public float MonsterStartRangeM => monsterStartRangeM;
-        public float MonsterStopM => monsterStopM;
         public float MonsterSpeed => monsterSpeed;
         public float GaugeHiddenSec => gaugeHiddenSec;
         public float HpBarRangeM => hpBarRangeM;

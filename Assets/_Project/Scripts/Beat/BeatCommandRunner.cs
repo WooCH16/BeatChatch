@@ -2,7 +2,7 @@ using System;
 
 namespace BeatCatch.Beat
 {
-    public enum CommandKind { Advance, Melee, Ranged, Defend }
+    public enum CommandKind { Melee, Ranged, Defend }
 
     public enum PressResult { Rejected, Accepted, Completed }
 
@@ -17,7 +17,6 @@ namespace BeatCatch.Beat
 
         public static readonly BeatCommand[] All =
         {
-            new BeatCommand("QQWW", CommandKind.Advance, 0, "전진"),
             new BeatCommand("QWER", CommandKind.Melee, 5, "근접 공격"),
             new BeatCommand("WWEE", CommandKind.Ranged, 3, "원거리 공격"),
             new BeatCommand("EERR", CommandKind.Defend, 0, "방어"),
@@ -71,7 +70,7 @@ namespace BeatCatch.Beat
         public int ModePerfect { get; private set; }
         public bool HasQueued { get; private set; }
         public string QueuedName => HasQueued ? queued.Name : "";
-        public string ModeName => Mode == CommandKind.Advance ? "전진 중" : Mode == CommandKind.Melee ? "근접 공격 중"
+        public string ModeName => Mode == CommandKind.Melee ? "근접 공격 중"
             : Mode == CommandKind.Ranged ? "원거리 공격 중" : Mode == CommandKind.Defend ? "방어 중" : "대기";
 
         // Combo expiry and a dropped chain. `blocked` (monster down, ball in flight): input is ignored, so the combo waits.

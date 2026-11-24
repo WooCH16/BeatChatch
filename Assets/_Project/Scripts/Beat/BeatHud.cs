@@ -50,7 +50,6 @@ namespace BeatCatch.Beat
             GUI.Label(new Rect(16, y, 420, 20), "명령  (북 4박 뒤 이어서 4박)", leftInfo);
             string[,] commands =
             {
-                { "전진", "←←↑↑" },
                 { "근접 공격", "←↑→↓" },
                 { "원거리 공격", "↑↑→→" },
                 { "방어", "→→↓↓" },
@@ -81,7 +80,7 @@ namespace BeatCatch.Beat
             // Run progress: monsters captured so far, then the distance left to the finish line.
             y += 20f;
             GUI.Label(new Rect(16, y, 460, 20), c.FinishRun
-                ? $"종료선까지 {c.DistanceToFinish:0} m  (전진 명령으로 걸어가세요)"
+                ? $"종료선까지 {c.DistanceToFinish:0} m  (W로 걸어가세요)"
                 : $"몬스터 포획 {c.MonstersCaptured}/{c.MonstersBeforeFinish}", leftInfo);
 
             if (c.Groggy)
@@ -237,7 +236,8 @@ namespace BeatCatch.Beat
             GUI.Label(new Rect(x, y, 520, 40), "박자 근접전", big);
             GUI.Label(new Rect(x, y + 50, 520, 150),
                 "소리로만 맞추기: 북이 4박 울리면, 같은 박자로 방향키 4개를 이어서 입력\n" +
-                "방향키 명령: ←←↑↑ 전진 · ←↑→↓ 근접 공격 · ↑↑→→ 원거리 공격 · →→↓↓ 방어\n" +
+                "방향키 명령: ←↑→↓ 근접 공격 · ↑↑→→ 원거리 공격 · →→↓↓ 방어\n" +
+                "WASD 이동 (몬스터를 바라본 채)   Shift 달리기\n" +
                 "그로기 때 좌클릭 포획 볼   ESC 도감   P 일시 정지\n" +
                 "Tab 시작 화면   Enter/Space 시작   마우스 좌우/상하 카메라", small);
             if (GUI.Button(new Rect(x, y + 230, 200, 40), "시작")) c.StartFight();

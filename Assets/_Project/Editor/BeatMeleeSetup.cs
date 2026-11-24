@@ -302,6 +302,7 @@ namespace BeatCatch.EditorTools
         private static readonly float RoadLengthM = BeatBattleController.DefaultFinishX - RoadStartX + PastFinishM;   // runs along +X
         private const float FloorTopY = 0.02f;    // top of the path tiles (the characters stand at y = 0)
         private const float ClearLaneHalfWidthM = 2.0f;   // no props this close to the road centre
+        private const int FloorTilesAcross = 3;            // path tile in the middle, grass tiles beside it
         private const float PropEdgeMarginM = 1.0f;       // keep props this far inside the tile edge (clear of the wall)
         private const float PropSpacingM = 4f;            // one prop per side about every 4 m
 
@@ -317,6 +318,8 @@ namespace BeatCatch.EditorTools
 
             // The floor is ground_pathStraight tiles only, scaled up with the monsters (their average scale; the player is 1x),
             // so far fewer tiles cover the road.
+            // The floor is FloorTilesAcross tiles wide: the path tile in the middle and plain grass tiles on both sides,
+            // so the dirt strip keeps its width while the player has room to step sideways (WASD).
             float pathScale = AverageMonsterScale();
             float tileLen = 0f, tileWidth = 0f;
             float placed = 0f;
@@ -329,10 +332,25 @@ namespace BeatCatch.EditorTools
                 if (tileLen == 0f) { tileLen = pb.size.x; tileWidth = pb.size.z; }   // measured once (yaw 90 puts the length on X)
                 // Centre on its slot with its top at floor level, whatever the scaled thickness is.
                 path.transform.position += new Vector3(RoadStartX + placed + tileLen / 2f - pb.center.x, FloorTopY - pb.max.y, -pb.center.z);
-                placed += tileLen;
                 tiles++;
+                for (int lane = 1; lane <= FloorTilesAcross / 2; lane++)
+                    foreach (int side in new[] { -1, 1 })
+                    {
+                        var grass = Spawn("ground_grass", root.transform, Vector3.zero, 90f);
+                        grass.transform.localScale *= pathScale;
+                        Bounds gb = RendererBounds(grass);
+                        // Stretch to exactly one path tile in case the grass tile is a different size.
+                        Vector3 k = new(tileLen / gb.size.x, 1f, tileWidth / gb.size.z);
+                        grass.transform.localScale = Vector3.Scale(grass.transform.localScale, new Vector3(k.z, 1f, k.x));
+                        gb = RendererBounds(grass);
+                        float zc = side * lane * tileWidth;
+                        grass.transform.position += new Vector3(RoadStartX + placed + tileLen / 2f - gb.center.x, FloorTopY - gb.max.y, zc - gb.center.z);
+                        tiles++;
+                    }
+                placed += tileLen;
             }
-            Debug.Log($"BeatMeleeSetup: {tiles} path tiles x{pathScale:0.0} ({tileLen:0.0} m x {tileWidth:0.0} m each).");
+            float floorWidth = tileWidth * FloorTilesAcross;
+            Debug.Log($"BeatMeleeSetup: {tiles} floor tiles x{pathScale:0.0} ({tileLen:0.0} m x {tileWidth:0.0} m each, floor {floorWidth:0.0} m wide).");
 
             // Walls along both edges so nobody walks off the floor. Same scale as the tiles: a segment is one tile long,
             // and the wall stands ~1.6x the player's height, about half a monster and clearly lower than the trees.
@@ -345,7 +363,7 @@ namespace BeatCatch.EditorTools
                     wall.transform.localScale *= pathScale;
                     Bounds wb = RendererBounds(wall);
                     if (wallLen == 0f) { wallLen = wb.size.x; wallThick = wb.size.z; }
-                    float zc = side * (tileWidth / 2f - wallThick / 2f);   // flush with the tile edge, inside it
+                    float zc = side * (floorWidth / 2f - wallThick / 2f);   // flush with the floor edge, inside it
                     wall.transform.position += new Vector3(RoadStartX + wx + wallLen / 2f - wb.center.x, FloorTopY - wb.min.y, zc - wb.center.z);
                     walls++;
                 }
@@ -355,20 +373,33 @@ namespace BeatCatch.EditorTools
             // The middle strip stays clear: the player, the monsters and the party walk there.
             var rng = new System.Random(7);
             string[] props = { "tree_default", "tree_cone", "tree_default", "rock_largeA", "grass_large" };
-            float edge = tileWidth / 2f - PropEdgeMarginM;
+            float edge = floorWidth / 2f - PropEdgeMarginM;
             int placedProps = 0;
             for (float x = RoadStartX + 2f; x < RoadStartX + RoadLengthM; x += PropSpacingM)
                 foreach (int side in new[] { -1, 1 })
                 {
                     string name = props[rng.Next(props.Length)];
-                    float z = side * Mathf.Lerp(ClearLaneHalfWidthM, edge, (float)rng.NextDouble());
+                    float z = side * Mathf.Lerp(Mathf.Max(ClearLaneHalfWidthM, tileWidth / 2f), edge, (float)rng.NextDouble());
                     float jitterX = ((float)rng.NextDouble() - 0.5f) * PropSpacingM;
                     Spawn(name, root.transform, new Vector3(x + jitterX, FloorTopY, z), (float)rng.NextDouble() * 360f);
                     placedProps++;
                 }
             Debug.Log($"BeatMeleeSetup: {placedProps} props on the path tiles (clear strip +-{ClearLaneHalfWidthM:0.0} m).");
 
-            BuildFinishLine(root.transform, BeatBattleController.DefaultFinishX, tileWidth - 2f * wallThick, pathScale);
+            BuildFinishLine(root.transform, BeatBattleController.DefaultFinishX, floorWidth - 2f * wallThick, pathScale);
+
+            // The controller keeps the player on this floor (inside the walls, one body radius in).
+            var ctrl = Object.FindAnyObjectByType<BeatBattleController>();
+            if (ctrl != null)
+            {
+                var so = new SerializedObject(ctrl);
+                so.FindProperty("roadMinX").floatValue = RoadStartX + 1f;
+                so.FindProperty("roadMaxX").floatValue = RoadStartX + placed - 1f;
+                so.FindProperty("roadHalfWidthM").floatValue = floorWidth / 2f - wallThick - 0.5f;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                Debug.Log($"BeatMeleeSetup: walkable floor x {RoadStartX + 1f:0.0}..{RoadStartX + placed - 1f:0.0}, z +-{floorWidth / 2f - wallThick - 0.5f:0.0}.");
+            }
+            else Debug.LogWarning("BeatMeleeSetup: no BeatBattleController in the scene; the walkable floor was not set.");
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);

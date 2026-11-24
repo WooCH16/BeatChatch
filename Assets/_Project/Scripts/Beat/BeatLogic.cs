@@ -106,10 +106,6 @@ namespace BeatCatch.Beat
 
         public static bool HasCrossedFinish(float playerX, float finishX) => playerX >= finishX;
 
-        // Modes that walk the player back up to the monster after a push-back: advance, and melee (it needs to be close
-        // to land). Ranged shoots from where it stands and defend holds its ground.
-        public static bool WalksIn(CommandKind? mode) => mode == CommandKind.Advance || mode == CommandKind.Melee;
-
         // A companion swings every `interval` beats starting at `scheduledBeat`: the first scheduled beat after `currentBeat`.
         // Missed slots are skipped, so a late frame never makes it swing twice.
         public static int NextScheduledBeat(int currentBeat, int scheduledBeat, int interval)

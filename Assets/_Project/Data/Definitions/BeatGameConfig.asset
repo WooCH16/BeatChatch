@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 955a6b0f63acd0b449865e6da4fd595d, type: 3}
   m_Name: BeatGameConfig
   m_EditorClassIdentifier: Assembly-CSharp::BeatCatch.Beat.BeatGameConfig
-  bpm: 100
-  windowMs: 250
+  bpm: 120
+  windowMs: 210
   offsetMs: 0
   playerHp: 100
   monsterDamage: 10

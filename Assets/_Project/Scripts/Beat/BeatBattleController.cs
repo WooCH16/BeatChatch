@@ -38,8 +38,14 @@ namespace BeatCatch.Beat
         private int monstersCaptured;
         private bool finishRun;
 
-        // Walking speed of the advance mode.
+        // WASD walking speed (the field keeps its old name so the scene value survives); Shift runs.
         [SerializeField] private float advanceSpeedMps = 2.9f;
+        [SerializeField] private float runSpeedMps = 5.8f;
+        private const float RunAnimSpeed = 1.6f;   // the walk cycle plays this much faster while running
+        // The floor the player may walk on, written by BeatMeleeSetup.BuildRoad from the tiles it lays.
+        [SerializeField] private float roadMinX = -19f;
+        [SerializeField] private float roadMaxX = DefaultFinishX + 11f;
+        [SerializeField] private float roadHalfWidthM = 10.5f;
 
         // Captured monsters follow the player (one per species). Each one has its own HP and swing schedule and, in attack
         // mode, walks up to the monster to its own reach and hits it by itself.
@@ -102,8 +108,8 @@ namespace BeatCatch.Beat
         private bool ballActive => capture.Active;
         private Transform ball;
         private readonly BeatFollowCamera followCam = new();
-        // A back-step walk: 1 m in about one beat (0.6 s), a little slower than the advance walk.
-        private const float RetreatSpeedMps = 1.7f;
+        // A back-step walk: 1 m in one beat (0.5 s at 120 BPM).
+        private const float RetreatSpeedMps = 2f;
         private readonly BeatRetreat retreat = new(RetreatSpeedMps);
         private BeatInput input;
 
@@ -481,7 +487,7 @@ namespace BeatCatch.Beat
                 return;
             }
 
-            TickAdvance(dt);
+            TickMove(dt);
             TickRetreat(now, dt);
             if (finishRun && BeatLogic.HasCrossedFinish(playerT.position.x, finishX)) { EnterWin(now); return; }
             if (!finishRun && !monster.BattleStarted && !Groggy && MonsterDistance <= engageRangeM) monster.StartBattle();
@@ -584,28 +590,25 @@ namespace BeatCatch.Beat
             runner.ExecuteDue(now);
         }
 
-        // Advance and melee modes walk the player toward the monster, stopping where a monster would stop, so after a
-        // push-back the player comes forward again. Melee waits for the current swing to finish first.
-        private void TickAdvance(float dt)
+        // WASD: W/S toward / away from the monster, A/D sideways, Shift runs; the player keeps facing the monster.
+        // While a push-back is moving the player the keys wait, so holding W cannot cancel the push.
+        private void TickMove(float dt)
         {
-            bool moving = false;
-            bool swinging = mode == CommandKind.Melee && clock.Now < attackUntil;
-            if (BeatLogic.WalksIn(mode) && !Groggy && !retreat.Moving && !swinging)
+            Vector2 move = input.Move;
+            bool moving = !retreat.Moving && move.sqrMagnitude > 0.01f;
+            if (moving)
             {
-                Vector3 to = BeatMonster.Flat(monsterT.position - playerT.position);
-                float gap = to.magnitude - (finishRun ? 0f : config.MonsterStopM);
-                if (gap > 0.05f)
-                {
-                    playerT.position += to.normalized * Mathf.Min(advanceSpeedMps * dt, gap);
-                    moving = true;
-                }
+                bool run = input.Run;
+                Vector3 step = BeatMove.Step(move, monsterT.position - playerT.position, run, advanceSpeedMps, runSpeedMps, dt);
+                playerT.position = BeatMove.ClampToRoad(playerT.position + step, roadMinX, roadMaxX, roadHalfWidthM);
+                playerBody.SetMoving(true, BeatMove.IsBackward(move), run ? RunAnimSpeed : 1f);
             }
+            else playerBody.SetMoving(false);
             playerWalking = moving;
-            playerBody.SetMoving(moving);
         }
 
         // Push-back: while a battle runs the player is pushed half a cell away from the monster every two input turns
-        // (and on a successful defend), stepping back still facing it; advance or melee walks them in again.
+        // (and on a successful defend), stepping back still facing it; W walks them in again.
         private void TickRetreat(double now, float dt)
         {
             if (finishRun || !monster.BattleStarted) { retreat.Reset(); return; }
@@ -617,7 +620,7 @@ namespace BeatCatch.Beat
             if (d <= 0f) return;
             Vector3 away = BeatMonster.Flat(playerT.position - monsterT.position);
             away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.back;
-            playerT.position = BeatMonster.ClampArena(playerT.position + away * d, ArenaCenter, arenaRadius);
+            playerT.position = BeatMove.ClampToRoad(playerT.position + away * d, roadMinX, roadMaxX, roadHalfWidthM);
             retreatStep = away * d;
             playerWalking = true;
             playerBody.SetMoving(true, backward: true);
@@ -700,7 +703,7 @@ namespace BeatCatch.Beat
             ReviveParty();
             monsterBody.ShowRenderers(false);
             monsterT.position = new Vector3(finishX + 3f, 0f, ArenaCenter.z);
-            ShowToast("종료선까지 전진하세요!", now);
+            ShowToast("종료선까지 W로 걸어가세요!", now);
         }
 
         private void EnterWin(double now)

@@ -38,6 +38,16 @@ namespace BeatCatch.Tests.Editor
             Assert.AreEqual("", runner.Buffer);
         }
 
+        // Moving is on WASD now: the old advance pattern ←←↑↑ is no command, so its second key is rejected.
+        [Test]
+        public void Press_OldAdvancePattern_IsNoCommand()
+        {
+            runner.Press(0, 2.4);
+            Assert.AreEqual(PressResult.Rejected, runner.Press(0, 3.0));
+            CollectionAssert.AreEquivalent(new[] { CommandKind.Melee, CommandKind.Ranged, CommandKind.Defend },
+                System.Array.ConvertAll(BeatCommand.All, c => c.Kind));
+        }
+
         [Test]
         public void Press_FourKeysOnBeats4To7_CompletesAndExecutesOnBeat7()
         {

@@ -52,6 +52,10 @@ namespace BeatCatch.Beat
         public bool Title => actions.Beat.Title.WasPressedThisFrame();
         public bool StartGame => actions.Beat.StartGame.WasPressedThisFrame();
 
+        // WASD or the left stick: x = sideways (A/D), y = toward / away from the monster (W/S). Shift held runs.
+        public Vector2 Move => actions.Beat.Move.ReadValue<Vector2>();
+        public bool Run => actions.Beat.Run.IsPressed();
+
         // Mouse movement this frame in pixels, plus the right stick converted to the same scale.
         public Vector2 LookDelta => actions.Beat.Look.ReadValue<Vector2>()
             + actions.Beat.LookStick.ReadValue<Vector2>() * (StickPixelsPerSec * Time.unscaledDeltaTime);

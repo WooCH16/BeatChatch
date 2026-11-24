@@ -16,13 +16,26 @@ namespace BeatCatch.EditorTools
         // Kenney Mini Characters: one shared rig and clip set, so one Animator controller serves everyone.
         private const string KenneyChars = "Assets/ThirdParty/Kenney/MiniCharacters/";
         private const string PlayerGlb = KenneyChars + "maleA.glb";
-        private const string WarriorGlb = KenneyChars + "maleC.glb";
-        private const string MinionGlb = KenneyChars + "femaleD.glb";
-        private const string MageGlb = KenneyChars + "femaleA.glb";
-        private const string RogueGlb = KenneyChars + "femaleF.glb";
-        private const string OgreGlb = KenneyChars + "maleE.glb";
         private const string PlayerAttackClip = "attack-melee-right";
         private const string MonsterSlamClip = "attack-melee-left";
+
+        // Wild monsters: Quaternius "Ultimate Animated Animals" (CC0). Each animal has its own clip set, so it gets an
+        // Animator override of the shared character controller (same states and parameters, its own clips).
+        private const string AnimalFolder = "Assets/ThirdParty/Ultimate Animated Animals - July 2021/glTF/";
+        private const string AnimalCtrlFolder = "Assets/_Project/Animations/Controllers/Animals";
+        // Shared-controller clip -> animal clip. Attack 1 (headbutt) is the companion's swing and shot, attack 2 (kick)
+        // is the wild monster's slam.
+        private static readonly (string from, string to)[] AnimalClipMap =
+        {
+            ("idle", "Idle"),
+            ("walk", "Walk"),
+            (PlayerAttackClip, "Attack_Headbutt"),
+            ("holding-right-shoot", "Attack_Headbutt"),
+            (MonsterSlamClip, "Attack_Kick"),
+            ("fall", "Idle_HitReact1"),
+            ("die", "Death"),
+        };
+        private const string AnimalSlamClip = "Attack_Kick";
         private const string SlashPng = "Assets/ThirdParty/Kenney/slash01.png";
         private const string SparkPng = "Assets/ThirdParty/Kenney/spark01.png";
         private const string FieldScene = "Assets/_Project/Scenes/Field/FieldScene.unity";
@@ -36,8 +49,7 @@ namespace BeatCatch.EditorTools
         public static void BuildAll()
         {
             ImportSprites();
-            foreach (var glb in new[] { PlayerGlb, WarriorGlb, MinionGlb, MageGlb, RogueGlb, OgreGlb })
-                SetGlbAnimationMethod(glb);
+            SetGlbAnimationMethod(PlayerGlb);
             BuildControllers();
             PlaceInFieldScene();
             Debug.Log("BeatMeleeSetup: done.");
@@ -109,6 +121,8 @@ namespace BeatCatch.EditorTools
             AssetDatabase.DeleteAsset(ctrlPath);
             var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
             ctrl.AddParameter("Moving", AnimatorControllerParameterType.Bool);
+            // Walk speed x WalkDir: -1 plays the walk clip backwards for the push-back, >1 is the run.
+            ctrl.AddParameter(new AnimatorControllerParameter { name = "WalkDir", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
             foreach (var m in motions)
                 if (m.Trigger != null && !ctrl.parameters.Any(p => p.name == m.Trigger))
                     ctrl.AddParameter(m.Trigger, AnimatorControllerParameterType.Trigger);
@@ -125,6 +139,8 @@ namespace BeatCatch.EditorTools
                 states[m.State] = st;
             }
             sm.defaultState = states["Idle"];
+            states["Walk"].speedParameter = "WalkDir";
+            states["Walk"].speedParameterActive = true;
 
             // Locomotion by bool
             var idle = states["Idle"];
@@ -157,7 +173,7 @@ namespace BeatCatch.EditorTools
 
         private struct MonsterAsset
         {
-            public string glb;
+            public string glb;    // model file (an animal glTF for the wild monsters)
             public string ctrl;
             public BeatMonsterDef def;
         }
@@ -167,45 +183,61 @@ namespace BeatCatch.EditorTools
         {
             if (!AssetDatabase.IsValidFolder(MonsterDefFolder))
                 AssetDatabase.CreateFolder("Assets/_Project/Data/Definitions", "Monsters");
+            // `len` is the body length in metres the animal is scaled to (they are long, so length, not height, decides
+            // how close the player can stand); the body radius follows from it.
             var rows = new[]
             {
-                new { glb = WarriorGlb, ctrl = CharCtrl, file = "SkeletonWarrior", id = "skeleton_warrior", name = "해골 전사",
-                    desc = "폐허가 된 성채를 지키던 해골 병사. 녹슨 검을 들고 있으며 땅을 내리찍어 충격파를 일으킨다.",
-                    habitat = "무너진 성채의 지하 회랑",
-                    traits = "원형 공격과 부채꼴 공격을 번갈아 쓴다\n체력 보통, 이동은 느리지만 한 방이 묵직하다",
-                    hp = 150, scale = 3f, reach = 7.8f, fan = 9.6f, body = 2.2f, slam = MonsterSlamClip, chp = 90, creach = 3.2f, cswing = 4, cdmg = 5, crr = 8f, crd = 3 },
-                new { glb = MinionGlb, ctrl = CharCtrl, file = "SkeletonMinion", id = "skeleton_minion", name = "해골 졸개",
-                    desc = "무리 지어 다니는 가장 작은 해골. 몸이 가볍고 빠르지만 체력이 약하다.",
-                    habitat = "습한 늪지와 버려진 광산 입구",
-                    traits = "이동 속도가 가장 빠르다\n체력이 낮고 공격 사거리가 짧다",
-                    hp = 150, scale = 2.4f, reach = 5.5f, fan = 7f, body = 1.8f, slam = MonsterSlamClip, chp = 80, creach = 2.6f, cswing = 2, cdmg = 5, crr = 7f, crd = 3 },
-                new { glb = MageGlb, ctrl = CharCtrl, file = "SkeletonMage", id = "skeleton_mage", name = "해골 마법사",
-                    desc = "오래된 주문을 외우는 해골 마법사. 몸은 느리지만 넓은 부채꼴 마력파를 쏜다.",
-                    habitat = "어두운 숲의 고대 묘지",
-                    traits = "이동이 가장 느리다\n체력이 높고 부채꼴 사거리가 가장 길다",
-                    hp = 150, scale = 3.2f, reach = 6.5f, fan = 11f, body = 2.3f, slam = MonsterSlamClip, chp = 80, creach = 4.5f, cswing = 4, cdmg = 5, crr = 10f, crd = 5 },
-                new { glb = RogueGlb, ctrl = CharCtrl, file = "SkeletonRogue", id = "skeleton_rogue", name = "해골 도적",
-                    desc = "그림자 속에서 몰래 다가오는 해골 도적. 발이 빠르고 짧게 찌르는 공격을 한다.",
-                    habitat = "달빛이 닿지 않는 고대 도굴 터널",
-                    traits = "이동 속도가 빠르다\n체력이 낮고 원형 공격 반경이 좁다",
-                    hp = 150, scale = 2.8f, reach = 6f, fan = 8f, body = 2f, slam = MonsterSlamClip, chp = 80, creach = 2.8f, cswing = 2, cdmg = 5, crr = 8f, crd = 3 },
-                new { glb = OgreGlb, ctrl = CharCtrl, file = "Ogre", id = "ogre", name = "거대 오우거",
-                    desc = "배가 불룩한 거대 오우거. 땅을 내리찍는 한 번의 공격이 주변을 흔든다.",
-                    habitat = "산맥 깊숙한 바위 계곡",
-                    traits = "몸집에 비해 체력이 가장 높다\n느리지만 충격파 반경이 넓다",
-                    hp = 150, scale = 3.6f, reach = 7f, fan = 9f, body = 2f, slam = MonsterSlamClip, chp = 90, creach = 3.8f, cswing = 4, cdmg = 5, crr = 7f, crd = 3 },
+                new { animal = "Bull", file = "SkeletonWarrior", id = "bull", name = "성난 황소", len = 5.0f,
+                    desc = "들판을 지키는 커다란 황소. 고개를 숙이고 돌진해 뿔로 들이받는다.",
+                    habitat = "바람이 센 고원의 목초지",
+                    traits = "원형 공격과 부채꼴 공격을 번갈아 쓴다\n몸이 크고 한 방이 묵직하다",
+                    hp = 150, reach = 7.8f, fan = 9.6f, chp = 90, creach = 3.2f, cswing = 4, cdmg = 5, crr = 8f, crd = 3 },
+                new { animal = "Deer", file = "SkeletonMinion", id = "deer", name = "날쌘 사슴", len = 4.2f,
+                    desc = "숲 가장자리를 무리 지어 다니는 사슴. 몸이 가볍고 뒷발차기가 매섭다.",
+                    habitat = "안개 낀 숲 가장자리",
+                    traits = "몸이 가장 가볍다\n공격 사거리가 짧다",
+                    hp = 150, reach = 5.5f, fan = 7f, chp = 80, creach = 2.6f, cswing = 2, cdmg = 5, crr = 7f, crd = 3 },
+                new { animal = "Stag", file = "SkeletonMage", id = "stag", name = "숲의 수사슴", len = 4.8f,
+                    desc = "커다란 뿔을 가진 숲의 우두머리 수사슴. 뿔을 휘둘러 넓게 쓸어낸다.",
+                    habitat = "고목이 늘어선 깊은 숲",
+                    traits = "뿔이 커서 부채꼴 사거리가 가장 길다\n동료가 되면 멀리서도 공격한다",
+                    hp = 150, reach = 6.5f, fan = 11f, chp = 80, creach = 4.5f, cswing = 4, cdmg = 5, crr = 10f, crd = 5 },
+                new { animal = "Alpaca", file = "SkeletonRogue", id = "alpaca", name = "고집쟁이 알파카", len = 4.0f,
+                    desc = "털이 복슬복슬한 알파카. 얌전해 보이지만 화나면 박치기와 발차기를 가리지 않는다.",
+                    habitat = "높은 산의 돌밭",
+                    traits = "몸집이 작고 재빠르다\n원형 공격 반경이 좁다",
+                    hp = 150, reach = 6f, fan = 8f, chp = 80, creach = 2.8f, cswing = 2, cdmg = 5, crr = 8f, crd = 3 },
+                new { animal = "Horse", file = "Ogre", id = "horse", name = "야생마", len = 5.2f,
+                    desc = "길들여지지 않은 야생마. 앞발을 들어 땅을 내리찍으면 주변이 흔들린다.",
+                    habitat = "강을 따라 펼쳐진 넓은 초원",
+                    traits = "몸이 가장 길다\n충격파 반경이 넓다",
+                    hp = 150, reach = 7f, fan = 9f, chp = 90, creach = 3.8f, cswing = 4, cdmg = 5, crr = 7f, crd = 3 },
             };
             var result = new MonsterAsset[rows.Length];
             for (int i = 0; i < rows.Length; i++)
             {
                 var r = rows[i];
-                string path = $"{MonsterDefFolder}/{r.file}.asset";
+                string gltf = AnimalFolder + r.animal + ".gltf";
+                SetGlbAnimationMethod(gltf);
+                string ctrlPath = BuildAnimalOverride(r.animal, gltf);
+                // The def asset keeps its GUID (scene and save data point at it); an old skeleton file is renamed.
+                string path = $"{MonsterDefFolder}/{r.animal}.asset";
+                string oldPath = $"{MonsterDefFolder}/{r.file}.asset";
+                if (AssetDatabase.LoadAssetAtPath<BeatMonsterDef>(path) == null && AssetDatabase.LoadAssetAtPath<BeatMonsterDef>(oldPath) != null)
+                {
+                    string err = AssetDatabase.RenameAsset(oldPath, r.animal);
+                    if (!string.IsNullOrEmpty(err)) throw new System.Exception(err);
+                }
                 var def = AssetDatabase.LoadAssetAtPath<BeatMonsterDef>(path);
                 if (def == null)
                 {
                     def = ScriptableObject.CreateInstance<BeatMonsterDef>();
                     AssetDatabase.CreateAsset(def, path);
                 }
+                // Scale so the body is `len` long; the body radius is a little under half of it.
+                Bounds b = PrefabBounds(gltf);
+                float scale = r.len / Mathf.Max(b.size.x, b.size.z);
+                float body = Mathf.Min(r.len * 0.45f, 2.4f);
                 var so = new SerializedObject(def);
                 so.FindProperty("id").stringValue = r.id;
                 so.FindProperty("displayName").stringValue = r.name;
@@ -213,11 +245,11 @@ namespace BeatCatch.EditorTools
                 so.FindProperty("habitat").stringValue = r.habitat;
                 so.FindProperty("traits").stringValue = r.traits;
                 so.FindProperty("maxHp").intValue = r.hp;
-                so.FindProperty("scale").floatValue = r.scale;
+                so.FindProperty("scale").floatValue = scale;
                 so.FindProperty("reachM").floatValue = r.reach;
                 so.FindProperty("fanRangeM").floatValue = r.fan;
-                so.FindProperty("bodyRadiusM").floatValue = r.body;
-                so.FindProperty("slamClip").stringValue = r.slam;
+                so.FindProperty("bodyRadiusM").floatValue = body;
+                so.FindProperty("slamClip").stringValue = AnimalSlamClip;
                 so.FindProperty("companionHp").intValue = r.chp;
                 so.FindProperty("companionReachM").floatValue = r.creach;
                 so.FindProperty("companionSwingBeats").intValue = r.cswing;
@@ -226,10 +258,82 @@ namespace BeatCatch.EditorTools
                 so.FindProperty("companionRangedDamage").intValue = r.crd;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(def);
-                result[i] = new MonsterAsset { glb = r.glb, ctrl = r.ctrl, def = def };
+                result[i] = new MonsterAsset { glb = gltf, ctrl = ctrlPath, def = def };
+                Debug.Log($"BeatMeleeSetup: {r.animal} -> {def.name} scale {scale:0.00} body {body:0.0} m (model {b.size.x:0.00} x {b.size.y:0.00} x {b.size.z:0.00} m).");
             }
             AssetDatabase.SaveAssets();
             return result;
+        }
+
+        // An override of the shared character controller with this animal's clips (states, triggers and WalkDir stay shared).
+        private static string BuildAnimalOverride(string animal, string gltf)
+        {
+            if (!AssetDatabase.IsValidFolder(AnimalCtrlFolder))
+                AssetDatabase.CreateFolder("Assets/_Project/Animations/Controllers", "Animals");
+            var baseCtrl = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(CharCtrl);
+            var clips = AssetDatabase.LoadAllAssetsAtPath(gltf).OfType<AnimationClip>().ToDictionary(c => c.name);
+            string path = $"{AnimalCtrlFolder}/{animal}.overrideController";
+            var ovr = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(path);
+            if (ovr == null)
+            {
+                ovr = new AnimatorOverrideController(baseCtrl);
+                AssetDatabase.CreateAsset(ovr, path);
+            }
+            ovr.runtimeAnimatorController = baseCtrl;
+            var pairs = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<AnimationClip, AnimationClip>>();
+            ovr.GetOverrides(pairs);
+            for (int i = 0; i < pairs.Count; i++)
+            {
+                var (_, to) = AnimalClipMap.FirstOrDefault(m => m.from == pairs[i].Key.name);
+                if (to == null) throw new System.Exception($"No animal clip mapped for '{pairs[i].Key.name}'");
+                if (!clips.TryGetValue(to, out var clip)) throw new System.Exception($"Clip '{to}' not found in {gltf}");
+                pairs[i] = new System.Collections.Generic.KeyValuePair<AnimationClip, AnimationClip>(pairs[i].Key, clip);
+            }
+            ovr.ApplyOverrides(pairs);
+            EditorUtility.SetDirty(ovr);
+            AssetDatabase.SaveAssets();
+            return path;
+        }
+
+        private static Bounds PrefabBounds(string path)
+        {
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+            try { return RendererBounds(go); }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        // Swaps only the wild monsters in the scene (bodies, defs, Animator overrides); the player, road, controller
+        // settings and the shared character controller stay as they are.
+        [MenuItem("BeatCatch/Beat Melee/Rebuild Monsters")]
+        public static void RebuildMonsters()
+        {
+            var scene = EditorSceneManager.OpenScene(FieldScene, OpenSceneMode.Single);
+            var ctrl = Object.FindAnyObjectByType<BeatBattleController>();
+            if (ctrl == null) throw new System.Exception("No BeatBattleController in " + FieldScene);
+            var so = new SerializedObject(ctrl);
+            var roster = so.FindProperty("roster");
+            for (int i = 0; i < roster.arraySize; i++)
+            {
+                var old = roster.GetArrayElementAtIndex(i).FindPropertyRelative("body").objectReferenceValue as Component;
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+            }
+            var defs = BuildMonsterDefs();
+            roster.arraySize = defs.Length;
+            for (int i = 0; i < defs.Length; i++)
+            {
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(defs[i].glb), ctrl.transform);
+                go.name = "Monster_" + defs[i].def.Id;
+                go.transform.localPosition = new Vector3(18f, 0f, 0f);
+                EnsureAnimator(go, defs[i].ctrl);
+                var e = roster.GetArrayElementAtIndex(i);
+                e.FindPropertyRelative("def").objectReferenceValue = defs[i].def;
+                e.FindPropertyRelative("body").objectReferenceValue = go.AddComponent<BeatCharacter>();
+                e.FindPropertyRelative("ai").objectReferenceValue = go.AddComponent<BeatMonster>();
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log($"BeatMeleeSetup: {defs.Length} monsters rebuilt.");
         }
 
         private static void PlaceInFieldScene()

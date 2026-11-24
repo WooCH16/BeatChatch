@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Alpaca
+  m_Controller: {fileID: 9100000, guid: da7592786f8e3a5498042c7850063865, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: -2058715007142741576, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
+    m_OverrideClip: {fileID: 2684361466061597651, guid: 3ad7f6a311d9071419d0c3d47994014e, type: 3}
+  - m_OriginalClip: {fileID: 6422398547263628574, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
+    m_OverrideClip: {fileID: 6725912389383289423, guid: 3ad7f6a311d9071419d0c3d47994014e, type: 3}
+  - m_OriginalClip: {fileID: -5788828422494046478, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
+    m_OverrideClip: {fileID: -4669247909627572057, guid: 3ad7f6a311d9071419d0c3d47994014e, type: 3}
+  - m_OriginalClip: {fileID: 5638027722608592375, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
+    m_OverrideClip: {fileID: -7078607424203197245, guid: 3ad7f6a311d9071419d0c3d47994014e, type: 3}
+  - m_OriginalClip: {fileID: -1129283163419233802, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
+    m_OverrideClip: {fileID: 6725912389383289423, guid: 3ad7f6a311d9071419d0c3d47994014e, type: 3}
+  - m_OriginalClip: {fileID: -2474113961476506421, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
+    m_OverrideClip: {fileID: 8513874004014098567, guid: 3ad7f6a311d9071419d0c3d47994014e, type: 3}
+  - m_OriginalClip: {fileID: -4832708865683171987, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
+    m_OverrideClip: {fileID: -1881101361428871385, guid: 3ad7f6a311d9071419d0c3d47994014e, type: 3}

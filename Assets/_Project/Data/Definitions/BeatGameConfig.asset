@@ -14,24 +14,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BeatCatch.Beat.BeatGameConfig
   bpm: 120
   windowMs: 210
+  perfectWindowMs: 80
   offsetMs: 0
   playerHp: 100
   monsterDamage: 10
   playerSpeed: 6
   attackRangeM: 3.6
-  playerScale: 1
+  rangedAttackRangeM: 9
   monsterHp: 150
-  monsterReachM: 7.8
-  fanRangeM: 9.6
   fanHalfAngleDeg: 40
   attackLockSec: 0.1
   monsterStartRangeM: 4.5
-  monsterStopM: 3
-  monsterSpeed: 1.3
   gaugeHiddenSec: 0.5
-  hpBarRangeM: 3.5
-  monsterScale: 3
-  monsterBodyRadiusM: 2.2
+  hpBarRangeM: 9
   playerBodyRadiusM: 0.4
   captureMin: 0.05
   captureMax: 0.9

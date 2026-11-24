@@ -23,6 +23,14 @@ namespace BeatCatch.Tests.Editor
             Assert.AreEqual(120f, Load().Bpm);
         }
 
+        // Fighting from range, the monster's HP bar must still show: it appears out to at least the shooting range.
+        [Test]
+        public void Asset_HpBarShowsAtRangedAttackDistance()
+        {
+            var cfg = Load();
+            Assert.GreaterOrEqual(cfg.HpBarRangeM, cfg.RangedAttackRangeM);
+        }
+
         [Test]
         public void Asset_JudgeWindowStaysInsideHalfABeat()
         {

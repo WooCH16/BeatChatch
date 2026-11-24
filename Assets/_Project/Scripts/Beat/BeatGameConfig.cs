@@ -25,7 +25,7 @@ namespace BeatCatch.Beat
         [SerializeField] private float attackLockSec = 0.1f;
         [SerializeField] private float monsterStartRangeM = 4.5f;
         [SerializeField] private float gaugeHiddenSec = 0.5f;
-        [SerializeField] private float hpBarRangeM = 3.5f;
+        [SerializeField] private float hpBarRangeM = 9f;   // the monster HP bar shows from this close (the shooting range)
         [SerializeField] private float playerBodyRadiusM = 0.4f;
 
         [Header("Capture")]

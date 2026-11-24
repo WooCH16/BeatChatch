@@ -1,0 +1,67 @@
+using System;
+using UnityEngine;
+
+namespace BeatCatch.Beat
+{
+    // Player movement: WASD, the push-back, body collision with the monster and facing it.
+    public sealed partial class BeatBattleController
+    {
+        // WASD: W/S toward / away from the monster, A/D sideways, Shift runs; the player keeps facing the monster.
+        // While a push-back is moving the player the keys wait, so holding W cannot cancel the push.
+        private void TickMove(float dt)
+        {
+            Vector2 move = input.Move;
+            bool moving = !retreat.Moving && move.sqrMagnitude > 0.01f;
+            if (moving)
+            {
+                bool run = input.Run;
+                Vector3 step = BeatMove.Step(move, monsterT.position - playerT.position, run, advanceSpeedMps, runSpeedMps, dt);
+                playerT.position = ClampToRoad(playerT.position + step);
+                playerBody.SetMoving(true, BeatMove.IsBackward(move), run ? RunAnimSpeed : 1f);
+            }
+            else playerBody.SetMoving(false);
+            playerWalking = moving;
+        }
+
+        // Push-back: while a battle runs the player is pushed half a cell away from the monster every two input turns
+        // (and on a successful defend), stepping back still facing it; W walks them in again.
+        private void TickRetreat(double now, float dt)
+        {
+            if (finishRun || !monster.BattleStarted) { retreat.Reset(); return; }
+            int beat = (int)Math.Floor((now - config.OffsetSec) / config.BeatSec);
+            if (!retreat.Scheduled) retreat.Begin(beat);
+            // Past the engage range the push pauses, so a player who stops giving commands does not drift off the road.
+            else retreat.TickSchedule(beat, blocked: Groggy || ballActive || MonsterDistance >= engageRangeM);
+            float d = retreat.Step(dt);
+            if (d <= 0f) return;
+            Vector3 away = BeatMonster.Flat(playerT.position - monsterT.position);
+            away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.back;
+            playerT.position = ClampToRoad(playerT.position + away * d);
+            retreatStep = away * d;
+            playerWalking = true;
+            playerBody.SetMoving(true, backward: true);
+        }
+
+        // Player and monster bodies collide: the player is pushed out to the sum of both body radii.
+        private void SeparatePlayerFromMonster()
+        {
+            Vector3 m = monsterT.position;
+            Vector3 p = playerT.position;
+            Vector3 d = BeatMonster.Flat(p - m);
+            float min = CurrentDef.BodyRadiusM + config.PlayerBodyRadiusM;
+            float dist = d.magnitude;
+            if (dist >= min) return;
+            Vector3 dir = dist > 0.0001f ? d / dist : Vector3.back;
+            playerT.position = new Vector3(m.x + dir.x * min, p.y, m.z + dir.z * min);
+        }
+
+        private void FacePlayerTowardsMonster()
+        {
+            Vector3 d = BeatMonster.Flat(monsterT.position - playerT.position);
+            if (d.sqrMagnitude > 0.0001f) playerT.rotation = Quaternion.LookRotation(d);
+        }
+
+        // Right-hand side of a forward direction in Unity's left-handed space (facing +X, right is -Z).
+        private static Vector3 RightOf(Vector3 forward) => Vector3.Cross(Vector3.up, forward);
+    }
+}

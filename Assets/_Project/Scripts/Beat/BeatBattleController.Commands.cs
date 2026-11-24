@@ -88,7 +88,7 @@ namespace BeatCatch.Beat
             effects.HitSprite(monsterT.position);
             if (byPlayer)
             {
-                ShakeCamera(now, 0.12);
+                ShakeCamera(now, PlayerHitShakeSec);
                 ShowToast("HIT", now);
             }
             if (MonsterHp <= 0)

@@ -277,6 +277,9 @@ namespace BeatCatch.Beat
             followCam.Apply(battleCamera.transform, playerT.position, monsterT.position, look, MouseSens);
         }
 
+        // Hit feel: the player's blow landing shakes the camera this long (companions' blows do not shake it).
+        public const double PlayerHitShakeSec = 0.2;
+
         private void ShakeCamera(double now, double seconds) => followCam.Shake(now, seconds);
 
         private void ShowToast(string text, double now)

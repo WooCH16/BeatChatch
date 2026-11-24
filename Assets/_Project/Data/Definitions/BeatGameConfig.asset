@@ -23,7 +23,7 @@ MonoBehaviour:
   rangedAttackRangeM: 9
   monsterHp: 150
   fanHalfAngleDeg: 40
-  attackLockSec: 0.1
+  attackLockSec: 0.2
   monsterStartRangeM: 4.5
   gaugeHiddenSec: 0.5
   hpBarRangeM: 9

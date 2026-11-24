@@ -100,7 +100,16 @@ namespace BeatCatch.Beat
             if (attacking)
             {
                 bool charge = currentKind == AttackKind.Charge;
-                if (!charging && (!facingLocked || now < hitTime - cfg.AttackLockSec)) FaceTowards(playerPos);
+                // Fan and charge keep aiming at the player while the gauge fills and lock AttackLockSec before the blow,
+                // which leaves that long to step out of the locked area. The body turns with the aim.
+                bool aimed = currentKind != AttackKind.Circle;
+                if (aimed && !charging)
+                {
+                    fanDir = AimDir(fanDir, chargeOrigin, playerPos, now, hitTime, cfg.AttackLockSec);
+                    AttackPoint = PointFor(currentKind, chargeOrigin, fanDir);
+                    transform.rotation = Quaternion.LookRotation(fanDir);
+                }
+                else if (!charging && (!facingLocked || now < hitTime - cfg.AttackLockSec)) FaceTowards(playerPos);
                 if (now >= hitTime - cfg.AttackLockSec) facingLocked = true;
                 if (!slamPlayed && now >= hitTime - (charge ? ChargeLeadSec : SlamLeadSec))
                 {
@@ -111,7 +120,8 @@ namespace BeatCatch.Beat
                 if (charging) TickCharge(now);
                 effects.UpdateTelegraph(charge ? chargeOrigin : transform.position, currentKind, fanDir, now - attackStart,
                     hitTime - attackStart, charge ? def.ChargeWidthM : def.ReachM, charge ? def.ChargeLengthM : def.FanRangeM,
-                    cfg.FanHalfAngleDeg, now < hitTime - cfg.GaugeHiddenSec, AttackPoint);
+                    cfg.FanHalfAngleDeg, now < hitTime - (aimed ? 0f : cfg.GaugeHiddenSec), AttackPoint);   // an aimed gauge
+                    // stays up to the blow, so the locked direction can be seen
                 return;
             }
             if (charging) { TickCharge(now); return; }   // the blow is resolved; the dash runs to the end of its lane
@@ -140,6 +150,23 @@ namespace BeatCatch.Beat
             _ => AttackKind.Circle,
         };
 
+        // Where an aimed attack points: at the player until `lockSec` before the blow, then it keeps `current`.
+        public static Vector3 AimDir(Vector3 current, Vector3 monsterPos, Vector3 playerPos, double now, double hitTime, double lockSec)
+        {
+            if (now >= hitTime - lockSec) return current;
+            Vector3 d = Flat(playerPos - monsterPos);
+            return d.sqrMagnitude > 0.0001f ? d.normalized : current;
+        }
+
+        // Ground point the attack lands on: monster centre for a circle, halfway along the fan for a fan, the middle of the
+        // lane for a charge.
+        private Vector3 PointFor(AttackKind kind, Vector3 center, Vector3 dir)
+        {
+            if (kind == AttackKind.Circle) return new Vector3(center.x, 0.03f, center.z);
+            float mid = kind == AttackKind.Charge ? def.ChargeLengthM * 0.5f : def.FanRangeM * 0.5f;
+            return new Vector3(center.x + dir.x * mid, 0.03f, center.z + dir.z * mid);
+        }
+
         // The charge hits a straight strip `length` long from `origin` along `dir`, `halfWidth` to either side.
         public static bool InChargeLane(Vector3 origin, Vector3 dir, float length, float halfWidth, Vector3 p)
         {
@@ -160,21 +187,15 @@ namespace BeatCatch.Beat
             currentKind = nextKind;
             nextKind = NextAttackKind(nextKind, def.CanCharge);
             fanDir = Flat(playerPos - transform.position).normalized;
-            // Ground point the attack lands on: monster centre for a circle, halfway along the fan for a fan, the middle of
-            // the lane for a charge.
-            Vector3 center = transform.position;
-            chargeOrigin = center;
-            float mid = currentKind == AttackKind.Charge ? def.ChargeLengthM * 0.5f : def.FanRangeM * 0.5f;
-            AttackPoint = currentKind == AttackKind.Circle
-                ? new Vector3(center.x, 0.03f, center.z)
-                : new Vector3(center.x + fanDir.x * mid, 0.03f, center.z + fanDir.z * mid);
+            chargeOrigin = transform.position;   // where the monster stands for this attack (and a charge starts from)
+            AttackPoint = PointFor(currentKind, chargeOrigin, fanDir);
             body.SetMoving(false);
             FaceTowards(playerPos);
         }
 
         private void StartCharge(double now)
         {
-            // The lane is locked from here on: the gauge showed where it goes.
+            // The lane locked AttackLockSec before the blow; the gauge showed where it goes.
             charging = true;
             chargeStart = now;
             transform.rotation = Quaternion.LookRotation(fanDir);

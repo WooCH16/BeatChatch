@@ -25,6 +25,7 @@ namespace BeatCatch.Beat
         private readonly Dictionary<Color, Material> solidMats = new();
         private Material spriteMat;
         private Mesh discMesh, ringMesh, sectorMesh, sectorOutlineMesh, sectorFillMesh;
+        private Mesh laneFillMesh, laneOutlineMesh;   // charge gauge: unit strip x -0.5..0.5, z 0..1
         private Material fillMat, outlineMat, ringMat;
         private readonly List<(Transform t, Renderer r, float age)> rings = new();
         private readonly List<(Transform t, SpriteRenderer[] parts, float age)> hits = new();
@@ -44,6 +45,8 @@ namespace BeatCatch.Beat
             sectorOutlineMesh = BuildFan(-40f, 40f, 24, 0.94f);
             ringMesh = BuildFan(0f, 360f, 64, 0.94f);
             sectorFillMesh = sectorMesh;
+            laneFillMesh = BuildLane(0f);
+            laneOutlineMesh = BuildLane(0.04f);
             fillMat = MakeMat(new Color(1f, 0.25f, 0.2f, 0.45f));
             outlineMat = MakeMat(new Color(1f, 0.85f, 0.2f, 0.7f));
             ringMat = MakeMat(new Color(1f, 0.9f, 0.5f, 0.9f));
@@ -112,7 +115,18 @@ namespace BeatCatch.Beat
             if (!visible) return;
             float progress = Mathf.Clamp01((float)(elapsed / total));
             telegraphRoot.position = origin + Vector3.up * 0.03f;
-            if (kind == BeatMonster.AttackKind.Circle)
+            if (kind == BeatMonster.AttackKind.Charge)
+            {
+                // A straight gauge along the charge lane (reach = its width, fanRange = its length), filling toward the end.
+                telegraphRoot.rotation = fanDir.sqrMagnitude > 0f ? Quaternion.LookRotation(fanDir) : Quaternion.identity;
+                telegraphFill.localRotation = Quaternion.identity;
+                telegraphOutline.localRotation = Quaternion.identity;
+                telegraphFill.localScale = new Vector3(reach, 1f, fanRange * progress);
+                telegraphOutline.localScale = new Vector3(reach, 1f, fanRange);
+                telegraphFillMesh.sharedMesh = laneFillMesh;
+                telegraphOutlineMesh.sharedMesh = laneOutlineMesh;
+            }
+            else if (kind == BeatMonster.AttackKind.Circle)
             {
                 telegraphFill.localRotation = Quaternion.identity;
                 telegraphOutline.localRotation = Quaternion.identity;
@@ -241,6 +255,35 @@ namespace BeatCatch.Beat
         {
             var m = new Material(Shader.Find("Sprites/Default")) { color = c };
             return m;
+        }
+
+        // Unit strip on the XZ plane, x -0.5..0.5 and z 0..1 (scaled to the lane). frame > 0 gives just its border, that
+        // thick (as a fraction of the unit), so the fill stays visible inside.
+        private static Mesh BuildLane(float frame)
+        {
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+            void Quad(float x0, float x1, float z0, float z1)
+            {
+                int i = verts.Count;
+                verts.Add(new Vector3(x0, 0f, z0)); verts.Add(new Vector3(x0, 0f, z1));
+                verts.Add(new Vector3(x1, 0f, z1)); verts.Add(new Vector3(x1, 0f, z0));
+                tris.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
+            }
+            if (frame <= 0f) Quad(-0.5f, 0.5f, 0f, 1f);
+            else
+            {
+                Quad(-0.5f, -0.5f + frame, 0f, 1f);
+                Quad(0.5f - frame, 0.5f, 0f, 1f);
+                Quad(-0.5f + frame, 0.5f - frame, 0f, frame);
+                Quad(-0.5f + frame, 0.5f - frame, 1f - frame, 1f);
+            }
+            var mesh = new Mesh { name = frame > 0f ? "BeatLaneOutline" : "BeatLane" };
+            mesh.SetVertices(verts);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         // Flat fan of triangles on the XZ plane around the origin, facing +Z. innerRadius > 0 gives a ring.

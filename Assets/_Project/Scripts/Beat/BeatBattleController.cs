@@ -232,8 +232,10 @@ namespace BeatCatch.Beat
 
             TickBall(now);
             TickCommon(now, dt);
-            // Fallback: if the hit event never fired, resolve the slam shortly after its frame.
-            if (monster.Attacking && now >= monster.HitTime + monsterFallbackSec) ResolveMonsterSlam(now);
+            // Fallback: if the hit event never fired, resolve the slam shortly after its frame. A charge has no hit event:
+            // it lands on the hit beat itself.
+            bool charge = monster.CurrentKind == BeatMonster.AttackKind.Charge;
+            if (monster.Attacking && now >= monster.HitTime + (charge ? 0f : monsterFallbackSec)) ResolveMonsterSlam(now);
             // A groggy monster stays down: it neither walks nor attacks until it is captured.
             if (!ballActive && !Groggy && !finishRun) monster.Tick(now, playerT.position);
         }
@@ -259,7 +261,8 @@ namespace BeatCatch.Beat
             if (MonsterHp > MonsterHpLag) MonsterHpLag = MonsterHp;
             else if (clock.Now - monsterHitTaken > 0.4) MonsterHpLag = Mathf.Lerp(MonsterHpLag, MonsterHp, Mathf.Clamp01(dt * 2.5f));
 
-            if (!finishRun) SeparatePlayerFromMonster();
+            // A charging (or returning) monster runs straight through the player (the blow is the hit check, not a shove).
+            if (!finishRun && !monster.PassesThrough) SeparatePlayerFromMonster();
             // Every frame, so the facing follows the monster that is active now, including while groggy or outside Play.
             FacePlayerTowardsMonster();
 

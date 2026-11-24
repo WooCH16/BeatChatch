@@ -21,6 +21,15 @@ namespace BeatCatch.Beat
         [SerializeField] private float bodyRadiusM = 2.2f;
         [SerializeField] private string slamClip = "Melee_2H_Attack_Chop"; // attack clip whose hit frame resolves the slam
 
+        // A charger adds a straight-lane charge to its rotation: circle, charge, fan.
+        [Header("Charge")]
+        [SerializeField] private bool canCharge;
+        [SerializeField] private float chargeLengthM = 10f;
+        [SerializeField] private float chargeWidthM = 3f;
+        public bool CanCharge => canCharge;
+        public float ChargeLengthM => chargeLengthM;
+        public float ChargeWidthM => chargeWidthM;
+
         // What this monster is like once it has been captured and fights beside the player.
         [Header("As a companion")]
         [SerializeField] private int companionHp = 80;

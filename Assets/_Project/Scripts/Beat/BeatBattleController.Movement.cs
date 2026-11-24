@@ -34,7 +34,7 @@ namespace BeatCatch.Beat
             else retreat.TickSchedule(beat, blocked: Groggy || ballActive || MonsterDistance >= engageRangeM);
             float d = retreat.Step(dt);
             if (d <= 0f) return;
-            Vector3 away = BeatMonster.Flat(playerT.position - monsterT.position);
+            Vector3 away = BeatMonster.Flat(playerT.position - monster.Home);
             away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.back;
             playerT.position = ClampToRoad(playerT.position + away * d);
             retreatStep = away * d;

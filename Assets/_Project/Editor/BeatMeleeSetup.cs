@@ -32,10 +32,13 @@ namespace BeatCatch.EditorTools
             (PlayerAttackClip, "Attack_Headbutt"),
             ("holding-right-shoot", "Attack_Headbutt"),
             (MonsterSlamClip, "Attack_Kick"),
+            (ChargeClip, "Gallop"),   // no charge clip in the pack: the gallop stands in for it
             ("fall", "Idle_HitReact1"),
             ("die", "Death"),
         };
         private const string AnimalSlamClip = "Attack_Kick";
+        // The shared controller's Charge state (a charging monster); Kenney's sprint fills it for the base controller.
+        private const string ChargeClip = "sprint";
         private const string SlashPng = "Assets/ThirdParty/Kenney/slash01.png";
         private const string SparkPng = "Assets/ThirdParty/Kenney/spark01.png";
         private const string FieldScene = "Assets/_Project/Scenes/Field/FieldScene.unity";
@@ -95,6 +98,7 @@ namespace BeatCatch.EditorTools
                 new Motion("Walk", "walk", loop: true, moving: true),
                 new Motion("Attack", PlayerAttackClip, trigger: "Attack"),
                 new Motion("Slam", MonsterSlamClip, trigger: "Slam"),
+                new Motion("Charge", ChargeClip, trigger: "Charge"),
                 new Motion("Shoot", "holding-right-shoot", trigger: "Shoot"),
                 new Motion("Hit", "fall", trigger: "Hit"),
                 new Motion("Death", "die", trigger: "Death", hold: true),
@@ -187,27 +191,27 @@ namespace BeatCatch.EditorTools
             // how close the player can stand); the body radius follows from it.
             var rows = new[]
             {
-                new { animal = "Bull", file = "SkeletonWarrior", id = "bull", name = "성난 황소", len = 5.0f,
+                new { animal = "Bull", file = "SkeletonWarrior", id = "bull", name = "성난 황소", len = 5.0f, charge = true,
                     desc = "들판을 지키는 커다란 황소. 고개를 숙이고 돌진해 뿔로 들이받는다.",
                     habitat = "바람이 센 고원의 목초지",
-                    traits = "원형 공격과 부채꼴 공격을 번갈아 쓴다\n몸이 크고 한 방이 묵직하다",
+                    traits = "원형 공격 다음에 일자로 돌진하고, 그다음 부채꼴로 공격한다\n돌진은 아주 빨라서 방어하거나 미리 옆으로 피해야 한다",
                     hp = 150, reach = 7.8f, fan = 9.6f, chp = 90, creach = 3.2f, cswing = 4, cdmg = 5, crr = 8f, crd = 3 },
-                new { animal = "Deer", file = "SkeletonMinion", id = "deer", name = "날쌘 사슴", len = 4.2f,
+                new { animal = "Deer", file = "SkeletonMinion", id = "deer", name = "날쌘 사슴", len = 4.2f, charge = false,
                     desc = "숲 가장자리를 무리 지어 다니는 사슴. 몸이 가볍고 뒷발차기가 매섭다.",
                     habitat = "안개 낀 숲 가장자리",
                     traits = "몸이 가장 가볍다\n공격 사거리가 짧다",
                     hp = 150, reach = 5.5f, fan = 7f, chp = 80, creach = 2.6f, cswing = 2, cdmg = 5, crr = 7f, crd = 3 },
-                new { animal = "Stag", file = "SkeletonMage", id = "stag", name = "숲의 수사슴", len = 4.8f,
+                new { animal = "Stag", file = "SkeletonMage", id = "stag", name = "숲의 수사슴", len = 4.8f, charge = false,
                     desc = "커다란 뿔을 가진 숲의 우두머리 수사슴. 뿔을 휘둘러 넓게 쓸어낸다.",
                     habitat = "고목이 늘어선 깊은 숲",
                     traits = "뿔이 커서 부채꼴 사거리가 가장 길다\n동료가 되면 멀리서도 공격한다",
                     hp = 150, reach = 6.5f, fan = 11f, chp = 80, creach = 4.5f, cswing = 4, cdmg = 5, crr = 10f, crd = 5 },
-                new { animal = "Alpaca", file = "SkeletonRogue", id = "alpaca", name = "고집쟁이 알파카", len = 4.0f,
+                new { animal = "Alpaca", file = "SkeletonRogue", id = "alpaca", name = "고집쟁이 알파카", len = 4.0f, charge = false,
                     desc = "털이 복슬복슬한 알파카. 얌전해 보이지만 화나면 박치기와 발차기를 가리지 않는다.",
                     habitat = "높은 산의 돌밭",
                     traits = "몸집이 작고 재빠르다\n원형 공격 반경이 좁다",
                     hp = 150, reach = 6f, fan = 8f, chp = 80, creach = 2.8f, cswing = 2, cdmg = 5, crr = 8f, crd = 3 },
-                new { animal = "Horse", file = "Ogre", id = "horse", name = "야생마", len = 5.2f,
+                new { animal = "Horse", file = "Ogre", id = "horse", name = "야생마", len = 5.2f, charge = false,
                     desc = "길들여지지 않은 야생마. 앞발을 들어 땅을 내리찍으면 주변이 흔들린다.",
                     habitat = "강을 따라 펼쳐진 넓은 초원",
                     traits = "몸이 가장 길다\n충격파 반경이 넓다",
@@ -250,6 +254,7 @@ namespace BeatCatch.EditorTools
                 so.FindProperty("fanRangeM").floatValue = r.fan;
                 so.FindProperty("bodyRadiusM").floatValue = body;
                 so.FindProperty("slamClip").stringValue = AnimalSlamClip;
+                so.FindProperty("canCharge").boolValue = r.charge;
                 so.FindProperty("companionHp").intValue = r.chp;
                 so.FindProperty("companionReachM").floatValue = r.creach;
                 so.FindProperty("companionSwingBeats").intValue = r.cswing;
@@ -295,6 +300,28 @@ namespace BeatCatch.EditorTools
             return path;
         }
 
+        // Adds the Charge state (trigger "Charge", back to Idle when done) to the existing shared controller, keeping
+        // everything else in it (Build All makes it from scratch with the state already in).
+        private static void EnsureChargeState()
+        {
+            var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(CharCtrl);
+            var sm = ctrl.layers[0].stateMachine;
+            if (sm.states.Any(st => st.state.name == "Charge")) return;
+            var clip = AssetDatabase.LoadAllAssetsAtPath(PlayerGlb).OfType<AnimationClip>().First(c => c.name == ChargeClip);
+            if (!ctrl.parameters.Any(pr => pr.name == "Charge")) ctrl.AddParameter("Charge", AnimatorControllerParameterType.Trigger);
+            var state = sm.AddState("Charge");
+            state.motion = clip;
+            state.writeDefaultValues = true;
+            var any = sm.AddAnyStateTransition(state);
+            any.hasExitTime = false; any.duration = 0.1f; any.canTransitionToSelf = false;
+            any.AddCondition(AnimatorConditionMode.If, 0, "Charge");
+            var idle = sm.states.First(st => st.state.name == "Idle").state;
+            var back = state.AddTransition(idle);
+            back.hasExitTime = true; back.exitTime = 0.95f; back.duration = 0.1f;
+            EditorUtility.SetDirty(ctrl);
+            AssetDatabase.SaveAssets();
+        }
+
         private static Bounds PrefabBounds(string path)
         {
             var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(path));
@@ -317,6 +344,7 @@ namespace BeatCatch.EditorTools
                 var old = roster.GetArrayElementAtIndex(i).FindPropertyRelative("body").objectReferenceValue as Component;
                 if (old != null) Object.DestroyImmediate(old.gameObject);
             }
+            EnsureChargeState();
             var defs = BuildMonsterDefs();
             roster.arraySize = defs.Length;
             for (int i = 0; i < defs.Length; i++)

@@ -23,6 +23,9 @@ MonoBehaviour:
   fanRangeM: 8
   bodyRadiusM: 1.8
   slamClip: Attack_Kick
+  canCharge: 0
+  chargeLengthM: 10
+  chargeWidthM: 3
   companionHp: 80
   companionReachM: 2.8
   companionSwingBeats: 2

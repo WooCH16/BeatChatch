@@ -130,7 +130,7 @@ namespace BeatCatch.Beat
             }
             u.Hp = Mathf.Max(0, u.Hp - config.MonsterDamage);
             u.Body.Flash(Color.red, 0.2f);
-            Vector3 dir = BeatMonster.Flat(u.Position - monsterT.position).normalized;
+            Vector3 dir = monster.ShoveDir(u.Position);
             u.Body.transform.position = ClampToRoad(u.Position + dir * 0.8f);
             if (u.Down)
             {

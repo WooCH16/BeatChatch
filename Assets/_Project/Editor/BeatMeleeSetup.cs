@@ -173,27 +173,27 @@ namespace BeatCatch.EditorTools
                     desc = "폐허가 된 성채를 지키던 해골 병사. 녹슨 검을 들고 있으며 땅을 내리찍어 충격파를 일으킨다.",
                     habitat = "무너진 성채의 지하 회랑",
                     traits = "원형 공격과 부채꼴 공격을 번갈아 쓴다\n체력 보통, 이동은 느리지만 한 방이 묵직하다",
-                    hp = 150, scale = 3f, reach = 7.8f, fan = 9.6f, speed = 1.3f, body = 2.2f, slam = MonsterSlamClip, chp = 90, creach = 3.2f, cswing = 4, cdmg = 5, crr = 8f, crd = 3 },
+                    hp = 150, scale = 3f, reach = 7.8f, fan = 9.6f, body = 2.2f, slam = MonsterSlamClip, chp = 90, creach = 3.2f, cswing = 4, cdmg = 5, crr = 8f, crd = 3 },
                 new { glb = MinionGlb, ctrl = CharCtrl, file = "SkeletonMinion", id = "skeleton_minion", name = "해골 졸개",
                     desc = "무리 지어 다니는 가장 작은 해골. 몸이 가볍고 빠르지만 체력이 약하다.",
                     habitat = "습한 늪지와 버려진 광산 입구",
                     traits = "이동 속도가 가장 빠르다\n체력이 낮고 공격 사거리가 짧다",
-                    hp = 150, scale = 2.4f, reach = 5.5f, fan = 7f, speed = 2f, body = 1.8f, slam = MonsterSlamClip, chp = 80, creach = 2.6f, cswing = 2, cdmg = 5, crr = 7f, crd = 3 },
+                    hp = 150, scale = 2.4f, reach = 5.5f, fan = 7f, body = 1.8f, slam = MonsterSlamClip, chp = 80, creach = 2.6f, cswing = 2, cdmg = 5, crr = 7f, crd = 3 },
                 new { glb = MageGlb, ctrl = CharCtrl, file = "SkeletonMage", id = "skeleton_mage", name = "해골 마법사",
                     desc = "오래된 주문을 외우는 해골 마법사. 몸은 느리지만 넓은 부채꼴 마력파를 쏜다.",
                     habitat = "어두운 숲의 고대 묘지",
                     traits = "이동이 가장 느리다\n체력이 높고 부채꼴 사거리가 가장 길다",
-                    hp = 150, scale = 3.2f, reach = 6.5f, fan = 11f, speed = 0.9f, body = 2.3f, slam = MonsterSlamClip, chp = 80, creach = 4.5f, cswing = 4, cdmg = 5, crr = 10f, crd = 5 },
+                    hp = 150, scale = 3.2f, reach = 6.5f, fan = 11f, body = 2.3f, slam = MonsterSlamClip, chp = 80, creach = 4.5f, cswing = 4, cdmg = 5, crr = 10f, crd = 5 },
                 new { glb = RogueGlb, ctrl = CharCtrl, file = "SkeletonRogue", id = "skeleton_rogue", name = "해골 도적",
                     desc = "그림자 속에서 몰래 다가오는 해골 도적. 발이 빠르고 짧게 찌르는 공격을 한다.",
                     habitat = "달빛이 닿지 않는 고대 도굴 터널",
                     traits = "이동 속도가 빠르다\n체력이 낮고 원형 공격 반경이 좁다",
-                    hp = 150, scale = 2.8f, reach = 6f, fan = 8f, speed = 1.8f, body = 2f, slam = MonsterSlamClip, chp = 80, creach = 2.8f, cswing = 2, cdmg = 5, crr = 8f, crd = 3 },
+                    hp = 150, scale = 2.8f, reach = 6f, fan = 8f, body = 2f, slam = MonsterSlamClip, chp = 80, creach = 2.8f, cswing = 2, cdmg = 5, crr = 8f, crd = 3 },
                 new { glb = OgreGlb, ctrl = CharCtrl, file = "Ogre", id = "ogre", name = "거대 오우거",
                     desc = "배가 불룩한 거대 오우거. 땅을 내리찍는 한 번의 공격이 주변을 흔든다.",
                     habitat = "산맥 깊숙한 바위 계곡",
                     traits = "몸집에 비해 체력이 가장 높다\n느리지만 충격파 반경이 넓다",
-                    hp = 150, scale = 3.6f, reach = 7f, fan = 9f, speed = 1f, body = 2f, slam = MonsterSlamClip, chp = 90, creach = 3.8f, cswing = 4, cdmg = 5, crr = 7f, crd = 3 },
+                    hp = 150, scale = 3.6f, reach = 7f, fan = 9f, body = 2f, slam = MonsterSlamClip, chp = 90, creach = 3.8f, cswing = 4, cdmg = 5, crr = 7f, crd = 3 },
             };
             var result = new MonsterAsset[rows.Length];
             for (int i = 0; i < rows.Length; i++)
@@ -216,7 +216,6 @@ namespace BeatCatch.EditorTools
                 so.FindProperty("scale").floatValue = r.scale;
                 so.FindProperty("reachM").floatValue = r.reach;
                 so.FindProperty("fanRangeM").floatValue = r.fan;
-                so.FindProperty("moveSpeed").floatValue = r.speed;
                 so.FindProperty("bodyRadiusM").floatValue = r.body;
                 so.FindProperty("slamClip").stringValue = r.slam;
                 so.FindProperty("companionHp").intValue = r.chp;

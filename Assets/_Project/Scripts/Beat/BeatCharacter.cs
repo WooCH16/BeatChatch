@@ -116,13 +116,20 @@ namespace BeatCatch.Beat
                 transform.localScale = pulseBase * (1f + pulseAmount * k);
             }
             if (flashLeft > 0f) flashLeft -= gameDt;
-            bool active = flashLeft > 0f;
+            Color tint = flashLeft > 0f ? Color.Lerp(Color.white, flashColor, 0.85f) : Color.white;
+            // The block keeps its value, so it is written only when the tint changes (not for every renderer every frame).
+            if (tintWritten && tint == lastTint) return;
             foreach (var r in renderers)
             {
                 r.GetPropertyBlock(block);
-                block.SetColor(BaseColorId, active ? Color.Lerp(Color.white, flashColor, 0.85f) : Color.white);
+                block.SetColor(BaseColorId, tint);
                 r.SetPropertyBlock(block);
             }
+            lastTint = tint;
+            tintWritten = true;
         }
+
+        private Color lastTint;
+        private bool tintWritten;
     }
 }

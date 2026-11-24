@@ -131,10 +131,6 @@ namespace BeatCatch.Beat
             feverMusic.volume = Fever ? FeverVolume : 0f;
         }
 
-        // Where the music is inside its measure loop, in beats (for checking it stays on the grid).
-        public float MusicBeatPosition => music != null && music.clip != null
-            ? music.timeSamples / (float)BeatMusic.SamplesPerBeat(beatSec) : -1f;
-
         private void Update()
         {
             if (!running || clock == null || !clock.Running || clock.Paused) return;

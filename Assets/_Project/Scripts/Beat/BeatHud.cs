@@ -6,6 +6,16 @@ namespace BeatCatch.Beat
     // IMGUI overlay for the beat battle (design §8, §10). Reads state from the controller only.
     public sealed class BeatHud
     {
+        // The arrows of each command, made once (the HUD is drawn several times a frame).
+        private static readonly Dictionary<CommandKind, string> CommandArrows = BuildCommandArrows();
+
+        private static Dictionary<CommandKind, string> BuildCommandArrows()
+        {
+            var map = new Dictionary<CommandKind, string>();
+            foreach (var cmd in BeatCommand.All) map[cmd.Kind] = BeatCommand.ToArrows(cmd.Keys);
+            return map;
+        }
+
         private BeatBattleController c;
         private GUIStyle big, small, center, leftInfo;
 
@@ -44,21 +54,15 @@ namespace BeatCatch.Beat
             if (!c.FinishRun && (c.BallActive || c.CurrentPhase == BeatBattleController.Phase.Play))
                 GUI.Label(new Rect(Screen.width - 170, 48, 160, 20), $"포획 확률 {c.CapturePercent:0}%", small);
 
-            // Left column, black text: the four commands one per line (name | arrows), then the keys typed so far,
+            // Left column, black text: the commands one per line (name | arrows), then the keys typed so far,
             // the current mode, the party and the run progress.
             float y = 68f;
             GUI.Label(new Rect(16, y, 420, 20), "명령  (북 4박 뒤 이어서 4박)", leftInfo);
-            string[,] commands =
-            {
-                { "근접 공격", "←↑→↓" },
-                { "원거리 공격", "↑↑→→" },
-                { "방어", "→→↓↓" },
-            };
-            for (int i = 0; i < commands.GetLength(0); i++)
+            foreach (var cmd in BeatCommand.All)
             {
                 y += 20f;
-                GUI.Label(new Rect(16, y, 96, 20), commands[i, 0], leftInfo);
-                GUI.Label(new Rect(112, y, 140, 20), commands[i, 1], leftInfo);
+                GUI.Label(new Rect(16, y, 96, 20), cmd.Name, leftInfo);
+                GUI.Label(new Rect(112, y, 140, 20), CommandArrows[cmd.Kind], leftInfo);
             }
             y += 26f;
             GUI.Label(new Rect(16, y, 460, 20), $"입력: {c.CommandTyped}  {(c.QueuedName.Length > 0 ? "→ " + c.QueuedName : "")}", leftInfo);

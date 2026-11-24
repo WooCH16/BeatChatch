@@ -19,6 +19,11 @@ namespace BeatCatch.Beat
         private readonly List<(Transform t, Renderer r, float age)> flashes = new();
         private Transform telegraphFill;
         private Transform telegraphOutline;
+        private MeshFilter telegraphFillMesh, telegraphOutlineMesh;
+        // Effects that never change colour share one material per colour, made once; a fading ring or flash owns its
+        // material (its alpha changes) and destroys it with the object, so nothing piles up over a run.
+        private readonly Dictionary<Color, Material> solidMats = new();
+        private Material spriteMat;
         private Mesh discMesh, ringMesh, sectorMesh, sectorOutlineMesh, sectorFillMesh;
         private Material fillMat, outlineMat, ringMat;
         private readonly List<(Transform t, Renderer r, float age)> rings = new();
@@ -42,6 +47,7 @@ namespace BeatCatch.Beat
             fillMat = MakeMat(new Color(1f, 0.25f, 0.2f, 0.45f));
             outlineMat = MakeMat(new Color(1f, 0.85f, 0.2f, 0.7f));
             ringMat = MakeMat(new Color(1f, 0.9f, 0.5f, 0.9f));
+            spriteMat = new Material(Shader.Find("Sprites/Default"));
             BuildTelegraph();
             HideTelegraph();
         }
@@ -53,20 +59,20 @@ namespace BeatCatch.Beat
             {
                 var (t, r, age) = rings[i];
                 age += dt;
-                if (age >= RingLife) { Destroy(t.gameObject); rings.RemoveAt(i); continue; }
+                if (age >= RingLife) { DestroyWithMaterial(t, r); rings.RemoveAt(i); continue; }
                 float k = age / RingLife;
                 t.localScale = Vector3.one * (1f + age * 8f) * 0.8f;
-                r.material.color = new Color(ringMat.color.r, ringMat.color.g, ringMat.color.b, 0.9f * (1f - k));
+                r.sharedMaterial.color = new Color(ringMat.color.r, ringMat.color.g, ringMat.color.b, 0.9f * (1f - k));
                 rings[i] = (t, r, age);
             }
             for (int i = flashes.Count - 1; i >= 0; i--)
             {
                 var (t, r, age) = flashes[i];
                 age += dt;
-                if (age >= RingLife) { Destroy(t.gameObject); flashes.RemoveAt(i); continue; }
+                if (age >= RingLife) { DestroyWithMaterial(t, r); flashes.RemoveAt(i); continue; }
                 float k = age / RingLife;
                 t.localScale = Vector3.one * (0.6f + age * 6f);
-                r.material.color = new Color(1f, 0.95f, 0.6f, 0.6f * (1f - k));
+                r.sharedMaterial.color = new Color(1f, 0.95f, 0.6f, 0.6f * (1f - k));
                 flashes[i] = (t, r, age);
             }
             for (int i = hits.Count - 1; i >= 0; i--)
@@ -82,6 +88,12 @@ namespace BeatCatch.Beat
                 }
                 hits[i] = (t, parts, age);
             }
+        }
+
+        private static void DestroyWithMaterial(Transform t, Renderer r)
+        {
+            Destroy(r.sharedMaterial);
+            Destroy(t.gameObject);
         }
 
         public void HideTelegraph()
@@ -106,8 +118,8 @@ namespace BeatCatch.Beat
                 telegraphOutline.localRotation = Quaternion.identity;
                 telegraphFill.localScale = Vector3.one * reach * progress;
                 telegraphOutline.localScale = Vector3.one * reach;
-                telegraphFill.GetComponent<MeshFilter>().sharedMesh = discMesh;
-                telegraphOutline.GetComponent<MeshFilter>().sharedMesh = ringMesh;
+                telegraphFillMesh.sharedMesh = discMesh;
+                telegraphOutlineMesh.sharedMesh = ringMesh;
                 telegraphRoot.rotation = Quaternion.identity;
             }
             else
@@ -115,8 +127,8 @@ namespace BeatCatch.Beat
                 telegraphRoot.rotation = fanDir.sqrMagnitude > 0f ? Quaternion.LookRotation(fanDir) : Quaternion.identity;
                 telegraphFill.localScale = new Vector3(fanRange * progress, 1f, fanRange * progress);
                 telegraphOutline.localScale = new Vector3(fanRange, 1f, fanRange);
-                telegraphFill.GetComponent<MeshFilter>().sharedMesh = sectorFillMesh;
-                telegraphOutline.GetComponent<MeshFilter>().sharedMesh = sectorOutlineMesh;
+                telegraphFillMesh.sharedMesh = sectorFillMesh;
+                telegraphOutlineMesh.sharedMesh = sectorOutlineMesh;
                 telegraphFill.localRotation = Quaternion.identity;
                 telegraphOutline.localRotation = Quaternion.identity;
             }
@@ -130,7 +142,7 @@ namespace BeatCatch.Beat
             go.transform.rotation = Quaternion.identity;
             go.AddComponent<MeshFilter>().sharedMesh = ringMesh;
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = ringMat;
+            r.sharedMaterial = new Material(ringMat);
             rings.Add((go.transform, r, 0f));
 
             var flash = new GameObject("ImpactFlash");
@@ -158,7 +170,7 @@ namespace BeatCatch.Beat
             var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             go.name = "Shot";
             go.transform.localScale = Vector3.one * 0.3f;
-            go.GetComponent<Renderer>().sharedMaterial = MakeMat(color);
+            go.GetComponent<Renderer>().sharedMaterial = SolidMat(color);
             Destroy(go.GetComponent<Collider>());
             for (float t = 0f; t < seconds; t += Time.deltaTime)
             {
@@ -174,7 +186,7 @@ namespace BeatCatch.Beat
             var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             go.name = "CaptureBall";
             go.transform.localScale = Vector3.one * radius * 2f;
-            go.GetComponent<Renderer>().sharedMaterial = MakeMat(color);
+            go.GetComponent<Renderer>().sharedMaterial = SolidMat(color);
             Destroy(go.GetComponent<Collider>());
             ball = go.transform;
             return ball;
@@ -192,7 +204,7 @@ namespace BeatCatch.Beat
             child.SetParent(parent, false);
             var sr = child.gameObject.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
-            sr.sharedMaterial = new Material(Shader.Find("Sprites/Default"));
+            sr.sharedMaterial = spriteMat;
             child.localScale = Vector3.one * size;
             return sr;
         }
@@ -203,6 +215,8 @@ namespace BeatCatch.Beat
             telegraphRoot.SetParent(transform, false);
             telegraphFill = NewPart(telegraphRoot, "Fill", discMesh, fillMat);
             telegraphOutline = NewPart(telegraphRoot, "Outline", ringMesh, outlineMat);
+            telegraphFillMesh = telegraphFill.GetComponent<MeshFilter>();
+            telegraphOutlineMesh = telegraphOutline.GetComponent<MeshFilter>();
             // Attack-point dot: world-space child so it stays at the marked point while the telegraph rotates.
             marker = NewPart(transform, "AttackPointMarker", discMesh, outlineMat);
             marker.localScale = Vector3.one * 0.35f;
@@ -215,6 +229,12 @@ namespace BeatCatch.Beat
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = mat;
             return go.transform;
+        }
+
+        private Material SolidMat(Color c)
+        {
+            if (!solidMats.TryGetValue(c, out var m)) solidMats[c] = m = MakeMat(c);
+            return m;
         }
 
         private static Material MakeMat(Color c)

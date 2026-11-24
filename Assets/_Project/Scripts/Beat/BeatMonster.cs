@@ -62,7 +62,7 @@ namespace BeatCatch.Beat
             effects.HideTelegraph();
         }
 
-        public void ApplyHitStun(double now, double untilGameTime)
+        public void ApplyHitStun(double untilGameTime)
         {
             body.Play("Hit");
             hitStunUntil = untilGameTime;
@@ -145,15 +145,5 @@ namespace BeatCatch.Beat
 
         public static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
         public static float DistFlat(Vector3 a, Vector3 b) => Flat(a - b).magnitude;
-
-        // radius <= 0 means free roam (no arena limit).
-        public static Vector3 ClampArena(Vector3 p, Vector3 center, float radius)
-        {
-            if (radius <= 0f) return p;
-            Vector3 local = p - center;
-            local.x = Mathf.Clamp(local.x, -radius, radius);
-            local.z = Mathf.Clamp(local.z, -radius, radius);
-            return new Vector3(center.x + local.x, p.y, center.z + local.z);
-        }
     }
 }

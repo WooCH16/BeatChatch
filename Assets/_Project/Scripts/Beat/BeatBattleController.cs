@@ -6,7 +6,7 @@ using UnityEngine.InputSystem.LowLevel;
 namespace BeatCatch.Beat
 {
     // Beat melee battle (design §3–§9). Owns state, input, rules and the 3rd-person camera.
-    // Input is read from the active Input System devices directly (activeInputHandler = new system only).
+    // Input comes from the Beat action map through BeatInput.
     public sealed class BeatBattleController : MonoBehaviour
     {
         public enum Phase { Play, Lose, Win }
@@ -22,7 +22,6 @@ namespace BeatCatch.Beat
         [SerializeField] private BeatEffects effects;
         [SerializeField] private BeatMetronome metronome;
         [SerializeField] private Camera battleCamera;
-        [SerializeField] private float arenaRadius = 0f; // 0 = free roam on the Field map
         [SerializeField] private float playerHitSec = 0.2f;
         [SerializeField] private float monsterFallbackSec = 0.2f;
         // Wild monsters wait along the road (+X); each one is this far ahead of where the last fight ended.
@@ -77,17 +76,13 @@ namespace BeatCatch.Beat
         public double ToastUntilGame { get; private set; } = -1;
         public float CapturePercent => Mathf.Lerp(config.CaptureMin, config.CaptureMax, 1f - MonsterHp / (float)MonsterMaxHp) * 100f;
         public BeatGameConfig Config => config;
-        public double GameNow => clock.Now;
-        public string CommandTyped => runner.Buffer.Replace('Q', '←').Replace('W', '↑').Replace('E', '→').Replace('R', '↓');
+        public string CommandTyped => BeatCommand.ToArrows(runner.Buffer);
         public bool BallActive => ballActive;
         public float PlayerHpShown { get; private set; }
         public float PlayerHpLag { get; private set; }
         public float MonsterHpShown { get; private set; }
         public float MonsterHpLag { get; private set; }
         public float MonsterDistance => BeatMonster.DistFlat(playerT.position, monsterT.position);
-        public Transform PlayerTransform => playerT;
-        public Transform MonsterTransform => monsterT;
-        public bool PlayerAlive => PlayerHp > 0;
         public bool MonsterAlive => MonsterHp > 0;
 
         private BeatCommandRunner runner;
@@ -103,7 +98,6 @@ namespace BeatCatch.Beat
         private double attackUntil = -1;
         private double playerHitTaken = double.NegativeInfinity;
         private double monsterHitTaken = double.NegativeInfinity;
-        private double monsterFlashUntil = -1;
         private BeatCapture capture;
         private bool ballActive => capture.Active;
         private Transform ball;
@@ -137,15 +131,8 @@ namespace BeatCatch.Beat
             battleCamera = cam;
         }
 
-        public IReadOnlyList<BeatMonsterDef> Defs
-        {
-            get
-            {
-                var list = new List<BeatMonsterDef>();
-                foreach (var s in roster) list.Add(s.Def);
-                return list;
-            }
-        }
+        private BeatMonsterDef[] defs;
+        public IReadOnlyList<BeatMonsterDef> Defs => defs ??= Array.ConvertAll(roster, s => s.Def);
 
         public BeatMonsterDef CurrentDef { get; private set; }
         public BeatMonsterDef LastCaptured { get; private set; }
@@ -188,7 +175,6 @@ namespace BeatCatch.Beat
             MonsterHpShown = MonsterHp;
             MonsterHpLag = MonsterHp;
             monsterHitTaken = double.NegativeInfinity;
-            monsterFlashUntil = -1;
             Groggy = false;
             runner.ClearBuffer();
             runner.CancelQueued();
@@ -237,7 +223,6 @@ namespace BeatCatch.Beat
         {
             bool ranged = mode == CommandKind.Ranged;
             bool engaging = (mode == CommandKind.Melee || ranged) && !Groggy && !ballActive && MonsterHp > 0;
-            int beatNow = (int)Math.Floor((now - config.OffsetSec) / config.BeatSec);
             int slot = 0;   // formation place among the units still standing
             Vector3 step = retreatStep;
             bool pushed = step.sqrMagnitude > 0f;
@@ -265,7 +250,7 @@ namespace BeatCatch.Beat
                 if (pushed)
                 {
                     // The party is pushed back together: step back the player's distance, still facing the monster.
-                    t.position = BeatMonster.ClampArena(t.position + step, ArenaCenter, arenaRadius);
+                    t.position = ClampToRoad(t.position + step);
                     u.Body.SetMoving(true, backward: true);
                     Vector3 face = BeatMonster.Flat(monsterT.position - t.position);
                     if (face.sqrMagnitude > 0.0001f) t.rotation = Quaternion.LookRotation(face);
@@ -324,7 +309,7 @@ namespace BeatCatch.Beat
             u.Hp = Mathf.Max(0, u.Hp - config.MonsterDamage);
             u.Body.Flash(Color.red, 0.2f);
             Vector3 dir = BeatMonster.Flat(u.Position - monsterT.position).normalized;
-            u.Body.transform.position = BeatMonster.ClampArena(u.Position + dir * 0.8f, ArenaCenter, arenaRadius);
+            u.Body.transform.position = ClampToRoad(u.Position + dir * 0.8f);
             if (u.Down)
             {
                 u.HitAt = -1;
@@ -437,7 +422,6 @@ namespace BeatCatch.Beat
             followCam.Reset();
             playerHitTaken = double.NegativeInfinity;
             monsterHitTaken = double.NegativeInfinity;
-            monsterFlashUntil = -1;
             ToastUntilGame = -1;
             if (battleCamera != null) battleCamera.transform.localPosition = Vector3.zero;
             // Player at the arena origin (the road start), facing +X; the first monster waits one encounter ahead.
@@ -452,6 +436,8 @@ namespace BeatCatch.Beat
         }
 
         private Vector3 ArenaCenter => transform.position;
+
+        private Vector3 ClampToRoad(Vector3 p) => BeatMove.ClampToRoad(p, roadMinX, roadMaxX, roadHalfWidthM);
 
         // ---------- Update ----------
 
@@ -483,6 +469,7 @@ namespace BeatCatch.Beat
 
             if (CurrentPhase != Phase.Play)
             {
+                playerWalking = false;   // the run is over: the party stops walking with the player
                 TickCommon(now, dt);
                 return;
             }
@@ -525,8 +512,6 @@ namespace BeatCatch.Beat
             MonsterHpShown = Mathf.Lerp(MonsterHpShown, MonsterHp, Mathf.Clamp01(dt * 12f));
             if (MonsterHp > MonsterHpLag) MonsterHpLag = MonsterHp;
             else if (clock.Now - monsterHitTaken > 0.4) MonsterHpLag = Mathf.Lerp(MonsterHpLag, MonsterHp, Mathf.Clamp01(dt * 2.5f));
-
-            if (monsterFlashUntil > 0 && now > monsterFlashUntil) monsterFlashUntil = -1;
 
             if (!finishRun) SeparatePlayerFromMonster();
             // Every frame, so the facing follows the monster that is active now, including while groggy or outside Play.
@@ -600,7 +585,7 @@ namespace BeatCatch.Beat
             {
                 bool run = input.Run;
                 Vector3 step = BeatMove.Step(move, monsterT.position - playerT.position, run, advanceSpeedMps, runSpeedMps, dt);
-                playerT.position = BeatMove.ClampToRoad(playerT.position + step, roadMinX, roadMaxX, roadHalfWidthM);
+                playerT.position = ClampToRoad(playerT.position + step);
                 playerBody.SetMoving(true, BeatMove.IsBackward(move), run ? RunAnimSpeed : 1f);
             }
             else playerBody.SetMoving(false);
@@ -620,7 +605,7 @@ namespace BeatCatch.Beat
             if (d <= 0f) return;
             Vector3 away = BeatMonster.Flat(playerT.position - monsterT.position);
             away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.back;
-            playerT.position = BeatMove.ClampToRoad(playerT.position + away * d, roadMinX, roadMaxX, roadHalfWidthM);
+            playerT.position = ClampToRoad(playerT.position + away * d);
             retreatStep = away * d;
             playerWalking = true;
             playerBody.SetMoving(true, backward: true);
@@ -672,7 +657,6 @@ namespace BeatCatch.Beat
             damage = BeatLogic.ScaledDamage(damage, runner.Combo, runner.ModePerfect);
             MonsterHp = Math.Max(0, MonsterHp - damage);
             monsterHitTaken = now;
-            monsterFlashUntil = now + 0.15;
             monsterBody.Flash(Color.white, 0.15f);
             effects.HitSprite(monsterT.position);
             if (byPlayer)
@@ -686,11 +670,11 @@ namespace BeatCatch.Beat
                 return;
             }
             // Only the player blows stagger it: a busy party would otherwise keep it from ever attacking on its beat.
-            if (byPlayer && stagger && !monster.Attacking) monster.ApplyHitStun(now, now + 0.5);
+            if (byPlayer && stagger && !monster.Attacking) monster.ApplyHitStun(now + 0.5);
         }
 
         // The last capture clears the road: no more wild monsters, and the (hidden) monster body stands past the finish
-        // line so the follow camera, facing and the advance command all point down the road.
+        // line so the follow camera, facing and W all point down the road.
         private void BeginFinishRun(double now)
         {
             finishRun = true;
@@ -801,7 +785,7 @@ namespace BeatCatch.Beat
             // Playing Hit mid-swing would cut the Attack clip before its hit event and lose the command's damage.
             if (now >= attackUntil) playerBody.Play("Hit");
             Vector3 dir = BeatMonster.Flat(playerT.position - monsterT.position).normalized;
-            playerT.position = BeatMonster.ClampArena(playerT.position + dir * 0.6f, ArenaCenter, arenaRadius);
+            playerT.position = ClampToRoad(playerT.position + dir * 0.6f);
             ShakeCamera(now, 0.25);
             ShowToast("맞음!", now);
             if (PlayerHp <= 0)

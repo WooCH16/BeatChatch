@@ -14,14 +14,6 @@ namespace BeatCatch.Beat
             public double Time { get; }
         }
 
-        public readonly struct JudgeResult
-        {
-            public JudgeResult(bool ok, int? beatIndex, string reason) { Ok = ok; BeatIndex = beatIndex; Reason = reason; }
-            public bool Ok { get; }
-            public int? BeatIndex { get; }
-            public string Reason { get; }
-        }
-
         public static double BeatSec(double bpm) => 60.0 / bpm;
 
         // JS Math.round rounds halves upward; Math.Floor(x + 0.5) matches it (C# Math.Round would use banker's rounding).
@@ -29,24 +21,6 @@ namespace BeatCatch.Beat
         {
             int index = (int)Math.Floor((t - offsetSec) / BeatSec(bpm) + 0.5);
             return new Beat(index, offsetSec + index * BeatSec(bpm));
-        }
-
-        public static int NextBeatIndex(double t, double bpm, double offsetSec) =>
-            (int)Math.Floor((t - offsetSec) / BeatSec(bpm)) + 1;
-
-        public const int NoLock = int.MinValue;
-
-        public static JudgeResult JudgeInput(double t, double bpm, double offsetSec, double windowSec,
-            int lastUsedBeatIndex, int lockedBeatIndex = NoLock)
-        {
-            Beat beat = NearestBeat(t, bpm, offsetSec);
-            if (Math.Abs(t - beat.Time) > windowSec + Eps)
-                return new JudgeResult(false, null, "off-beat");
-            if (beat.Index == lockedBeatIndex)
-                return new JudgeResult(false, beat.Index, "locked");
-            if (beat.Index == lastUsedBeatIndex)
-                return new JudgeResult(false, beat.Index, "beat-used");
-            return new JudgeResult(true, beat.Index, null);
         }
 
         public const int CommandLength = 4;
@@ -61,8 +35,6 @@ namespace BeatCatch.Beat
             int m = beatIndex % MeasureBeats;
             return m < 0 ? m + MeasureBeats : m;
         }
-
-        public static bool IsInputTurn(int beatIndex) => MeasureBeat(beatIndex) >= CommandLength;
 
         // The game's call drums the first four beats of the measure.
         public static bool IsCallBeat(int beatIndex) => MeasureBeat(beatIndex) < CommandLength;
@@ -132,11 +104,5 @@ namespace BeatCatch.Beat
                 if (p.StartsWith(typed, StringComparison.Ordinal)) return true;
             return false;
         }
-
-        public static bool IsInvulnerable(double beatTime, double now, double bpm, double windowSec) =>
-            now >= beatTime - windowSec - Eps && now < beatTime + BeatSec(bpm) - Eps;
-
-        public static double MonsterHitTime(double attackStartTime, double bpm, double telegraphBeats) =>
-            attackStartTime + telegraphBeats * BeatSec(bpm);
     }
 }

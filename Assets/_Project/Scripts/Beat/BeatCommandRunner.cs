@@ -15,6 +15,9 @@ namespace BeatCatch.Beat
         public int Damage { get; }
         public string Name { get; }
 
+        // Q W E R slots shown as the arrow keys the player presses.
+        public static string ToArrows(string keys) => keys.Replace('Q', '←').Replace('W', '↑').Replace('E', '→').Replace('R', '↓');
+
         public static readonly BeatCommand[] All =
         {
             new BeatCommand("QWER", CommandKind.Melee, 5, "근접 공격"),

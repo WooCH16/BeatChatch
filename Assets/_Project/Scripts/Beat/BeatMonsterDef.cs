@@ -18,7 +18,6 @@ namespace BeatCatch.Beat
         [SerializeField] private float scale = 3f;
         [SerializeField] private float reachM = 7.8f;
         [SerializeField] private float fanRangeM = 9.6f;
-        [SerializeField] private float moveSpeed = 1.3f;
         [SerializeField] private float bodyRadiusM = 2.2f;
         [SerializeField] private string slamClip = "Melee_2H_Attack_Chop"; // attack clip whose hit frame resolves the slam
 
@@ -47,7 +46,6 @@ namespace BeatCatch.Beat
         public float Scale => scale;
         public float ReachM => reachM;
         public float FanRangeM => fanRangeM;
-        public float MoveSpeed => moveSpeed;
         public float BodyRadiusM => bodyRadiusM;
         public string SlamClip => slamClip;
     }

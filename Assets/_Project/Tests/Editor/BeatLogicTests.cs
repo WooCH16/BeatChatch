@@ -3,11 +3,10 @@ using NUnit.Framework;
 
 namespace BeatCatch.Tests.Editor
 {
-    // Ported from beat-melee/logic.test.js (16 cases). Expected values are copied unchanged.
+    // Ported from beat-melee/logic.test.js. Expected values are copied unchanged.
     public sealed class BeatLogicTests
     {
         private const double Tol = 1e-9;
-        private const int NoLock = int.MinValue;
 
         [Test]
         public void BeatSec_100Bpm_IsPointSixSeconds()
@@ -29,73 +28,6 @@ namespace BeatCatch.Tests.Editor
             var b = BeatLogic.NearestBeat(0.31, 100, 0.05);
             Assert.AreEqual(0, b.Index);
             Assert.That(b.Time, Is.EqualTo(0.05).Within(Tol));
-        }
-
-        [Test]
-        public void JudgeInput_OnBeat_IsAccepted()
-        {
-            var r = BeatLogic.JudgeInput(0.65, 100, 0, 0.1, -1);
-            Assert.IsTrue(r.Ok);
-            Assert.AreEqual(1, r.BeatIndex);
-            Assert.IsNull(r.Reason);
-        }
-
-        [Test]
-        public void JudgeInput_AtWindowEdge_IsAccepted()
-        {
-            Assert.IsTrue(BeatLogic.JudgeInput(0.7, 100, 0, 0.1, -1).Ok);
-        }
-
-        [Test]
-        public void JudgeInput_OutsideWindow_IsOffBeat()
-        {
-            var r = BeatLogic.JudgeInput(0.75, 100, 0, 0.1, -1);
-            Assert.IsFalse(r.Ok);
-            Assert.AreEqual("off-beat", r.Reason);
-            Assert.IsNull(r.BeatIndex);
-        }
-
-        [Test]
-        public void JudgeInput_SecondInputOnUsedBeat_IsBeatUsed()
-        {
-            var r = BeatLogic.JudgeInput(0.62, 100, 0, 0.1, 1);
-            Assert.IsFalse(r.Ok);
-            Assert.AreEqual("beat-used", r.Reason);
-        }
-
-        [Test]
-        public void IsInvulnerable_CoversWindowStartUntilOneBeatAfter()
-        {
-            Assert.IsTrue(BeatLogic.IsInvulnerable(0.6, 0.55, 100, 0.1));
-            Assert.IsTrue(BeatLogic.IsInvulnerable(0.6, 1.19, 100, 0.1));
-            Assert.IsFalse(BeatLogic.IsInvulnerable(0.6, 1.2, 100, 0.1));
-            Assert.IsFalse(BeatLogic.IsInvulnerable(0.6, 0.49, 100, 0.1));
-        }
-
-        [Test]
-        public void MonsterHitTime_TwoTelegraphBeats_LandsOnePointTwoSecondsAfterStart()
-        {
-            Assert.That(BeatLogic.MonsterHitTime(2.0, 100, 2), Is.EqualTo(3.2).Within(Tol));
-        }
-
-        [Test]
-        public void NextBeatIndex_OffBeatAt0point75_LocksIndex2At1point2()
-        {
-            Assert.AreEqual(2, BeatLogic.NextBeatIndex(0.75, 100, 0));
-        }
-
-        [Test]
-        public void JudgeInput_BeatLockedByEarlierOffBeat_IsLocked()
-        {
-            var r = BeatLogic.JudgeInput(1.2, 100, 0, 0.1, -1, 2);
-            Assert.IsFalse(r.Ok);
-            Assert.AreEqual("locked", r.Reason);
-        }
-
-        [Test]
-        public void JudgeInput_LockOnDifferentBeat_DoesNotBlock()
-        {
-            Assert.IsTrue(BeatLogic.JudgeInput(1.2, 100, 0, 0.1, NoLock, 1).Ok);
         }
 
         private static readonly string[] Patterns = { "QQWW", "EERR", "QWER" };
@@ -138,7 +70,7 @@ namespace BeatCatch.Tests.Editor
             Assert.IsTrue(BeatLogic.MissedBeat(1.31, 100, 0, 0.1, 2));
         }
 
-        // A measure is 8 beats: beats 0-3 are the input turn, 4-7 the response turn.
+        // A measure is 8 beats: beats 0-3 are the game's call, 4-7 the player's input turn.
         [Test]
         public void MeasureBeat_WrapsEightBeats_AlsoForNegativeIndexes()
         {
@@ -146,16 +78,6 @@ namespace BeatCatch.Tests.Editor
             Assert.AreEqual(3, BeatLogic.MeasureBeat(11));
             Assert.AreEqual(7, BeatLogic.MeasureBeat(-1));   // lead-in before beat 0
             Assert.AreEqual(0, BeatLogic.MeasureBeat(-8));
-        }
-
-        [Test]
-        public void IsInputTurn_LastFourBeatsOfTheMeasure_AfterTheGamesCall()
-        {
-            Assert.IsFalse(BeatLogic.IsInputTurn(8));
-            Assert.IsFalse(BeatLogic.IsInputTurn(11));
-            Assert.IsTrue(BeatLogic.IsInputTurn(12));
-            Assert.IsTrue(BeatLogic.IsInputTurn(15));
-            Assert.IsTrue(BeatLogic.IsInputTurn(-1));
         }
 
         [Test]

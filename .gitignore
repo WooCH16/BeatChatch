@@ -129,3 +129,11 @@ secrets*.json
 *.save
 save*.json
 PlayerSave*
+
+# Unity scene auto-recovery backups (local only)
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta
+
+# Quaternius animal pack: only glTF/ and License.txt are used and committed
+/[Aa]ssets/ThirdParty/Ultimate Animated Animals - July 2021/*~/
+/[Aa]ssets/ThirdParty/Ultimate Animated Animals - July 2021/Preview.*

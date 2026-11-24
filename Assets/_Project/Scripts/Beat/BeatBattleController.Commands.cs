@@ -38,13 +38,15 @@ namespace BeatCatch.Beat
             runner.ExecuteDue(now);
         }
 
-        // Melee / ranged mode: one swing or shot every 4 beats (measure beats 4 and 0) until the next command.
+        // Melee / ranged mode: one swing or shot every 4 beats (measure beats 0 and 4) until the next command. The clip
+        // starts its hit-frame time early, so the blow lands on the beat itself.
         private void TickMode(double now)
         {
             bool melee = mode == CommandKind.Melee;
             if (!(melee || mode == CommandKind.Ranged) || Groggy || ballActive || MonsterHp <= 0) return;
-            if (now < config.OffsetSec + swingBeat * config.BeatSec) return;
-            while (now >= config.OffsetSec + swingBeat * config.BeatSec) swingBeat += BeatLogic.CommandLength;
+            double lead = melee ? playerHitSec : PlayerShotHitSec;
+            if (now < config.OffsetSec + swingBeat * config.BeatSec - lead) return;
+            while (now >= config.OffsetSec + swingBeat * config.BeatSec - lead) swingBeat += BeatLogic.CommandLength;
             monster.StartBattle();
             playerBody.Play(melee ? "Attack" : "Shoot");
             attackUntil = now + 0.45;
@@ -53,9 +55,10 @@ namespace BeatCatch.Beat
 
         private void OnCommandExecuted(BeatCommand command, int execBeat, string toast)
         {
-            swingBeat = execBeat;   // attack mode swings right away, then every 4 beats
-            // Every companion starts its own swing schedule from this beat (plus its own lag).
-            foreach (var u in companions) u.NextSwingBeat = execBeat;
+            // Attack mode swings on the next measure beat 0 or 4, then every 4 beats; every companion starts its own
+            // schedule there too (plus its own lag).
+            swingBeat = BeatLogic.FirstSwingBeat(execBeat);
+            foreach (var u in companions) u.NextSwingBeat = swingBeat;
             if (command.Kind == CommandKind.Defend) playerBody.Flash(new Color(0.3f, 0.8f, 1f), 0.25f);
             ShowToast(toast, clock.Now);
         }

@@ -51,6 +51,14 @@ namespace BeatCatch.Beat
 
         public static int MonsterHitBeat(int startBeatIndex) => startBeatIndex + MeasureBeats;
 
+        // Attack mode swings on measure beats 0 and 4 (the call's first beat and the input turn's first beat): the first
+        // such beat from the one the command runs on.
+        public static int FirstSwingBeat(int execBeat)
+        {
+            int m = ((execBeat % CommandLength) + CommandLength) % CommandLength;
+            return m == 0 ? execBeat : execBeat + (CommandLength - m);
+        }
+
         // Two-tier judgement: a key inside the (narrow) perfect window is "정확", otherwise "보통".
         public static bool IsPerfect(double pressTime, double beatTime, double perfectWindowSec) =>
             Math.Abs(pressTime - beatTime) <= perfectWindowSec;

@@ -20,10 +20,14 @@ namespace BeatCatch.Beat
         public bool Moving => PendingM > 0f;
         public bool Scheduled => nextBeat != NotScheduled;
 
-        // Starts the push schedule for a battle that began on `beatIndex`: the first push lands when the second
-        // measure after the current one starts, so the player always gets at least one full input turn first.
-        public void Begin(int beatIndex) =>
+        // Starts the push schedule for a battle that began on `beatIndex`. Pushes land on the monster's hit beats (the
+        // first beat of odd measures), so a push and a monster blow always share a beat; the first one waits at least
+        // one whole measure, so the player always gets a full input turn first.
+        public void Begin(int beatIndex)
+        {
             nextBeat = BeatLogic.NextMeasureStart(beatIndex) + (EveryMeasures - 1) * BeatLogic.MeasureBeats;
+            if ((BeatLogic.MeasureIndex(nextBeat) & 1) == 0) nextBeat += BeatLogic.MeasureBeats;
+        }
 
         // True when a scheduled push fired on this beat. A blocked slot (monster down, ball in flight) is skipped,
         // and slots missed by a late frame collapse into one push.

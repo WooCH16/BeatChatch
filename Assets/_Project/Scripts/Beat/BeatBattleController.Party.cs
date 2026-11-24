@@ -91,10 +91,12 @@ namespace BeatCatch.Beat
                     if (look.sqrMagnitude > 0.0001f) t.rotation = Quaternion.LookRotation(look);
                 }
 
-                // Swing on the unit's own schedule; a slot it cannot reach is simply skipped.
-                if (engaging && now >= config.OffsetSec + u.NextSwingBeat * config.BeatSec + u.JitterSec)
+                // Swing on the unit's own schedule, starting early by the hit time so the blow lands on its beat plus
+                // the unit's own lag; a slot it cannot reach is simply skipped.
+                double lead = playerHitSec - u.JitterSec;
+                if (engaging && now >= config.OffsetSec + u.NextSwingBeat * config.BeatSec - lead)
                 {
-                    int unitBeat = (int)Math.Floor((now - u.JitterSec - config.OffsetSec) / config.BeatSec);
+                    int unitBeat = (int)Math.Floor((now + lead - config.OffsetSec) / config.BeatSec);
                     float swingReach = (ranged ? u.Def.CompanionRangedReachM : u.Def.CompanionReachM) + 0.5f;
                     if (BeatMonster.DistFlat(t.position, monsterT.position) <= swingReach)
                     {

@@ -5,14 +5,36 @@ namespace BeatCatch.Tests.Editor
 {
     public sealed class BeatRetreatTests
     {
+        // Pushes land on the monster's hit beats: the first beat of odd measures (8, 24, 40, ...), every two measures,
+        // starting at least one whole measure after the battle begins.
         [Test]
-        public void Begin_MidMeasure_FirstPushTwoMeasuresAfterNextMeasureStarts()
+        public void Begin_MidMeasure_FirstPushOnTheNextMonsterHitBeatAfterAWholeMeasure()
         {
             var r = new BeatRetreat(2f);
-            r.Begin(3);                       // measure 0, beat 3: next measure starts at 8
-            Assert.IsFalse(r.TickSchedule(15, blocked: false));
-            Assert.IsTrue(r.TickSchedule(16, blocked: false));
+            r.Begin(3);                       // measure 0, beat 3: next measure starts at 8, the push slot after it is 24
+            Assert.IsFalse(r.TickSchedule(16, blocked: false));
+            Assert.IsFalse(r.TickSchedule(23, blocked: false));
+            Assert.IsTrue(r.TickSchedule(24, blocked: false));
             Assert.AreEqual(BeatRetreat.StepM, r.PendingM, 1e-6);
+        }
+
+        [Test]
+        public void Begin_InAnOddMeasure_StillWaitsForTheNextHitMeasure()
+        {
+            var r = new BeatRetreat(2f);
+            r.Begin(9);                       // measure 1: next measure starts at 16, the slot after it is 24
+            Assert.IsFalse(r.TickSchedule(23, false));
+            Assert.IsTrue(r.TickSchedule(24, false));
+        }
+
+        [Test]
+        public void PushSlots_AreTheMonstersHitBeats()
+        {
+            foreach (int slot in new[] { 24, 40, 56 })
+            {
+                Assert.AreEqual(0, BeatLogic.MeasureBeat(slot));
+                Assert.IsTrue(BeatLogic.CanStartMonsterAttack(slot - BeatLogic.MeasureBeats), slot.ToString());
+            }
         }
 
         [Test]
@@ -20,10 +42,10 @@ namespace BeatCatch.Tests.Editor
         {
             var r = new BeatRetreat(2f);
             r.Begin(0);
-            Assert.IsTrue(r.TickSchedule(16, false));
-            Assert.IsFalse(r.TickSchedule(17, false));
-            Assert.IsFalse(r.TickSchedule(31, false));
-            Assert.IsTrue(r.TickSchedule(32, false));
+            Assert.IsTrue(r.TickSchedule(24, false));
+            Assert.IsFalse(r.TickSchedule(25, false));
+            Assert.IsFalse(r.TickSchedule(39, false));
+            Assert.IsTrue(r.TickSchedule(40, false));
             Assert.AreEqual(2 * BeatRetreat.StepM, r.PendingM, 1e-6);
         }
 
@@ -32,10 +54,10 @@ namespace BeatCatch.Tests.Editor
         {
             var r = new BeatRetreat(2f);
             r.Begin(0);
-            Assert.IsFalse(r.TickSchedule(16, blocked: true));
+            Assert.IsFalse(r.TickSchedule(24, blocked: true));
             Assert.AreEqual(0f, r.PendingM);
-            Assert.IsFalse(r.TickSchedule(17, false));   // the skipped slot does not fire late
-            Assert.IsTrue(r.TickSchedule(32, false));
+            Assert.IsFalse(r.TickSchedule(25, false));   // the skipped slot does not fire late
+            Assert.IsTrue(r.TickSchedule(40, false));
         }
 
         [Test]
@@ -43,9 +65,9 @@ namespace BeatCatch.Tests.Editor
         {
             var r = new BeatRetreat(2f);
             r.Begin(0);
-            Assert.IsTrue(r.TickSchedule(40, false));     // slots 16 and 32 both passed
+            Assert.IsTrue(r.TickSchedule(48, false));     // slots 24 and 40 both passed
             Assert.AreEqual(BeatRetreat.StepM, r.PendingM, 1e-6);
-            Assert.IsTrue(r.TickSchedule(48, false));
+            Assert.IsTrue(r.TickSchedule(56, false));
         }
 
         [Test]
@@ -86,7 +108,7 @@ namespace BeatCatch.Tests.Editor
             r.Reset();
             Assert.IsFalse(r.Scheduled);
             Assert.IsFalse(r.Moving);
-            Assert.IsFalse(r.TickSchedule(16, false));
+            Assert.IsFalse(r.TickSchedule(24, false));
         }
     }
 }

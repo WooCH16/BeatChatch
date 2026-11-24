@@ -23,7 +23,8 @@ namespace BeatCatch.Beat
         [SerializeField] private BeatEffects effects;
         [SerializeField] private BeatMetronome metronome;
         [SerializeField] private Camera battleCamera;
-        [SerializeField] private float playerHitSec = 0.2f;
+        [SerializeField] private float playerHitSec = 0.2f;   // hit frame of the melee swing clip
+        private const float PlayerShotHitSec = 0.1f;            // the shot leaves the gun this long into its clip
         [SerializeField] private float monsterFallbackSec = 0.2f;
         // Wild monsters wait along the road (+X); each one is this far ahead of where the last fight ended.
         [SerializeField] private float encounterSpacingM = 18f;
@@ -152,7 +153,7 @@ namespace BeatCatch.Beat
             playerT = playerBody.transform;
             playerBody.AnimEvent += OnPlayerAnimEvent;
             playerBody.AddHitEvent("attack-melee-right", playerHitSec, "playerHit");
-            playerBody.AddHitEvent("holding-right-shoot", 0.1f, "playerShot");
+            playerBody.AddHitEvent("holding-right-shoot", PlayerShotHitSec, "playerShot");
             foreach (var s in roster)
             {
                 s.Body.AnimEvent += OnMonsterAnimEvent;

@@ -68,6 +68,30 @@ namespace BeatCatch.Tests.Editor
             Assert.IsFalse(BeatMove.IsBackward(new Vector2(0f, 1f)));
         }
 
+        // A blow shoves the player back, but never out of shooting range of the monster (at the origin here).
+        private const float Limit = 8.9f;
+
+        [Test]
+        public void Shove_WellInsideTheRange_IsFull() =>
+            Assert.AreEqual(5.6f, BeatMove.Shove(new Vector3(5f, 0f, 0f), new Vector3(0.6f, 0f, 0f), Vector3.zero, Limit).x, 1e-4f);
+
+        [Test]
+        public void Shove_StopsAtTheShootingRange() =>
+            Assert.AreEqual(Limit, BeatMove.Shove(new Vector3(8.5f, 0f, 0f), new Vector3(0.6f, 0f, 0f), Vector3.zero, Limit).x, 1e-4f);
+
+        [Test]
+        public void Shove_AlreadyBeyondTheRange_NeitherPushesFurtherNorPullsBack() =>
+            Assert.AreEqual(10f, BeatMove.Shove(new Vector3(10f, 0f, 0f), new Vector3(0.6f, 0f, 0f), Vector3.zero, Limit).x, 1e-4f);
+
+        [Test]
+        public void Shove_Sideways_AtTheRange_StaysOnIt()
+        {
+            // A charge throws the player along its lane, not straight away from where the monster stood.
+            var p = BeatMove.Shove(new Vector3(Limit, 0f, 0f), new Vector3(0f, 0f, 1f), Vector3.zero, Limit);
+            Assert.AreEqual(Limit, p.magnitude, 1e-4f);
+            Assert.Greater(p.z, 0.9f);
+        }
+
         [Test]
         public void ClampToRoad_KeepsThePlayerInsideTheEdgesAndEnds()
         {

@@ -19,6 +19,18 @@ namespace BeatCatch.Beat
         // Stepping back plays the walk clip in reverse, so the player still faces the monster.
         public static bool IsBackward(Vector2 input) => input.y < -0.1f;
 
+        // A blow throws the target by `shove`, but not past `limitM` from the monster: shoved out of shooting range, a
+        // player standing still would stop firing. One already further out is neither pushed on nor pulled back.
+        public static Vector3 Shove(Vector3 from, Vector3 shove, Vector3 monsterPos, float limitM)
+        {
+            Vector3 to = from + shove;
+            Vector3 away = BeatMonster.Flat(to - monsterPos);
+            float cap = Mathf.Max(limitM, BeatMonster.DistFlat(from, monsterPos));
+            if (away.magnitude <= cap) return to;
+            Vector3 held = monsterPos + away.normalized * cap;
+            return new Vector3(held.x, to.y, held.z);
+        }
+
         public static Vector3 ClampToRoad(Vector3 p, float minX, float maxX, float halfWidth) =>
             new(Mathf.Clamp(p.x, minX, maxX), p.y, Mathf.Clamp(p.z, -halfWidth, halfWidth));
     }

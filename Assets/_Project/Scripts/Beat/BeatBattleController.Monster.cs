@@ -55,7 +55,7 @@ namespace BeatCatch.Beat
             // Playing Hit mid-swing would cut the Attack clip before its hit event and lose the command's damage.
             if (now >= attackUntil) playerBody.Play("Hit");
             Vector3 dir = monster.ShoveDir(playerT.position);
-            playerT.position = ClampToRoad(playerT.position + dir * 0.6f);
+            playerT.position = ClampToRoad(BeatMove.Shove(playerT.position, dir * 0.6f, monster.Home, ShotLimitM));
             ShakeCamera(now, 0.25);
             ShowToast("맞음!", now);
             if (PlayerHp <= 0)

@@ -16,7 +16,9 @@ namespace BeatCatch.Beat
             {
                 bool run = input.Run;
                 Vector3 step = BeatMove.Step(move, monsterT.position - playerT.position, run, advanceSpeedMps, runSpeedMps, dt);
+                Vector3 before = playerT.position;
                 playerT.position = ClampToRoad(playerT.position + step);
+                tutorial.Moved(BeatMonster.DistFlat(playerT.position, before));
                 playerBody.SetMoving(true, BeatMove.IsBackward(move), run ? RunAnimSpeed : 1f);
             }
             else playerBody.SetMoving(false);
@@ -31,7 +33,8 @@ namespace BeatCatch.Beat
             int beat = (int)Math.Floor((now - config.OffsetSec) / config.BeatSec);
             if (!retreat.Scheduled) retreat.Begin(beat);
             // Past the engage range the push pauses, so a player who stops giving commands does not drift off the road.
-            else retreat.TickSchedule(beat, blocked: Groggy || ballActive || MonsterDistance >= engageRangeM);
+            // The push sits on the monster's hit beats, so it also waits while the tutorial holds the monster's attacks.
+            else retreat.TickSchedule(beat, blocked: Groggy || ballActive || MonsterDistance >= engageRangeM || monster.AttacksHeld);
             float d = retreat.Step(dt);
             if (d <= 0f) return;
             Vector3 away = BeatMonster.Flat(playerT.position - monster.Home);

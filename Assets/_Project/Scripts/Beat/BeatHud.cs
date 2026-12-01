@@ -17,7 +17,7 @@ namespace BeatCatch.Beat
         }
 
         private BeatBattleController c;
-        private GUIStyle big, small, center, leftInfo;
+        private GUIStyle big, small, center, leftInfo, smallCenter, titleButton;
 
         public void Init(BeatBattleController controller) { c = controller; }
 
@@ -96,6 +96,18 @@ namespace BeatCatch.Beat
             // Toast, centred near the top.
             if (c.Toast.Length > 0)
                 GUI.Label(new Rect(0, 60, Screen.width, 30), c.Toast, center);
+
+            // First-fight tutorial: the current step on a dark strip below the toast, with the skip key.
+            if (c.TutorialActive && c.CurrentPhase == BeatBattleController.Phase.Play)
+            {
+                float tw = Mathf.Min(720, Screen.width - 40);
+                var box = new Rect((Screen.width - tw) / 2f, 96, tw, 74);
+                GUI.color = new Color(0, 0, 0, 0.6f);
+                GUI.DrawTexture(box, Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                GUI.Label(new Rect(box.x, box.y + 4, box.width, 48), c.TutorialText, center);
+                GUI.Label(new Rect(box.x, box.y + 52, box.width, 18), "Enter: 튜토리얼 건너뛰기", smallCenter);
+            }
 
             if (c.CurrentPhase != BeatBattleController.Phase.Play)
             {
@@ -231,20 +243,50 @@ namespace BeatCatch.Beat
             }
         }
 
+        // Title art (Resources/UI/TitleScreen.jpg, 1376x768): the logo and an empty button plate are painted in; the
+        // start button is drawn on that plate. Its place in the image, as fractions of the image size.
+        private static readonly Rect TitlePlate = new(533f / 1376f, 353f / 768f, 310f / 1376f, 87f / 768f);
+        private Texture2D titleArt;
+        private bool titleArtLoaded;
+
         private void DrawTitle()
         {
-            GUI.color = new Color(0, 0, 0, 0.7f);
-            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+            if (!titleArtLoaded) { titleArt = Resources.Load<Texture2D>("UI/TitleScreen"); titleArtLoaded = true; }
+            var screen = new Rect(0, 0, Screen.width, Screen.height);
+            Rect button;
+            if (titleArt != null)
+            {
+                // Fill the screen, cropping the overflow evenly (ScaleAndCrop), and map the plate through the same fit.
+                float s = Mathf.Max(screen.width / titleArt.width, screen.height / titleArt.height);
+                float w = titleArt.width * s, h = titleArt.height * s;
+                float ox = (screen.width - w) / 2f, oy = (screen.height - h) / 2f;
+                GUI.DrawTexture(new Rect(ox, oy, w, h), titleArt);
+                button = new Rect(ox + TitlePlate.x * w, oy + TitlePlate.y * h, TitlePlate.width * w, TitlePlate.height * h);
+            }
+            else
+            {
+                GUI.color = new Color(0, 0, 0, 0.7f);
+                GUI.DrawTexture(screen, Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                GUI.Label(new Rect(0, screen.height / 2f - 150, screen.width, 40), "BeatChatch!", big);
+                button = new Rect(screen.width / 2f - 100, screen.height / 2f - 60, 200, 48);
+            }
+
+            // The painted plate is the button; only its label is drawn, and it brightens under the pointer.
+            bool hover = button.Contains(Event.current.mousePosition);
+            titleButton.normal.textColor = hover ? new Color(0.75f, 0.42f, 0.1f) : new Color(0.42f, 0.25f, 0.1f);
+            titleButton.fontSize = Mathf.RoundToInt(button.height * 0.42f);
+            if (GUI.Button(button, "게임 시작", titleButton)) c.StartFight();
+
+            // Controls on a dark strip along the bottom, so they read over the grass.
+            var strip = new Rect(0, screen.height - 104, screen.width, 104);
+            GUI.color = new Color(0, 0, 0, 0.55f);
+            GUI.DrawTexture(strip, Texture2D.whiteTexture);
             GUI.color = Color.white;
-            float x = Screen.width / 2f - 260, y = Screen.height / 2f - 150;
-            GUI.Label(new Rect(x, y, 520, 40), "박자 근접전", big);
-            GUI.Label(new Rect(x, y + 50, 520, 150),
-                "소리로만 맞추기: 북이 4박 울리면, 같은 박자로 방향키 4개를 이어서 입력\n" +
-                "방향키 명령: ←↑→↓ 근접 공격 · ↑↑→→ 원거리 공격 · →→↓↓ 방어\n" +
-                "WASD 이동 (몬스터를 바라본 채)   Shift 달리기\n" +
-                "그로기 때 좌클릭 포획 볼   ESC 도감   P 일시 정지\n" +
-                "Tab 시작 화면   Enter/Space 시작   마우스 좌우/상하 카메라", small);
-            if (GUI.Button(new Rect(x, y + 230, 200, 40), "시작")) c.StartFight();
+            GUI.Label(new Rect(0, strip.y + 4, screen.width, strip.height - 8),
+                "북이 4박 울리면, 같은 박자로 방향키 4개를 이어서 입력  ·  ←↑→↓ 근접 공격 · ↑↑→→ 원거리 공격 · →→↓↓ 방어\n" +
+                "WASD 이동 (몬스터를 바라본 채)   Shift 달리기   그로기 때 좌클릭 포획 볼\n" +
+                "ESC 도감   P 일시 정지   Tab 시작 화면   Enter/Space 시작   마우스 카메라", smallCenter);
         }
 
         private static void DrawBar(Rect r, float lagRatio, float ratio, bool showLag, Color? fill = null)
@@ -270,6 +312,9 @@ namespace BeatCatch.Beat
             small = new GUIStyle(GUI.skin.label) { fontSize = 14, normal = { textColor = Color.white } };
             leftInfo = new GUIStyle(small) { fontStyle = FontStyle.Bold, normal = { textColor = Color.black } };
             center = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter, fontSize = 18 };
+            smallCenter = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(0.8f, 0.8f, 0.8f) } };
+            // No background of its own: on the title it sits on the button plate painted into the art.
+            titleButton = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             wrapped = new GUIStyle(small) { wordWrap = true, fontSize = 14 };
         }
     }

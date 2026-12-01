@@ -14,6 +14,7 @@ namespace BeatCatch.Beat
             monster.CancelAttack();
             monsterBody.Play("Hit");
             ShowToast("그로기!", now);
+            tutorial.BecameGroggy();
         }
 
         private void TryThrowBall(double now)
@@ -21,6 +22,7 @@ namespace BeatCatch.Beat
             if (!Groggy || CurrentPhase != Phase.Play) return;
             Vector3 from = playerT.position + Vector3.up * 1.4f;
             if (!capture.TryThrow(now, from, monsterT.position + Vector3.up * 1.2f)) return;
+            tutorial.BallThrown();
             monster.StartBattle();
             monster.CancelAttack();
             ball = effects.CreateBall(0.18f, new Color(0.9f, 0.15f, 0.15f)).transform;

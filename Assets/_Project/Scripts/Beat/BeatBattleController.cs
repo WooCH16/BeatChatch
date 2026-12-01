@@ -109,6 +109,12 @@ namespace BeatCatch.Beat
         private readonly BeatRetreat retreat = new(RetreatSpeedMps);
         private BeatInput input;
 
+        // First-fight tutorial: shown until it is finished or skipped once, then remembered in PlayerPrefs.
+        public const string TutorialSeenKey = "BeatCatch.TutorialSeen";
+        private BeatTutorial tutorial = new(active: false);
+        public bool TutorialActive => tutorial.Active;
+        public string TutorialText => tutorial.Text;
+
         [Serializable]
         public sealed class MonsterSlot
         {
@@ -144,8 +150,8 @@ namespace BeatCatch.Beat
         {
             runner = new BeatCommandRunner(new BeatTiming(config.Bpm, config.OffsetSec, config.WindowSec, config.PerfectWindowSec));
             runner.KeyAccepted += (key, perfect) => { metronome.PlayDrum(key, perfect); PulseParty(); };
-            runner.KeyRejected += () => metronome.PlayDrum(4);
-            runner.BeatMissed += () => ShowToast("박 놓침", clock.Now);
+            runner.KeyRejected += () => { metronome.PlayDrum(4); tutorial.CommandFailed(); };
+            runner.BeatMissed += () => { ShowToast("박 놓침", clock.Now); tutorial.CommandFailed(); };
             runner.ComboBroken += wasFever => { if (wasFever) ShowToast("피버 끝", clock.Now); };
             runner.CommandExecuted += OnCommandExecuted;
             capture = new BeatCapture(config.BallFlightSec, config.BallCooldownSec);
@@ -165,8 +171,8 @@ namespace BeatCatch.Beat
             ResetFight();
         }
 
-        // Play mode goes straight into the fight; the start screen is only reached with Tab.
-        private void Start() => StartFight();
+        // Play opens on the title (main) screen; Enter / Space or its start button begins the fight.
+        private void Start() => ShowTitle();
 
         private void OnEnable() => input?.Enable();
         private void OnDisable() => input?.Disable();
@@ -221,10 +227,13 @@ namespace BeatCatch.Beat
                 return;
             }
 
+            if (input.SkipTutorial) tutorial.Skip();
+            monster.AttacksHeld = !tutorial.MonsterMayAttack;
             TickMove(dt);
             TickRetreat(now, dt);
             if (finishRun && BeatLogic.HasCrossedFinish(playerT.position.x, finishX)) { EnterWin(now); return; }
             if (!finishRun && !monster.BattleStarted && !Groggy && MonsterDistance <= engageRangeM) monster.StartBattle();
+            if (monster.BattleStarted) tutorial.BattleStarted();
             HandleCommandKeys(key, keyInputTime, now);
             metronome.Fever = Fever;
             TickQueuedCommand(now);

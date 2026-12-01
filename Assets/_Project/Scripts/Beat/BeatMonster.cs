@@ -37,6 +37,8 @@ namespace BeatCatch.Beat
         private double lastTick = -1;
 
         public bool BattleStarted => battleStarted;
+        // Set by the controller while the tutorial teaches moving and typing: no new attack starts.
+        public bool AttacksHeld { get; set; }
         public bool Attacking => attacking;
         public bool Charging => charging;
         // Charging or walking back from a charge: the body passes through the player instead of shoving it along.
@@ -135,7 +137,7 @@ namespace BeatCatch.Beat
 
             // Attacks sit on the measure grid so the player can read the telegraph and answer with a defend command.
             int beatIdx = (int)System.Math.Floor((now - cfg.OffsetSec) / cfg.BeatSec);
-            if (dist <= cfg.MonsterStartRangeM && now >= nextAttackAt && dist > 0f && BeatLogic.CanStartMonsterAttack(beatIdx))
+            if (!AttacksHeld && dist <= cfg.MonsterStartRangeM && now >= nextAttackAt && dist > 0f && BeatLogic.CanStartMonsterAttack(beatIdx))
                 BeginAttack(now, playerPos, beatIdx);
         }
 

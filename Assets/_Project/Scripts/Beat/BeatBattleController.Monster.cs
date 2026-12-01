@@ -20,6 +20,7 @@ namespace BeatCatch.Beat
             foreach (var u in companions)
                 if (!u.Down && monster.InArea(u.Position)) DamageCompanion(u, now);
             monster.FinishAttack(now);
+            tutorial.MonsterAttackEnded();
         }
 
         private void DamagePlayer(double now)

@@ -17,6 +17,9 @@ namespace BeatCatch.Beat
         private readonly Action<InputAction.CallbackContext>[] handlers = new Action<InputAction.CallbackContext>[4];
         private int pendingKey = -1;
         private double pendingTime;
+        // Skips the first-fight tutorial: Enter, or the gamepad's left shoulder (south is the ↓ command). Built here
+        // rather than in GameInputActions so it works without regenerating the wrapper; it can move there later.
+        private readonly InputAction skipTutorial = new("SkipTutorial", InputActionType.Button);
 
         public BeatInput()
         {
@@ -29,10 +32,12 @@ namespace BeatCatch.Beat
                 handlers[i] = ctx => { if (pendingKey < 0) { pendingKey = key; pendingTime = ctx.time; } };
                 commands[i].performed += handlers[i];
             }
+            skipTutorial.AddBinding("<Keyboard>/enter");
+            skipTutorial.AddBinding("<Gamepad>/leftShoulder");
         }
 
-        public void Enable() => actions.Beat.Enable();
-        public void Disable() => actions.Beat.Disable();
+        public void Enable() { actions.Beat.Enable(); skipTutorial.Enable(); }
+        public void Disable() { actions.Beat.Disable(); skipTutorial.Disable(); }
 
         // The command key (0..3 = left, up, right, down) pressed since the last EndFrame, or -1; `inputTime` is its
         // event time on the InputState clock.
@@ -51,6 +56,7 @@ namespace BeatCatch.Beat
         public bool Dex => actions.Beat.Dex.WasPressedThisFrame();
         public bool Title => actions.Beat.Title.WasPressedThisFrame();
         public bool StartGame => actions.Beat.StartGame.WasPressedThisFrame();
+        public bool SkipTutorial => skipTutorial.WasPressedThisFrame();
 
         // WASD or the left stick: x = sideways (A/D), y = toward / away from the monster (W/S). Shift held runs.
         public Vector2 Move => actions.Beat.Move.ReadValue<Vector2>();
@@ -64,6 +70,7 @@ namespace BeatCatch.Beat
         {
             for (int i = 0; i < commands.Length; i++) commands[i].performed -= handlers[i];
             actions.Dispose();
+            skipTutorial.Dispose();
         }
     }
 }

@@ -19,6 +19,9 @@ namespace BeatCatch.Beat
             SelectMonster(fightCount % roster.Length);
             fightCount++;
             LastCaptured = null;
+            // Each new run shows the tutorial again until it has been finished or skipped once.
+            tutorial = new BeatTutorial(active: PlayerPrefs.GetInt(TutorialSeenKey, 0) == 0);
+            tutorial.Completed += () => { PlayerPrefs.SetInt(TutorialSeenKey, 1); PlayerPrefs.Save(); };
             ResetFight();
             Started = true;
             Paused = false;

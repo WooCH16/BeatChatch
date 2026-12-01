@@ -61,6 +61,7 @@ namespace BeatCatch.Beat
             foreach (var u in companions) u.NextSwingBeat = swingBeat;
             if (command.Kind == CommandKind.Defend) playerBody.Flash(new Color(0.3f, 0.8f, 1f), 0.25f);
             ShowToast(toast, clock.Now);
+            tutorial.CommandExecuted(command.Kind);
         }
 
         // Hit frame of the player's attack animation (event "playerHit").

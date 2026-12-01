@@ -12,7 +12,7 @@
 - 폴더: `Assets/ThirdParty/Kenney/MiniCharacters/`
 - 출처: Kenney Mini Characters (https://kenney.nl/assets/mini-characters)
 - 제공: Patch (https://patch.gg)에서 받은 `web` 버전. SHA-256은 아래 파일 순서대로 `c1ecc125…7003`(maleA), `d0016b8e…a434`(maleC), `8ab6e125…a9f9`(femaleA), `76287de3…6c25`(femaleD), `228f2319…f0fd`(maleE), `50be8bbb…7a95`(femaleF)
-- 사용: maleA = 플레이어, maleC = 해골 전사, femaleD = 해골 졸개, femaleA = 해골 마법사, femaleF = 해골 도적, maleE = 거대 오우거
+- 사용: maleA = 플레이어. 나머지(maleC, femaleD, femaleA, femaleF, maleE)는 예전 몬스터용으로 폴더에 남아 있지만 지금 빌드에서는 쓰지 않습니다.
 - 라이선스: CC0-1.0
 
 > "Character male a" by Kenney (Kenney, https://kenney.nl/assets/mini-characters), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: re-packed GLB, pivot moved to the bottom centre, credit added to the file, textures embedded, scaled ×2.4 to real-world size (calibrated on its wall (1 unit; about 2.4 m, which makes its characters about 1.8 m)), duplicate faces removed.
@@ -26,6 +26,21 @@
 > "Character male e" by Kenney (Kenney, https://kenney.nl/assets/mini-characters), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: re-packed GLB, pivot moved to the bottom centre, credit added to the file, textures embedded, scaled ×2.4 to real-world size (calibrated on its wall (1 unit; about 2.4 m, which makes its characters about 1.8 m)), duplicate faces removed.
 
 > "Character female f" by Kenney (Kenney, https://kenney.nl/assets/mini-characters), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: re-packed GLB, pivot moved to the bottom centre, credit added to the file, textures embedded, scaled ×2.4 to real-world size (calibrated on its wall (1 unit; about 2.4 m, which makes its characters about 1.8 m)).
+
+## 1-1. 몬스터 모델 (Quaternius Ultimate Animated Animals)
+
+- 폴더: `Assets/ThirdParty/Ultimate Animated Animals - July 2021/` (저장소에는 `glTF/`와 `License.txt`만 들어 있고, Blends·FBX·OBJ와 미리보기 파일은 git에서 제외)
+- 출처: Quaternius (https://quaternius.com), 사용자가 직접 내려받음
+- 사용: Bull = 황소, Deer = 사슴, Stag = 수사슴, Alpaca = 알파카, Horse = 말 (야생 몬스터이자 포획 뒤 동료)
+- 라이선스: CC0-1.0
+
+> LowPoly Models by @Quaternius. License: CC0 1.0 Universal (CC0 1.0) Public Domain Dedication, https://creativecommons.org/publicdomain/zero/1.0/
+
+## 1-2. 메인 화면 그림
+
+- 파일: `Assets/_Project/Resources/UI/TitleScreen.jpg` (1376×768)
+- 출처: 사용자가 Antigravity(Gemini)로 생성해 제공한 이미지 `beatchatch_titlescreen_3d_1795615005563.jpg`. 제3자 에셋이 아니며 CC0 라이선스 대상이 아닙니다.
+- 사용: 메인 화면 배경. 그림 가운데의 빈 버튼 판 위에 코드가 "게임 시작" 글자를 그립니다.
 
 ## 2. 명중 이펙트 스프라이트
 
@@ -60,4 +75,5 @@
 ## 4. 참고
 
 - 이전에 쓰던 KayKit 바바리안·스켈레톤과 Patch 오우거는 Kenney 캐릭터로 교체되어 더 이상 쓰지 않습니다. 해당 파일은 프로젝트에서 삭제했습니다.
+- 몬스터는 Kenney 캐릭터(해골·오우거)에서 Quaternius 동물로 다시 교체되었습니다.
 - 코드와 설정은 저작권 표시 대상이 아닙니다.

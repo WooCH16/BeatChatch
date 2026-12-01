@@ -331,6 +331,15 @@ namespace BeatCatch.EditorTools
 
         // Swaps only the wild monsters in the scene (bodies, defs, Animator overrides); the player, road, controller
         // settings and the shared character controller stay as they are.
+        // The tutorial is shown once per machine (PlayerPrefs); this brings it back for the next Play.
+        [MenuItem("BeatCatch/Beat Melee/Show Tutorial Again")]
+        public static void ResetTutorial()
+        {
+            PlayerPrefs.DeleteKey(BeatBattleController.TutorialSeenKey);
+            PlayerPrefs.Save();
+            Debug.Log("Tutorial will show on the next fight.");
+        }
+
         [MenuItem("BeatCatch/Beat Melee/Rebuild Monsters")]
         public static void RebuildMonsters()
         {

@@ -39,11 +39,45 @@ namespace BeatCatch.Beat
             return monsterPos + engageOffset.Value;
         }
 
-        public void LeaveEngage() => engageOffset = null;
+        public void LeaveEngage()
+        {
+            engageOffset = null;
+            shiftedDeg = 0f;
+        }
+
+        public const float MaxShiftDeg = 40f;
+        private float shiftedDeg;   // how far side steps have turned the melee spot from where it was picked
+
+        // A side step: turns the melee spot around the monster, keeping its distance, never far from where it was picked.
+        public void ShiftEngage(float degrees, System.Collections.Generic.IReadOnlyList<Vector3> neighbours = null, float minGapM = 0f)
+        {
+            if (engageOffset == null) return;
+            float total = Mathf.Clamp(shiftedDeg + degrees, -MaxShiftDeg, MaxShiftDeg);
+            Vector3 next = Quaternion.AngleAxis(total - shiftedDeg, Vector3.up) * engageOffset.Value;
+            // Never step in on a neighbour (their spots, relative to the monster too).
+            if (neighbours != null)
+                foreach (var other in neighbours)
+                    if (Vector3.Distance(next, other) < minGapM
+                        && Vector3.Distance(next, other) < Vector3.Distance(engageOffset.Value, other)) return;
+            engageOffset = next;
+            shiftedDeg = total;
+        }
+
+        // This unit's melee spot relative to the monster, while it has one.
+        public Vector3? MeleeOffset => engageOffset;
+
+        // A melee spot pulled in so the animal can hit from it (a swing connects within reach + 0.5 m), but not closer
+        // than `minM` to the monster's centre.
+        public static Vector3 WithinReach(Vector3 offset, float reachM, float minM) =>
+            Vector3.ClampMagnitude(offset, Mathf.Max(reachM + 0.3f, minM));
+
+        // How it moves while it belongs beside the player.
+        public BeatCompanionMotion Motion { get; } = new(() => UnityEngine.Random.value);
 
         public void Revive()
         {
             LeaveEngage();
+            Motion.Reset();
             Hp = MaxHp;
             HitAt = -1;
             SwingUntil = -1;

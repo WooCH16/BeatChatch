@@ -87,6 +87,7 @@ namespace BeatCatch.Beat
             playerT.SetPositionAndRotation(ArenaCenter, Quaternion.Euler(0f, 90f, 0f));
             monsterT.SetPositionAndRotation(new Vector3(encounterSpacingM, 0f, 0f) + ArenaCenter, Quaternion.Euler(0f, -90f, 0f));
             ClearCompanions();
+            preyUnit = null;
             AddStarterCompanions();
             playerBody.ShowRenderers(true);
             playerBody.ResetPose();   // after a defeat the player is still in the Death state

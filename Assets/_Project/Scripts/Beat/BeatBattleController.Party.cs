@@ -58,9 +58,16 @@ namespace BeatCatch.Beat
             }
         }
 
-        // Each unit acts on its own. A melee order sends it to its own reach from the monster; a ranged order (or none)
-        // keeps it in its formation slot beside the player; guarding holds it where it stands. After an attack order it
-        // swings or shoots on its own schedule (a few beats apart, a little behind the beat).
+        private const float SideStepChance = 0.35f;   // after a melee blow lands
+        private const float SideStepDeg = 20f;
+        private const float TurnDegPerSec = 540f;
+        private const float NeighbourGapM = 1.2f;     // a side step never ends closer to another unit than this
+        private readonly System.Collections.Generic.List<Vector3> neighbourSpots = new();
+
+        // Each unit acts on its own. A melee order sends it to its own spot by the monster, where it steps back after a
+        // blow and now and then to the side; a ranged order (or none) lets it rest near its place beside the player and
+        // follow only when left behind; guarding holds it where it stands. After an attack order it swings or shoots on
+        // its own schedule (a few beats apart, a little behind the beat).
         private void TickCompanions(float dt, double now)
         {
             bool ranged = mode == CommandKind.Ranged;
@@ -68,9 +75,6 @@ namespace BeatCatch.Beat
             var stance = BeatLogic.StanceFor(mode, canFight);
             bool attacking = BeatLogic.CompanionsAttack(mode, canFight);
             int slot = 0;   // formation place among the units still standing
-            Vector3 step = retreatStep;
-            bool pushed = step.sqrMagnitude > 0f;
-            retreatStep = Vector3.zero;   // used once, so a frame outside Play never repeats it
             foreach (var u in companions)
             {
                 u.Body.Tick(dt);
@@ -78,64 +82,68 @@ namespace BeatCatch.Beat
                 if (u.HitAt >= 0 && now >= u.HitAt) { u.HitAt = -1; ResolveCompanionHit(u, now); }
 
                 Transform t = u.Body.transform;
+                Vector3 before = t.position;
                 float side = slot % 2 == 0 ? 1f : -1f;
                 Vector3 target = FormationSlot(slot);
+                double lead = playerHitSec - u.JitterSec;
                 bool engaged = stance == CompanionStance.Engage;
-                if (engaged)
+                bool holds = BeatCompanionMotion.HoldsStill(now < u.SwingUntil, u.HitAt >= 0, engaged);
+                float toSpot = 0f;
+
+                if (stance == CompanionStance.Hold) u.Motion.Reset();   // guarding: not a step, whatever the player does
+                else if (engaged)
                 {
-                    // Stand at this unit's own reach (never inside the monster's body), spread sideways by slot. The spot
-                    // is picked once, from where the player stood at the order, and measured from the monster's home so
-                    // a charge does not drag the animal along.
+                    u.Motion.Reset();
+                    // At this unit's own reach (never inside the monster's body), spread sideways by slot. The spot is
+                    // picked once, from where the player stood at the order, and measured from the monster's home so a
+                    // charge does not drag the animal along.
                     Vector3 away = BeatMonster.Flat(playerT.position - monster.Home);
                     away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.back;
                     float stand = Mathf.Max(u.Def.CompanionReachM * 0.85f, CurrentDef.BodyRadiusM + 0.4f);
-                    target = u.EngageSpot(monster.Home, monster.Home + away * stand + RightOf(-away) * (1.2f * side * (1 + slot / 2)));
-                }
-                else if (stance == CompanionStance.Beside) u.LeaveEngage();   // guarding keeps the spot
-                slot++;
-
-                if (stance == CompanionStance.Hold)
-                {
-                    // Guarding: stays on its spot, facing the monster, whatever the player does.
-                    u.Body.SetMoving(false);
-                    Vector3 face = BeatMonster.Flat(monsterT.position - t.position);
-                    if (face.sqrMagnitude > 0.0001f) t.rotation = Quaternion.LookRotation(face);
-                }
-                else if (pushed && !engaged)
-                {
-                    // The party is pushed back together: step back the player's distance, still facing the monster.
-                    t.position = ClampToRoad(t.position + step);
-                    u.Body.SetMoving(true, backward: true);
-                    Vector3 face = BeatMonster.Flat(monsterT.position - t.position);
-                    if (face.sqrMagnitude > 0.0001f) t.rotation = Quaternion.LookRotation(face);
+                    Vector3 wanted = away * stand + RightOf(-away) * (1.2f * side * (1 + slot / 2));
+                    wanted = BeatCompanion.WithinReach(wanted, u.Def.CompanionReachM, CurrentDef.BodyRadiusM + 0.4f);
+                    Vector3 spot = u.EngageSpot(monster.Home, monster.Home + wanted);
+                    double nextStart = config.OffsetSec + u.NextSwingBeat * config.BeatSec - lead;
+                    target = spot + BeatMonster.Flat(spot - monster.Home).normalized
+                        * BeatCompanionMotion.BackOffM(now, u.SwingUntil, nextStart);
+                    toSpot = BeatMonster.DistFlat(t.position, target);
+                    if (!holds) t.position = ClampToRoad(Vector3.MoveTowards(t.position, target, config.PlayerSpeed * 1.2f * dt));
                 }
                 else
                 {
-                    Vector3 to = BeatMonster.Flat(target - t.position);
-                    bool arrived = to.magnitude <= 0.3f;
-                    if (to.sqrMagnitude > 0.0001f) t.position += to.normalized * Mathf.Min(to.magnitude, config.PlayerSpeed * 1.2f * dt);
-                    // Beside the player, keep walking while the player walks: a slow advance would otherwise make it catch up
-                    // and stop over and over. A fighting animal moves only for itself.
-                    bool moving = (playerWalking && !engaged) || !arrived;
-                    u.Body.SetMoving(moving);
-                    Vector3 look = attacking && arrived ? BeatMonster.Flat(monsterT.position - t.position)
-                        : moving ? (to.magnitude > 0.05f ? to : BeatMonster.Flat(playerT.forward))
-                        : BeatMonster.Flat(monsterT.position - t.position);
-                    if (look.sqrMagnitude > 0.0001f) t.rotation = Quaternion.LookRotation(look);
+                    u.LeaveEngage();
+                    target = ClampToRoad(target);   // by the fence the outer slot is off the road and could never be reached
+                    if (!holds) t.position = ClampToRoad(u.Motion.Step(t.position, target, dt, playerT.position));
                 }
+                slot++;
+
+                // Walking only when it really moves. A short adjustment in a fight keeps facing the monster (stepping back
+                // plays the walk in reverse); a longer move faces where it goes; standing idle it may look around.
+                Vector3 moved = BeatMonster.Flat(t.position - before);
+                float speed = dt > 0f ? moved.magnitude / dt : 0f;
+                bool moving = speed > 0.3f;
+                Vector3 toMonster = BeatMonster.Flat(monsterT.position - t.position);
+                bool shuffle = engaged && toSpot < 1.5f;
+                u.Body.SetMoving(moving, backward: moving && shuffle && Vector3.Dot(moved, toMonster) < 0f,
+                    speed: Mathf.Clamp(speed / 3f, 0.6f, RunAnimSpeed));
+                Vector3 look = moving && !shuffle ? moved
+                    : stance == CompanionStance.Beside && !attacking ? Quaternion.Euler(0f, u.Motion.LookOffsetDeg, 0f) * toMonster
+                    : toMonster;
+                if (look.sqrMagnitude > 0.0001f)
+                    t.rotation = Quaternion.RotateTowards(t.rotation, Quaternion.LookRotation(look), TurnDegPerSec * dt);
 
                 // Swing on the unit's own schedule, starting early by the hit time so the blow lands on its beat plus
                 // the unit's own lag; a slot it cannot reach is simply skipped.
-                double lead = playerHitSec - u.JitterSec;
                 if (attacking && now >= config.OffsetSec + u.NextSwingBeat * config.BeatSec - lead)
                 {
                     int unitBeat = (int)Math.Floor((now + lead - config.OffsetSec) / config.BeatSec);
-                    float distToSlot = BeatMonster.DistFlat(t.position, target);
                     bool inReach = ranged
-                        ? CanShootFromSlot(u, distToSlot)
+                        ? CanShoot(u, u.Motion.Settled)
                         : BeatMonster.DistFlat(t.position, monsterT.position) <= u.Def.CompanionReachM + 0.5f;
                     if (inReach)
                     {
+                        Vector3 aim = BeatMonster.Flat(monsterT.position - t.position);
+                        if (aim.sqrMagnitude > 0.0001f) t.rotation = Quaternion.LookRotation(aim);
                         monster.StartBattle();
                         u.HitRanged = ranged;
                         u.Body.Play(ranged ? "Shoot" : "Attack");
@@ -147,9 +155,9 @@ namespace BeatCatch.Beat
             }
         }
 
-        private bool CanShootFromSlot(BeatCompanion u, float distToSlot) =>
+        private bool CanShoot(BeatCompanion u, bool settled) =>
             BeatLogic.CompanionCanShoot(BeatMonster.DistFlat(u.Position, monsterT.position), u.Def.CompanionRangedReachM,
-                MonsterDistance, config.RangedAttackRangeM, distToSlot);
+                MonsterDistance, config.RangedAttackRangeM, settled);
 
         // The swing connects (about playerHitSec after it starts) if the monster is still within this unit's reach.
         private void ResolveCompanionHit(BeatCompanion u, double now)
@@ -157,10 +165,18 @@ namespace BeatCatch.Beat
             if (MonsterHp <= 0 || CurrentPhase != Phase.Play) return;
             bool shot = u.HitRanged;
             bool inReach = shot
-                ? CanShootFromSlot(u, 0f)
+                ? CanShoot(u, settled: true)
                 : BeatMonster.DistFlat(u.Position, monsterT.position) <= u.Def.CompanionReachM + 0.5f;
             if (!inReach) return;
             if (shot) effects.Tracer(u.Position + Vector3.up * 1.2f, monsterT.position + Vector3.up * 1.2f, new Color(0.6f, 1f, 0.6f));
+            // Now and then a melee unit works its way sideways; it moves there once the swing is over.
+            else if (UnityEngine.Random.value < SideStepChance)
+            {
+                neighbourSpots.Clear();
+                foreach (var other in companions)
+                    if (other != u && !other.Down && other.MeleeOffset.HasValue) neighbourSpots.Add(other.MeleeOffset.Value);
+                u.ShiftEngage(UnityEngine.Random.value < 0.5f ? -SideStepDeg : SideStepDeg, neighbourSpots, NeighbourGapM);
+            }
             ApplyHitOnMonster(now, shot ? u.Def.CompanionRangedDamage : u.Def.CompanionDamage, byPlayer: false);
         }
 

@@ -92,8 +92,6 @@ namespace BeatCatch.Beat
         private BeatCommandRunner runner;
         private CommandKind? mode => runner.Mode;   // what the party is doing until the next command
         private int swingBeat;       // next beat on which the player shoots
-        private bool playerWalking;   // the player moved this frame (companions keep walking with it)
-        private Vector3 retreatStep;  // how far the push-back moved the player this frame; companions step back by it too
         public string QueuedName => runner.QueuedName;
         public string ModeName => runner.ModeName;
         public int Combo => runner.Combo;
@@ -224,7 +222,6 @@ namespace BeatCatch.Beat
 
             if (CurrentPhase != Phase.Play)
             {
-                playerWalking = false;   // the run is over: the party stops walking with the player
                 TickCommon(now, dt);
                 return;
             }

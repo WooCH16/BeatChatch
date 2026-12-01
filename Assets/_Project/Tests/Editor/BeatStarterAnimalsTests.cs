@@ -63,13 +63,13 @@ namespace BeatCatch.Tests.Editor
         public void AnimalBesideThePlayer_ShootsWhenThePlayerCan_EvenPastItsOwnReach()
         {
             // The player at 9 m, the animal beside it 9.6 m from the monster with 7 m reach of its own.
-            Assert.IsTrue(BeatLogic.CompanionCanShoot(9.6f, 7f, 9f, 9f, 0.2f));
-            Assert.IsFalse(BeatLogic.CompanionCanShoot(12f, 7f, 11f, 9f, 0.2f));
+            Assert.IsTrue(BeatLogic.CompanionCanShoot(9.6f, 7f, 9f, 9f, settled: true));
+            Assert.IsFalse(BeatLogic.CompanionCanShoot(12f, 7f, 11f, 9f, settled: true));
         }
 
         [Test]
         public void AnimalStillWalkingBack_DoesNotShootYet() =>
-            Assert.IsFalse(BeatLogic.CompanionCanShoot(5f, 7f, 8f, 9f, 3f));
+            Assert.IsFalse(BeatLogic.CompanionCanShoot(5f, 7f, 8f, 9f, settled: false));
 
         [Test]
         public void PushBack_StopsAtTheLimit()

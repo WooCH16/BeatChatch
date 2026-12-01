@@ -22,7 +22,6 @@ namespace BeatCatch.Beat
                 playerBody.SetMoving(true, BeatMove.IsBackward(move), run ? RunAnimSpeed : 1f);
             }
             else playerBody.SetMoving(false);
-            playerWalking = moving;
         }
 
         // Push-back: while a battle runs the player is pushed half a cell away from the monster every two input turns
@@ -42,8 +41,6 @@ namespace BeatCatch.Beat
             Vector3 away = BeatMonster.Flat(playerT.position - monster.Home);
             away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.back;
             playerT.position = ClampToRoad(playerT.position + away * d);
-            retreatStep = away * d;
-            playerWalking = true;
             playerBody.SetMoving(true, backward: true);
         }
 

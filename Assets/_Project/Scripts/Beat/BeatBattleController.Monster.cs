@@ -13,12 +13,20 @@ namespace BeatCatch.Beat
         }
 
         private readonly System.Collections.Generic.List<Vector3> standingAnimals = new();
+        private readonly System.Collections.Generic.List<BeatCompanion> standingUnits = new();
+        private BeatCompanion preyUnit;      // the animal being hunted, kept while no other is clearly nearer
+        private const float PreyStickM = 1.2f;
 
         private Vector3 MonsterPrey()
         {
             standingAnimals.Clear();
-            foreach (var u in companions) if (!u.Down) standingAnimals.Add(u.Position);
-            return BeatMonster.PreyPosition(monsterT.position, playerT.position, standingAnimals, config.MonsterStartRangeM);
+            standingUnits.Clear();
+            foreach (var u in companions)
+                if (!u.Down) { standingAnimals.Add(u.Position); standingUnits.Add(u); }
+            int i = BeatMonster.PreyIndex(monsterT.position, standingAnimals, config.MonsterStartRangeM,
+                standingUnits.IndexOf(preyUnit), PreyStickM);
+            preyUnit = i < 0 ? null : standingUnits[i];
+            return i < 0 ? playerT.position : standingAnimals[i];
         }
 
         private void ResolveMonsterSlam(double now)

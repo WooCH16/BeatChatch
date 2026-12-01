@@ -149,14 +149,25 @@ namespace BeatCatch.Beat
         // An animal too far to attack must not keep the monster from the player.
         public static Vector3 PreyPosition(Vector3 monsterPos, Vector3 playerPos, System.Collections.Generic.IReadOnlyList<Vector3> animals, float rangeM)
         {
-            Vector3 prey = playerPos;
-            float best = float.PositiveInfinity;
-            foreach (var a in animals)
+            int i = PreyIndex(monsterPos, animals, rangeM, current: -1, stickM: 0f);
+            return i < 0 ? playerPos : animals[i];
+        }
+
+        // Which animal to go for (-1: none in range). The one already being hunted is kept unless another is more than
+        // `stickM` nearer, so animals stepping back and forth do not make the monster swing between them.
+        public static int PreyIndex(Vector3 monsterPos, System.Collections.Generic.IReadOnlyList<Vector3> animals, float rangeM,
+            int current, float stickM)
+        {
+            int best = -1;
+            float bestDist = float.PositiveInfinity;
+            for (int i = 0; i < animals.Count; i++)
             {
-                float d = DistFlat(monsterPos, a);
-                if (d <= rangeM && d < best) { best = d; prey = a; }
+                float d = DistFlat(monsterPos, animals[i]);
+                if (d <= rangeM && d < bestDist) { bestDist = d; best = i; }
             }
-            return prey;
+            if (current < 0 || current >= animals.Count) return best;
+            float held = DistFlat(monsterPos, animals[current]);
+            return held <= rangeM && held - bestDist <= stickM ? current : best;
         }
 
         // A charge always runs at the player; the other attacks at the prey.

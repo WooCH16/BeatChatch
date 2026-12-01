@@ -142,12 +142,12 @@ namespace BeatCatch.Beat
         public static bool CompanionsAttack(CommandKind? mode, bool canFight) =>
             canFight && (mode == CommandKind.Melee || mode == CommandKind.Ranged);
 
-        // An animal back in its slot shoots whenever the player could, or when its own reach covers the monster.
-        private const float BesideArrivedM = 1.5f;
+        // An animal settled beside the player (not on its way back) shoots whenever the player could, or when its own
+        // reach covers the monster.
         private const float ReachSlackM = 0.5f;
 
-        public static bool CompanionCanShoot(float unitDist, float ownReach, float playerDist, float playerRange, float distToSlot) =>
-            distToSlot <= BesideArrivedM && (unitDist <= ownReach + ReachSlackM || playerDist <= playerRange);
+        public static bool CompanionCanShoot(float unitDist, float ownReach, float playerDist, float playerRange, bool settled) =>
+            settled && (unitDist <= ownReach + ReachSlackM || playerDist <= playerRange);
 
         // How much of a push-back may still be walked before the player reaches `limitM` from the monster.
         public static float ClampPush(float push, float distM, float limitM) => Math.Max(0f, Math.Min(push, limitM - distM));

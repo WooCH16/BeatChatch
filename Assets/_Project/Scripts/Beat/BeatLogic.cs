@@ -2,6 +2,8 @@ using System;
 
 namespace BeatCatch.Beat
 {
+    public enum CompanionStance { Beside, Engage, Hold }
+
     // Pure judgement rules ported from beat-melee/logic.js. No engine types, so EditMode tests can call it directly.
     public static class BeatLogic
     {
@@ -112,5 +114,42 @@ namespace BeatCatch.Beat
                 if (p.StartsWith(typed, StringComparison.Ordinal)) return true;
             return false;
         }
+
+        // ---------- Auto fire and the animals (docs/superpowers/specs/2026-12-01-starter-animals-design.md) ----------
+
+        public const int PlayerShotDamage = 3;       // the player's shot, whatever the party's mode
+        private const double MaxSwingLateSec = 0.1;  // a slot found later than this is skipped, not fired off the beat
+
+        // True when the swing for `swingBeat` should start now (`leadSec` before its beat). The schedule always moves
+        // past the current time, so a blocked or late slot is never fired afterwards.
+        public static bool SwingDue(double now, ref int swingBeat, double beatSec, double offsetSec, double leadSec)
+        {
+            double start = offsetSec + swingBeat * beatSec - leadSec;
+            if (now < start) return false;
+            bool onTime = now - start <= MaxSwingLateSec;
+            while (now >= offsetSec + swingBeat * beatSec - leadSec) swingBeat += CommandLength;
+            return onTime;
+        }
+
+        public static bool PlayerShoots(CommandKind? mode) => mode != CommandKind.Defend;
+
+        // Where the animals stand: guarding holds the spot, a melee order closes in, anything else stays by the player.
+        public static CompanionStance StanceFor(CommandKind? mode, bool canFight) =>
+            mode == CommandKind.Defend ? CompanionStance.Hold
+            : mode == CommandKind.Melee && canFight ? CompanionStance.Engage
+            : CompanionStance.Beside;
+
+        public static bool CompanionsAttack(CommandKind? mode, bool canFight) =>
+            canFight && (mode == CommandKind.Melee || mode == CommandKind.Ranged);
+
+        // An animal settled beside the player (not on its way back) shoots whenever the player could, or when its own
+        // reach covers the monster.
+        private const float ReachSlackM = 0.5f;
+
+        public static bool CompanionCanShoot(float unitDist, float ownReach, float playerDist, float playerRange, bool settled) =>
+            settled && (unitDist <= ownReach + ReachSlackM || playerDist <= playerRange);
+
+        // How much of a push-back may still be walked before the player reaches `limitM` from the monster.
+        public static float ClampPush(float push, float distM, float limitM) => Math.Max(0f, Math.Min(push, limitM - distM));
     }
 }

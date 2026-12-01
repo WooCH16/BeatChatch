@@ -12,6 +12,23 @@ namespace BeatCatch.Beat
             ResolveMonsterSlam(clock.Now);
         }
 
+        private readonly System.Collections.Generic.List<Vector3> standingAnimals = new();
+        private readonly System.Collections.Generic.List<BeatCompanion> standingUnits = new();
+        private BeatCompanion preyUnit;      // the animal being hunted, kept while no other is clearly nearer
+        private const float PreyStickM = 1.2f;
+
+        private Vector3 MonsterPrey()
+        {
+            standingAnimals.Clear();
+            standingUnits.Clear();
+            foreach (var u in companions)
+                if (!u.Down) { standingAnimals.Add(u.Position); standingUnits.Add(u); }
+            int i = BeatMonster.PreyIndex(monsterT.position, standingAnimals, config.MonsterStartRangeM,
+                standingUnits.IndexOf(preyUnit), PreyStickM);
+            preyUnit = i < 0 ? null : standingUnits[i];
+            return i < 0 ? playerT.position : standingAnimals[i];
+        }
+
         private void ResolveMonsterSlam(double now)
         {
             if (!monster.Attacking || CurrentPhase != Phase.Play) return;
@@ -38,7 +55,7 @@ namespace BeatCatch.Beat
             // Playing Hit mid-swing would cut the Attack clip before its hit event and lose the command's damage.
             if (now >= attackUntil) playerBody.Play("Hit");
             Vector3 dir = monster.ShoveDir(playerT.position);
-            playerT.position = ClampToRoad(playerT.position + dir * 0.6f);
+            playerT.position = ClampToRoad(BeatMove.Shove(playerT.position, dir * 0.6f, monster.Home, ShotLimitM));
             ShakeCamera(now, 0.25);
             ShowToast("맞음!", now);
             if (PlayerHp <= 0)

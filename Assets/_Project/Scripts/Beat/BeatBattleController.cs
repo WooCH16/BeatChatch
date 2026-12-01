@@ -31,6 +31,8 @@ namespace BeatCatch.Beat
         // A waiting monster starts fighting once the player walks this close.
         [SerializeField] private float engageRangeM = 9f;
         [SerializeField] private float companionScale = 0.35f;
+        // The animals every run starts with (ids of roster species).
+        [SerializeField] private string[] starterIds = { "alpaca", "horse" };
         private const float MaxCompanionJitterSec = 0.2f;   // each companion lags the beat by up to this much
         // The run: capture this many monsters, then walk the empty road to the finish line (world X) to clear it.
         public const float DefaultFinishX = 80f;
@@ -89,15 +91,14 @@ namespace BeatCatch.Beat
 
         private BeatCommandRunner runner;
         private CommandKind? mode => runner.Mode;   // what the party is doing until the next command
-        private int swingBeat;       // next beat on which attack mode swings
-        private bool playerWalking;   // the player moved this frame (companions keep walking with it)
-        private Vector3 retreatStep;  // how far the push-back moved the player this frame; companions step back by it too
+        private int swingBeat;       // next beat on which the player shoots
         public string QueuedName => runner.QueuedName;
         public string ModeName => runner.ModeName;
-        private int pendingDamage;
         public int Combo => runner.Combo;
         public bool Fever => runner.Fever;
         private double attackUntil = -1;
+        // One damage per shot: the shoot clip loops, so its shot event can fire again while it blends out.
+        private bool shotPending;
         private double playerHitTaken = double.NegativeInfinity;
         private double monsterHitTaken = double.NegativeInfinity;
         private BeatCapture capture;
@@ -158,7 +159,6 @@ namespace BeatCatch.Beat
             input = new BeatInput();
             playerT = playerBody.transform;
             playerBody.AnimEvent += OnPlayerAnimEvent;
-            playerBody.AddHitEvent("attack-melee-right", playerHitSec, "playerHit");
             playerBody.AddHitEvent("holding-right-shoot", PlayerShotHitSec, "playerShot");
             foreach (var s in roster)
             {
@@ -222,7 +222,6 @@ namespace BeatCatch.Beat
 
             if (CurrentPhase != Phase.Play)
             {
-                playerWalking = false;   // the run is over: the party stops walking with the player
                 TickCommon(now, dt);
                 return;
             }
@@ -237,7 +236,7 @@ namespace BeatCatch.Beat
             HandleCommandKeys(key, keyInputTime, now);
             metronome.Fever = Fever;
             TickQueuedCommand(now);
-            TickMode(now);
+            TickAutoShot(now);
             if (input.Throw) TryThrowBall(now);
 
             TickBall(now);
@@ -247,7 +246,7 @@ namespace BeatCatch.Beat
             bool charge = monster.CurrentKind == BeatMonster.AttackKind.Charge;
             if (monster.Attacking && now >= monster.HitTime + (charge ? 0f : monsterFallbackSec)) ResolveMonsterSlam(now);
             // A groggy monster stays down: it neither walks nor attacks until it is captured.
-            if (!ballActive && !Groggy && !finishRun) monster.Tick(now, playerT.position);
+            if (!ballActive && !Groggy && !finishRun) monster.Tick(now, playerT.position, MonsterPrey());
         }
 
         private void LateUpdate()

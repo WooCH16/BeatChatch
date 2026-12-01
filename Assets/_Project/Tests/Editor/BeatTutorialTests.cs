@@ -109,6 +109,14 @@ namespace BeatCatch.Tests.Editor
         }
 
         [Test]
+        public void Text_SaysThePlayerShootsByItself_AndTheAnimalsFollowCommands()
+        {
+            StringAssert.Contains("자동", AtStep(BeatTutorial.Step.Approach).Text);
+            StringAssert.Contains("동물", AtStep(BeatTutorial.Step.Melee).Text);
+            StringAssert.Contains("동물", AtStep(BeatTutorial.Step.Ranged).Text);
+        }
+
+        [Test]
         public void ThreeFailedKeys_InACommandStep_AddTheHint_UntilTheStepChanges()
         {
             var t = AtStep(BeatTutorial.Step.Melee);

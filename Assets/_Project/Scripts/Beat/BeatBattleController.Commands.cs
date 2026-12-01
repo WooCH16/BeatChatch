@@ -38,51 +38,49 @@ namespace BeatCatch.Beat
             runner.ExecuteDue(now);
         }
 
-        // Melee / ranged mode: one swing or shot every 4 beats (measure beats 0 and 4) until the next command. The clip
-        // starts its hit-frame time early, so the blow lands on the beat itself.
-        private void TickMode(double now)
+        // The player shoots by itself every 4 beats (measure beats 0 and 4) while the monster is in range, except while
+        // guarding. The clip starts its shot-frame time early, so the shot leaves on the beat itself.
+        private void TickAutoShot(double now)
         {
-            bool melee = mode == CommandKind.Melee;
-            if (!(melee || mode == CommandKind.Ranged) || Groggy || ballActive || MonsterHp <= 0) return;
-            double lead = melee ? playerHitSec : PlayerShotHitSec;
-            if (now < config.OffsetSec + swingBeat * config.BeatSec - lead) return;
-            while (now >= config.OffsetSec + swingBeat * config.BeatSec - lead) swingBeat += BeatLogic.CommandLength;
+            // The schedule runs every frame, so becoming able to shoot between beats waits for the next slot.
+            if (!BeatLogic.SwingDue(now, ref swingBeat, config.BeatSec, config.OffsetSec, PlayerShotHitSec)) return;
+            if (!BeatLogic.PlayerShoots(mode) || Groggy || ballActive || MonsterHp <= 0) return;
+            if (MonsterDistance > config.RangedAttackRangeM) return;
             monster.StartBattle();
-            playerBody.Play(melee ? "Attack" : "Shoot");
+            playerBody.Play("Shoot");
+            shotPending = true;
             attackUntil = now + 0.45;
-            pendingDamage = runner.ModeDamage;
         }
 
         private void OnCommandExecuted(BeatCommand command, int execBeat, string toast)
         {
-            // Attack mode swings on the next measure beat 0 or 4, then every 4 beats; every companion starts its own
-            // schedule there too (plus its own lag).
-            swingBeat = BeatLogic.FirstSwingBeat(execBeat);
-            foreach (var u in companions) u.NextSwingBeat = swingBeat;
+            // The animals attack from the next measure beat 0 or 4, each then on its own schedule (plus its own lag).
+            int first = BeatLogic.FirstSwingBeat(execBeat);
+            foreach (var u in companions) u.NextSwingBeat = first;
             if (command.Kind == CommandKind.Defend) playerBody.Flash(new Color(0.3f, 0.8f, 1f), 0.25f);
             ShowToast(toast, clock.Now);
             tutorial.CommandExecuted(command.Kind);
         }
 
-        // Hit frame of the player's attack animation (event "playerHit").
+        // Shot frame of the player's shooting animation (event "playerShot").
         private void OnPlayerAnimEvent(BeatCharacter from, string key)
         {
-            if (from != playerBody || (key != "playerHit" && key != "playerShot") || CurrentPhase != Phase.Play || !Started || Paused) return;
+            if (from != playerBody || key != "playerShot" || CurrentPhase != Phase.Play || !Started || Paused) return;
+            if (!shotPending) return;
+            shotPending = false;
             double now = clock.Now;
             if (MonsterHp <= 0) return;
-            bool shot = key == "playerShot";
-            if (BeatMonster.DistFlat(playerT.position, monsterT.position) <= (shot ? config.RangedAttackRangeM : config.AttackRangeM))
+            if (MonsterDistance <= config.RangedAttackRangeM)
             {
-                if (shot) effects.Tracer(playerT.position + Vector3.up * 1.2f, monsterT.position + Vector3.up * 1.2f, new Color(1f, 0.9f, 0.3f));
-                // A shot does not stagger the monster: that is what melee is for.
-                ApplyHitOnMonster(now, pendingDamage, playerT.position, byPlayer: true, stagger: !shot);
+                effects.Tracer(playerT.position + Vector3.up * 1.2f, monsterT.position + Vector3.up * 1.2f, new Color(1f, 0.9f, 0.3f));
+                ApplyHitOnMonster(now, BeatLogic.PlayerShotDamage, byPlayer: true);
             }
             else
                 ShowToast("빗나감", now);
         }
 
-        // `from` is where the blow came from (the player or a companion); only the player's blows shake the camera.
-        private void ApplyHitOnMonster(double now, int damage, Vector3 from, bool byPlayer, bool stagger = true)
+        // Only the player's blows shake the camera. Nothing staggers the monster: shots and companion blows never did.
+        private void ApplyHitOnMonster(double now, int damage, bool byPlayer)
         {
             // Every blow (player and companions) is scaled by the current command's perfect keys and by fever, at hit time.
             damage = BeatLogic.ScaledDamage(damage, runner.Combo, runner.ModePerfect);
@@ -95,13 +93,7 @@ namespace BeatCatch.Beat
                 ShakeCamera(now, PlayerHitShakeSec);
                 ShowToast("HIT", now);
             }
-            if (MonsterHp <= 0)
-            {
-                EnterGroggy(now);
-                return;
-            }
-            // Only the player blows stagger it: a busy party would otherwise keep it from ever attacking on its beat.
-            if (byPlayer && stagger && !monster.Attacking) monster.ApplyHitStun(now + 0.5);
+            if (MonsterHp <= 0) EnterGroggy(now);
         }
     }
 }

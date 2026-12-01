@@ -22,7 +22,6 @@ namespace BeatCatch.Beat
                 playerBody.SetMoving(true, BeatMove.IsBackward(move), run ? RunAnimSpeed : 1f);
             }
             else playerBody.SetMoving(false);
-            playerWalking = moving;
         }
 
         // Push-back: while a battle runs the player is pushed half a cell away from the monster every two input turns
@@ -35,15 +34,17 @@ namespace BeatCatch.Beat
             // Past the engage range the push pauses, so a player who stops giving commands does not drift off the road.
             // The push sits on the monster's hit beats, so it also waits while the tutorial holds the monster's attacks.
             else retreat.TickSchedule(beat, blocked: Groggy || ballActive || MonsterDistance >= engageRangeM || monster.AttacksHeld);
-            float d = retreat.Step(dt);
+            // Never past the shot range: a player standing still must keep shooting.
+            float d = BeatLogic.ClampPush(retreat.Step(dt), BeatMonster.DistFlat(playerT.position, monster.Home), ShotLimitM);
             if (d <= 0f) return;
             Vector3 away = BeatMonster.Flat(playerT.position - monster.Home);
             away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.back;
             playerT.position = ClampToRoad(playerT.position + away * d);
-            retreatStep = away * d;
-            playerWalking = true;
             playerBody.SetMoving(true, backward: true);
         }
+
+        // Nothing forced on the player (push-back or a blow) moves them further out than this: still inside shot range.
+        private float ShotLimitM => config.RangedAttackRangeM - 0.1f;
 
         // Player and monster bodies collide: the player is pushed out to the sum of both body radii.
         private void SeparatePlayerFromMonster()

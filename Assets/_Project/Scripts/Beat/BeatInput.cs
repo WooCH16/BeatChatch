@@ -1,0 +1,76 @@
+using System;
+using BeatCatch.Input;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace BeatCatch.Beat
+{
+    // The battle's input, from the Beat action map: keyboard and mouse or a gamepad (bindings in GameInputActions).
+    // Command keys are queued with the time their event happened, so a slow frame does not push a press off the beat.
+    public sealed class BeatInput : IDisposable
+    {
+        // Right stick, full tilt, turns the camera about as fast as moving the mouse this many pixels per second.
+        private const float StickPixelsPerSec = 600f;
+
+        private readonly GameInputActions actions = new();
+        private readonly InputAction[] commands;
+        private readonly Action<InputAction.CallbackContext>[] handlers = new Action<InputAction.CallbackContext>[4];
+        private int pendingKey = -1;
+        private double pendingTime;
+        // Skips the first-fight tutorial: Enter, or the gamepad's left shoulder (south is the ↓ command). Built here
+        // rather than in GameInputActions so it works without regenerating the wrapper; it can move there later.
+        private readonly InputAction skipTutorial = new("SkipTutorial", InputActionType.Button);
+
+        public BeatInput()
+        {
+            var b = actions.Beat;
+            commands = new[] { b.CmdLeft, b.CmdUp, b.CmdRight, b.CmdDown };
+            for (int i = 0; i < commands.Length; i++)
+            {
+                int key = i;
+                // Only the first command key of a frame counts; a second one on the same beat would be rejected anyway.
+                handlers[i] = ctx => { if (pendingKey < 0) { pendingKey = key; pendingTime = ctx.time; } };
+                commands[i].performed += handlers[i];
+            }
+            skipTutorial.AddBinding("<Keyboard>/enter");
+            skipTutorial.AddBinding("<Gamepad>/leftShoulder");
+        }
+
+        public void Enable() { actions.Beat.Enable(); skipTutorial.Enable(); }
+        public void Disable() { actions.Beat.Disable(); skipTutorial.Disable(); }
+
+        // The command key (0..3 = left, up, right, down) pressed since the last EndFrame, or -1; `inputTime` is its
+        // event time on the InputState clock.
+        public int TakeCommand(out double inputTime)
+        {
+            int key = pendingKey;
+            inputTime = pendingTime;
+            pendingKey = -1;
+            return key;
+        }
+
+        public void EndFrame() => pendingKey = -1;
+
+        public bool Throw => actions.Beat.Throw.WasPressedThisFrame();
+        public bool Pause => actions.Beat.Pause.WasPressedThisFrame();
+        public bool Dex => actions.Beat.Dex.WasPressedThisFrame();
+        public bool Title => actions.Beat.Title.WasPressedThisFrame();
+        public bool StartGame => actions.Beat.StartGame.WasPressedThisFrame();
+        public bool SkipTutorial => skipTutorial.WasPressedThisFrame();
+
+        // WASD or the left stick: x = sideways (A/D), y = toward / away from the monster (W/S). Shift held runs.
+        public Vector2 Move => actions.Beat.Move.ReadValue<Vector2>();
+        public bool Run => actions.Beat.Run.IsPressed();
+
+        // Mouse movement this frame in pixels, plus the right stick converted to the same scale.
+        public Vector2 LookDelta => actions.Beat.Look.ReadValue<Vector2>()
+            + actions.Beat.LookStick.ReadValue<Vector2>() * (StickPixelsPerSec * Time.unscaledDeltaTime);
+
+        public void Dispose()
+        {
+            for (int i = 0; i < commands.Length; i++) commands[i].performed -= handlers[i];
+            actions.Dispose();
+            skipTutorial.Dispose();
+        }
+    }
+}

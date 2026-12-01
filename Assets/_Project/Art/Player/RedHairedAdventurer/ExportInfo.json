@@ -1,0 +1,13 @@
+{
+  "source": "C:\\Dev\\GamePrograming\\Art\\CharacterModels\\red-haired-adventurer-tripo-80k-rigged.blend",
+  "sourceSha256": "8437cefb2726f4659a8bee338e0251aafef64898a2131a865162b14b96ff0350",
+  "glbSha256": "bc541beae2d8821d0e45826601553a2bb643e6186d096624180aef42bd3d0280",
+  "selectedObjects": 2,
+  "bones": 17,
+  "actions": [
+    "Idle",
+    "Walk_InPlace"
+  ],
+  "materialCount": 1,
+  "fbx": "C:\\Dev\\GamePrograming\\MonsterRhythmCapture\\BeatChatch\\Assets\\_Project\\Art\\Player\\RedHairedAdventurer\\RedHairedAdventurer.fbx"
+}

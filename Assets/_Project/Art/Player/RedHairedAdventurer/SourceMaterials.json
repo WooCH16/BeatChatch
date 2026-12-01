@@ -1,0 +1,19 @@
+{
+  "materials": [
+    {
+      "name": "tripo_material_06fbe6ef-b38c-4c2b-8c3b-c505b5475fd7",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 1,
+      "baseTexture": "female_adventurer_3d_model_basecolor.jpg",
+      "metallicSmoothnessTexture": "adventurer-metallic-smoothness.png",
+      "normalTexture": "female_adventurer_3d_model_normal.png",
+      "normalScale": 1
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "materials": [
+    {
+      "name": "tripo_material_b7c90a9f-0169-4d02-ae09-108235fdaf29",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0,
+      "roughness": 1,
+      "baseTexture": "boar_3d_model_basecolor.jpg",
+      "metallicSmoothnessTexture": "boar-metallic-smoothness.png",
+      "normalTexture": "boar_3d_model_normal.png",
+      "normalScale": 1
+    }
+  ]
+}

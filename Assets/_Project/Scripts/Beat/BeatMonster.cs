@@ -1,0 +1,288 @@
+using UnityEngine;
+
+namespace BeatCatch.Beat
+{
+    // Monster AI (design §6). Waits until the battle starts, then stands its ground, faces the player and,
+    // while the player is in range, telegraphs (circle / fan, alternating; a charger charges between them) and sets up the
+    // blow. The damage check runs in the controller at the animation hit frame (a charge: on the hit beat).
+    public sealed class BeatMonster : MonoBehaviour
+    {
+        public enum AttackKind { Circle, Fan, Charge }
+
+        // The charge starts this long before the hit beat and crosses its whole lane in ChargeDashSec, so it reaches the
+        // player before they can react: only a guard or stepping out of the lane beforehand avoids it.
+        public const float ChargeLeadSec = 0.15f;
+        public const float ChargeDashSec = 0.35f;
+        private const float ReturnSpeedMps = 4f;   // walking back to its spot after a charge, within the rest measure
+
+        private BeatGameConfig cfg;
+        private BeatMonsterDef def;
+        private BeatCharacter body;
+        private BeatEffects effects;
+        private bool battleStarted;
+        private bool attacking;
+        private AttackKind nextKind = AttackKind.Circle;
+        private AttackKind currentKind;
+        private double attackStart;
+        private double hitTime;
+        private Vector3 fanDir;
+        private double nextAttackAt = 1;
+        private bool facingLocked;
+        private bool slamPlayed;
+        private bool charging;        // dashing along the lane (the body passes through the player)
+        private bool returning;       // walking back to where the charge started
+        private Vector3 chargeOrigin;
+        private double chargeStart;
+        private double lastTick = -1;
+
+        public bool BattleStarted => battleStarted;
+        // Set by the controller while the tutorial teaches moving and typing: no new attack starts.
+        public bool AttacksHeld { get; set; }
+        public bool Attacking => attacking;
+        public bool Charging => charging;
+        // Charging or walking back from a charge: the body passes through the player instead of shoving it along.
+        public bool PassesThrough => charging || returning;
+        // Where the monster holds its ground: its own position, or the spot a charge started from while it is away.
+        public Vector3 Home => PassesThrough ? chargeOrigin : transform.position;
+        // Which way a blow throws its target: along the charge, else straight away from the monster.
+        public Vector3 ShoveDir(Vector3 target) =>
+            currentKind == AttackKind.Charge ? fanDir : Flat(target - transform.position).normalized;
+        public AttackKind CurrentKind => currentKind;
+        public double HitTime => hitTime;
+        public Vector3 FanDir => fanDir;
+        public Vector3 AttackPoint { get; private set; }
+
+        public void Init(BeatGameConfig config, BeatMonsterDef monsterDef, BeatCharacter character, BeatEffects fx)
+        {
+            cfg = config;
+            def = monsterDef;
+            body = character;
+            effects = fx;
+            transform.localScale = Vector3.one * def.Scale;
+        }
+
+        public void ResetFight()
+        {
+            battleStarted = false;
+            attacking = false;
+            charging = false;
+            returning = false;
+            nextKind = AttackKind.Circle;
+            nextAttackAt = 1;
+            facingLocked = false;
+            lastTick = -1;
+            effects.HideTelegraph();
+            body.ShowRenderers(true);
+        }
+
+        public void StartBattle() => battleStarted = true;
+
+        public void CancelAttack()
+        {
+            attacking = false;
+            charging = false;
+            facingLocked = false;
+            effects.HideTelegraph();
+        }
+
+        // `preyPos` is who it goes for (see PreyPosition); only a charge aims at `playerPos` instead.
+        public void Tick(double now, Vector3 playerPos, Vector3 preyPos)
+        {
+            // Capped: the AI is not ticked while the monster is down, so the first gap after that can be long.
+            float dt = lastTick < 0 ? 0f : Mathf.Min((float)(now - lastTick), 0.1f);
+            lastTick = now;
+            if (!battleStarted) return;
+            if (attacking)
+            {
+                bool charge = currentKind == AttackKind.Charge;
+                // Fan and charge keep aiming at their target while the gauge fills and lock AttackLockSec before the
+                // blow, which leaves that long to step out of the locked area. The body turns with the aim.
+                bool aimed = currentKind != AttackKind.Circle;
+                Vector3 aim = AimTarget(currentKind, preyPos, playerPos);
+                if (aimed && !charging)
+                {
+                    fanDir = AimDir(fanDir, chargeOrigin, aim, now, hitTime, cfg.AttackLockSec);
+                    AttackPoint = PointFor(currentKind, chargeOrigin, fanDir);
+                    transform.rotation = Quaternion.LookRotation(fanDir);
+                }
+                else if (!charging && (!facingLocked || now < hitTime - cfg.AttackLockSec)) FaceTowards(aim);
+                if (now >= hitTime - cfg.AttackLockSec) facingLocked = true;
+                if (!slamPlayed && now >= hitTime - (charge ? ChargeLeadSec : SlamLeadSec))
+                {
+                    slamPlayed = true;
+                    if (charge) StartCharge(now);
+                    else body.Play("Slam");
+                }
+                if (charging) TickCharge(now);
+                effects.UpdateTelegraph(charge ? chargeOrigin : transform.position, currentKind, fanDir, now - attackStart,
+                    hitTime - attackStart, charge ? def.ChargeWidthM : def.ReachM, charge ? def.ChargeLengthM : def.FanRangeM,
+                    cfg.FanHalfAngleDeg, now < hitTime - (aimed ? 0f : cfg.GaugeHiddenSec), AttackPoint);   // an aimed gauge
+                    // stays up to the blow, so the locked direction can be seen
+                return;
+            }
+            if (charging) { TickCharge(now); return; }   // the blow is resolved; the dash runs to the end of its lane
+            if (returning) { TickReturn(dt, preyPos); return; }
+
+            // The monster holds its ground: it only turns to its prey and attacks once the prey is in range.
+            float dist = DistFlat(transform.position, preyPos);
+            FaceTowards(preyPos);
+            body.SetMoving(false);
+
+            // Attacks sit on the measure grid so the player can read the telegraph and answer with a defend command.
+            int beatIdx = (int)System.Math.Floor((now - cfg.OffsetSec) / cfg.BeatSec);
+            if (!AttacksHeld && dist <= cfg.MonsterStartRangeM && now >= nextAttackAt && dist > 0f && BeatLogic.CanStartMonsterAttack(beatIdx))
+                BeginAttack(now, AimTarget(nextKind, preyPos, playerPos), beatIdx);
+        }
+
+        // The slam animation starts this long before the hit so its hit frame lands on the hit beat.
+        public const float SlamLeadSec = 0.3f;
+
+        // Circle and fan alternate; a charger charges between them (circle, charge, fan).
+        public static AttackKind NextAttackKind(AttackKind current, bool canCharge) => current switch
+        {
+            AttackKind.Circle => canCharge ? AttackKind.Charge : AttackKind.Fan,
+            AttackKind.Charge => AttackKind.Fan,
+            _ => AttackKind.Circle,
+        };
+
+        // Who the monster goes for: the nearest standing animal within `rangeM` (so they fall first), else the player.
+        // An animal too far to attack must not keep the monster from the player.
+        public static Vector3 PreyPosition(Vector3 monsterPos, Vector3 playerPos, System.Collections.Generic.IReadOnlyList<Vector3> animals, float rangeM)
+        {
+            int i = PreyIndex(monsterPos, animals, rangeM, current: -1, stickM: 0f);
+            return i < 0 ? playerPos : animals[i];
+        }
+
+        // Which animal to go for (-1: none in range). The one already being hunted is kept unless another is more than
+        // `stickM` nearer, so animals stepping back and forth do not make the monster swing between them.
+        public static int PreyIndex(Vector3 monsterPos, System.Collections.Generic.IReadOnlyList<Vector3> animals, float rangeM,
+            int current, float stickM)
+        {
+            int best = -1;
+            float bestDist = float.PositiveInfinity;
+            for (int i = 0; i < animals.Count; i++)
+            {
+                float d = DistFlat(monsterPos, animals[i]);
+                if (d <= rangeM && d < bestDist) { bestDist = d; best = i; }
+            }
+            if (current < 0 || current >= animals.Count) return best;
+            float held = DistFlat(monsterPos, animals[current]);
+            return held <= rangeM && held - bestDist <= stickM ? current : best;
+        }
+
+        // A charge always runs at the player; the other attacks at the prey.
+        public static Vector3 AimTarget(AttackKind kind, Vector3 prey, Vector3 playerPos) =>
+            kind == AttackKind.Charge ? playerPos : prey;
+
+        // Where an aimed attack points: at the player until `lockSec` before the blow, then it keeps `current`.
+        public static Vector3 AimDir(Vector3 current, Vector3 monsterPos, Vector3 playerPos, double now, double hitTime, double lockSec)
+        {
+            if (now >= hitTime - lockSec) return current;
+            Vector3 d = Flat(playerPos - monsterPos);
+            return d.sqrMagnitude > 0.0001f ? d.normalized : current;
+        }
+
+        // Ground point the attack lands on: monster centre for a circle, halfway along the fan for a fan, the middle of the
+        // lane for a charge.
+        private Vector3 PointFor(AttackKind kind, Vector3 center, Vector3 dir)
+        {
+            if (kind == AttackKind.Circle) return new Vector3(center.x, 0.03f, center.z);
+            float mid = kind == AttackKind.Charge ? def.ChargeLengthM * 0.5f : def.FanRangeM * 0.5f;
+            return new Vector3(center.x + dir.x * mid, 0.03f, center.z + dir.z * mid);
+        }
+
+        // The charge hits a straight strip `length` long from `origin` along `dir`, `halfWidth` to either side.
+        public static bool InChargeLane(Vector3 origin, Vector3 dir, float length, float halfWidth, Vector3 p)
+        {
+            Vector3 f = Flat(dir).normalized;
+            Vector3 d = Flat(p - origin);
+            float along = Vector3.Dot(d, f);
+            if (along < 0f || along > length) return false;
+            return Mathf.Abs(Vector3.Dot(d, Vector3.Cross(Vector3.up, f))) <= halfWidth;
+        }
+
+        public void BeginAttack(double now, Vector3 playerPos, int startBeatIdx)
+        {
+            attacking = true;
+            slamPlayed = false;
+            facingLocked = false;
+            attackStart = now;
+            hitTime = cfg.OffsetSec + BeatLogic.MonsterHitBeat(startBeatIdx) * cfg.BeatSec;
+            currentKind = nextKind;
+            nextKind = NextAttackKind(nextKind, def.CanCharge);
+            fanDir = Flat(playerPos - transform.position).normalized;
+            chargeOrigin = transform.position;   // where the monster stands for this attack (and a charge starts from)
+            AttackPoint = PointFor(currentKind, chargeOrigin, fanDir);
+            body.SetMoving(false);
+            FaceTowards(playerPos);
+        }
+
+        private void StartCharge(double now)
+        {
+            // The lane locked AttackLockSec before the blow; the gauge showed where it goes.
+            charging = true;
+            chargeStart = now;
+            transform.rotation = Quaternion.LookRotation(fanDir);
+            body.Play("Charge");
+        }
+
+        private void TickCharge(double now)
+        {
+            float k = Mathf.Clamp01((float)((now - chargeStart) / ChargeDashSec));
+            transform.position = chargeOrigin + fanDir * (def.ChargeLengthM * k);
+            if (k < 1f) return;
+            charging = false;
+            returning = true;
+        }
+
+        // Walks back to where the charge started, then turns to the player again.
+        private void TickReturn(float dt, Vector3 playerPos)
+        {
+            Vector3 to = Flat(chargeOrigin - transform.position);
+            float step = ReturnSpeedMps * dt;
+            if (to.magnitude <= step)
+            {
+                transform.position = new Vector3(chargeOrigin.x, transform.position.y, chargeOrigin.z);
+                returning = false;
+                body.SetMoving(false);
+                FaceTowards(playerPos);
+                return;
+            }
+            transform.position += to.normalized * step;
+            transform.rotation = Quaternion.LookRotation(to);
+            body.SetMoving(true);
+        }
+
+        // Called by the controller once the hit frame (or the fallback time) is reached.
+        public void FinishAttack(double now)
+        {
+            attacking = false;
+            facingLocked = false;
+            effects.HideTelegraph();
+            if (currentKind != AttackKind.Charge) effects.Shockwave(AttackPoint);
+            nextAttackAt = now + cfg.BeatSec * (1 + Random.value * 2);
+        }
+
+        public bool InArea(Vector3 playerPos)
+        {
+            if (currentKind == AttackKind.Charge)
+                return InChargeLane(chargeOrigin, fanDir, def.ChargeLengthM, def.ChargeWidthM * 0.5f, playerPos);
+            Vector3 toPlayer = Flat(playerPos - transform.position);
+            float dist = toPlayer.magnitude;
+            if (currentKind == AttackKind.Circle) return dist <= def.ReachM;
+            if (dist > def.FanRangeM) return false;
+            if (dist <= 0f) return true;
+            float cos = Vector3.Dot(Flat(fanDir).normalized, toPlayer / dist);
+            return cos >= Mathf.Cos(cfg.FanHalfAngleDeg * Mathf.Deg2Rad);
+        }
+
+        public void FaceTowards(Vector3 target)
+        {
+            Vector3 d = Flat(target - transform.position);
+            if (d.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(d);
+        }
+
+        public static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
+        public static float DistFlat(Vector3 a, Vector3 b) => Flat(a - b).magnitude;
+    }
+}

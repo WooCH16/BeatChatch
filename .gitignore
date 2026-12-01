@@ -112,3 +112,28 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Local Graphify analysis output
+/graphify-out/
+
+# Secrets and local credentials (never commit)
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.pfx
+secrets*.json
+
+# Save data accidentally written inside the project folder
+*.save
+save*.json
+PlayerSave*
+
+# Unity scene auto-recovery backups (local only)
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta
+
+# Quaternius animal pack: only glTF/ and License.txt are used and committed
+/[Aa]ssets/ThirdParty/Ultimate Animated Animals - July 2021/*~/
+/[Aa]ssets/ThirdParty/Ultimate Animated Animals - July 2021/Preview.*

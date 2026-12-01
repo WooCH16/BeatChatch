@@ -1,0 +1,99 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem.LowLevel;
+
+namespace BeatCatch.Beat
+{
+    // Beat commands and the player's attacks: typed keys, the queued command, attack mode and hits on the monster.
+    public sealed partial class BeatBattleController
+    {
+        // Arrow keys typed one per beat. Each key must land on the next beat of the run. A wrong key, or a beat
+        // that passes with no key, fails the whole command; a stray off-beat press is just ignored.
+        // Once four keys match a pattern the attack is played.
+        private void HandleCommandKeys(int key, double keyInputTime, double now)
+        {
+            // Input is ignored while the monster is down or the ball flies, so the combo waits instead of breaking.
+            bool blocked = Groggy || ballActive;
+            runner.Tick(now, blocked);
+            if (blocked) return;
+            if (key < 0) return;
+            // Judge at the moment the key went down, not at this frame's start: a slow frame would otherwise push it off the beat.
+            double pressAge = Math.Clamp(InputState.currentTime - keyInputTime, 0.0, 0.1);
+            runner.Press(key, now - pressAge);
+        }
+
+        // Every accepted key makes the party pop a little, on the beat; in fever they jump much bigger.
+        private void PulseParty()
+        {
+            float amount = Fever ? 0.35f : 0.18f;
+            playerBody.Pulse(amount);
+            foreach (var u in companions) if (!u.Down) u.Body.Pulse(amount);
+        }
+
+        // Fires the queued command on its response beat (time-based, so pause and clock restarts stay correct).
+        private void TickQueuedCommand(double now)
+        {
+            if (!runner.HasQueued) return;
+            if (Groggy || CurrentPhase != Phase.Play) { runner.CancelQueued(); return; }
+            runner.ExecuteDue(now);
+        }
+
+        // The player shoots by itself every 4 beats (measure beats 0 and 4) while the monster is in range, except while
+        // guarding. The clip starts its shot-frame time early, so the shot leaves on the beat itself.
+        private void TickAutoShot(double now)
+        {
+            // The schedule runs every frame, so becoming able to shoot between beats waits for the next slot.
+            if (!BeatLogic.SwingDue(now, ref swingBeat, config.BeatSec, config.OffsetSec, PlayerShotHitSec)) return;
+            if (!BeatLogic.PlayerShoots(mode) || Groggy || ballActive || MonsterHp <= 0) return;
+            if (MonsterDistance > config.RangedAttackRangeM) return;
+            monster.StartBattle();
+            playerBody.Play("Shoot");
+            shotPending = true;
+            attackUntil = now + 0.45;
+        }
+
+        private void OnCommandExecuted(BeatCommand command, int execBeat, string toast)
+        {
+            // The animals attack from the next measure beat 0 or 4, each then on its own schedule (plus its own lag).
+            int first = BeatLogic.FirstSwingBeat(execBeat);
+            foreach (var u in companions) u.NextSwingBeat = first;
+            if (command.Kind == CommandKind.Defend) playerBody.Flash(new Color(0.3f, 0.8f, 1f), 0.25f);
+            ShowToast(toast, clock.Now);
+            tutorial.CommandExecuted(command.Kind);
+        }
+
+        // Shot frame of the player's shooting animation (event "playerShot").
+        private void OnPlayerAnimEvent(BeatCharacter from, string key)
+        {
+            if (from != playerBody || key != "playerShot" || CurrentPhase != Phase.Play || !Started || Paused) return;
+            if (!shotPending) return;
+            shotPending = false;
+            double now = clock.Now;
+            if (MonsterHp <= 0) return;
+            if (MonsterDistance <= config.RangedAttackRangeM)
+            {
+                effects.Tracer(playerT.position + Vector3.up * 1.2f, monsterT.position + Vector3.up * 1.2f, new Color(1f, 0.9f, 0.3f));
+                ApplyHitOnMonster(now, BeatLogic.PlayerShotDamage, byPlayer: true);
+            }
+            else
+                ShowToast("빗나감", now);
+        }
+
+        // Only the player's blows shake the camera. Nothing staggers the monster: shots and companion blows never did.
+        private void ApplyHitOnMonster(double now, int damage, bool byPlayer)
+        {
+            // Every blow (player and companions) is scaled by the current command's perfect keys and by fever, at hit time.
+            damage = BeatLogic.ScaledDamage(damage, runner.Combo, runner.ModePerfect);
+            MonsterHp = Math.Max(0, MonsterHp - damage);
+            monsterHitTaken = now;
+            monsterBody.Flash(Color.white, 0.15f);
+            effects.HitSprite(monsterT.position);
+            if (byPlayer)
+            {
+                ShakeCamera(now, PlayerHitShakeSec);
+                ShowToast("HIT", now);
+            }
+            if (MonsterHp <= 0) EnterGroggy(now);
+        }
+    }
+}

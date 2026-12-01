@@ -91,13 +91,63 @@ namespace BeatCatch.Input
     ""name"": ""GameInputActions"",
     ""maps"": [
         {
-            ""name"": ""Field"",
-            ""id"": ""7a785129-9079-45d5-ab4d-87a8ea0380ed"",
+            ""name"": ""Beat"",
+            ""id"": ""8454355f-a2ff-4bd1-bc81-02b62ac837bf"",
             ""actions"": [
                 {
-                    ""name"": ""Move"",
+                    ""name"": ""CmdLeft"",
+                    ""type"": ""Button"",
+                    ""id"": ""be286ea5-d97f-42e0-a969-c5dea95c81e5"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""CmdUp"",
+                    ""type"": ""Button"",
+                    ""id"": ""d05e2d62-0420-45c9-9e26-b997bf0fd599"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""CmdRight"",
+                    ""type"": ""Button"",
+                    ""id"": ""c5796b48-e73f-4d82-ba4e-286fcff2ab3c"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""CmdDown"",
+                    ""type"": ""Button"",
+                    ""id"": ""ebb70b5b-73eb-4636-99b0-8665535b3fd6"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Throw"",
+                    ""type"": ""Button"",
+                    ""id"": ""026b255a-a987-4d91-99af-c878357b81c2"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Look"",
                     ""type"": ""Value"",
-                    ""id"": ""f4d82d18-c6d0-46d7-a783-ee94d070311a"",
+                    ""id"": ""905c0c1c-8a49-40d1-8165-d191ead5f925"",
                     ""expectedControlType"": ""Vector2"",
                     ""processors"": """",
                     ""interactions"": """",
@@ -105,9 +155,69 @@ namespace BeatCatch.Input
                     ""priority"": 0
                 },
                 {
-                    ""name"": ""Interact"",
+                    ""name"": ""LookStick"",
+                    ""type"": ""Value"",
+                    ""id"": ""694bdb2e-7517-4df1-adb6-f7938181a110"",
+                    ""expectedControlType"": ""Vector2"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": true,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Pause"",
                     ""type"": ""Button"",
-                    ""id"": ""713ac273-d062-41ff-afaf-cf7014cd675d"",
+                    ""id"": ""efc210e7-fffb-4737-ad28-76e3fd77deaa"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Dex"",
+                    ""type"": ""Button"",
+                    ""id"": ""08543fde-3ea7-4ec6-9276-1074d2295727"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Title"",
+                    ""type"": ""Button"",
+                    ""id"": ""caed3c29-49cf-446c-810b-4ad61c838437"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""StartGame"",
+                    ""type"": ""Button"",
+                    ""id"": ""56931857-1e30-4ed4-b578-e47d8b79f638"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Move"",
+                    ""type"": ""Value"",
+                    ""id"": ""0dba3f0b-78da-413c-a986-d1f04dff3f00"",
+                    ""expectedControlType"": ""Vector2"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": true,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""Run"",
+                    ""type"": ""Button"",
+                    ""id"": ""4b488f66-6a84-44bf-ad3b-4d7c337a7164"",
                     ""expectedControlType"": ""Button"",
                     ""processors"": """",
                     ""interactions"": """",
@@ -117,8 +227,272 @@ namespace BeatCatch.Input
             ],
             ""bindings"": [
                 {
+                    ""name"": """",
+                    ""id"": ""fd512eaf-ffb7-40b4-b1d9-d5147d9a5fa5"",
+                    ""path"": ""<Keyboard>/leftArrow"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""KeyboardMouse"",
+                    ""action"": ""CmdLeft"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""092146c0-6e27-46e3-99a2-8fcb10f9c40c"",
+                    ""path"": ""<Gamepad>/dpad/left"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Gamepad"",
+                    ""action"": ""CmdLeft"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""ff8258c8-9b73-41b8-aa64-019b5a67c7b3"",
+                    ""path"": ""<Gamepad>/buttonWest"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Gamepad"",
+                    ""action"": ""CmdLeft"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""f6bf3528-43bc-4dfc-b32e-341d2c54ab77"",
+                    ""path"": ""<Keyboard>/upArrow"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""KeyboardMouse"",
+                    ""action"": ""CmdUp"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""f066768c-4782-42b4-95a3-a509f947be53"",
+                    ""path"": ""<Gamepad>/dpad/up"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Gamepad"",
+                    ""action"": ""CmdUp"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""3bdcbe44-cdd6-4d0b-af0e-fa3f14a7f56a"",
+                    ""path"": ""<Gamepad>/buttonNorth"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Gamepad"",
+                    ""action"": ""CmdUp"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""83f2f467-46b1-4cb0-87cc-1ab11343c9da"",
+                    ""path"": ""<Keyboard>/rightArrow"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""KeyboardMouse"",
+                    ""action"": ""CmdRight"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""2119a7ca-cdd2-445d-990c-b5f70b14c2b4"",
+                    ""path"": ""<Gamepad>/dpad/right"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Gamepad"",
+                    ""action"": ""CmdRight"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""229bff3b-8d69-4816-9427-5788820bdfbf"",
+                    ""path"": ""<Gamepad>/buttonEast"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Gamepad"",
+                    ""action"": ""CmdRight"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""ce91a4c0-9797-4fab-89fd-e8b4ffcfd850"",
+                    ""path"": ""<Keyboard>/downArrow"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""KeyboardMouse"",
+                    ""action"": ""CmdDown"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""3bc46f3b-7377-4afe-900c-122c71a8f625"",
+                    ""path"": ""<Gamepad>/dpad/down"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Gamepad"",
+                    ""action"": ""CmdDown"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""f21bbf64-e4eb-4caf-8bc2-4809ac8ed8d0"",
+                    ""path"": ""<Gamepad>/buttonSouth"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Gamepad"",
+                    ""action"": ""CmdDown"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""5c9d3eb8-979e-49e6-86ff-b9762610b1d6"",
+                    ""path"": ""<Mouse>/leftButton"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""KeyboardMouse"",
+                    ""action"": ""Throw"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""ef032d8f-e34b-4120-af97-d453b54b5230"",
+                    ""path"": ""<Gamepad>/rightTrigger"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Gamepad"",
+                    ""action"": ""Throw"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""414fa0a1-0a4c-4cbf-98d8-bdd6b481835d"",
+                    ""path"": ""<Mouse>/delta"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""KeyboardMouse"",
+                    ""action"": ""Look"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""ec0fd211-aca1-4ef6-991c-8f83a60e5ba9"",
+                    ""path"": ""<Gamepad>/rightStick"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Gamepad"",
+                    ""action"": ""LookStick"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""67bad5e2-b4e6-4ae5-a01e-c4b6fa7c8eb0"",
+                    ""path"": ""<Keyboard>/p"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""KeyboardMouse"",
+                    ""action"": ""Pause"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""a227523b-6e74-4ce4-8cc1-f12c3e9464dd"",
+                    ""path"": ""<Gamepad>/start"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Gamepad"",
+                    ""action"": ""Pause"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""014dc494-d529-48eb-b49c-fe5ad48e6696"",
+                    ""path"": ""<Keyboard>/escape"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""KeyboardMouse"",
+                    ""action"": ""Dex"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""fadcdb2c-31db-426e-bbed-6110d10f579d"",
+                    ""path"": ""<Gamepad>/select"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Gamepad"",
+                    ""action"": ""Dex"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""c9b4fd2a-6d4f-4ea7-892d-3ab47e225dd4"",
+                    ""path"": ""<Keyboard>/tab"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""KeyboardMouse"",
+                    ""action"": ""Title"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""641a58c0-3449-4be4-93fe-e4417ee56ed2"",
+                    ""path"": ""<Keyboard>/enter"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""KeyboardMouse"",
+                    ""action"": ""StartGame"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""0f9913a9-6652-4b8a-ad04-fec15454f65a"",
+                    ""path"": ""<Keyboard>/space"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""KeyboardMouse"",
+                    ""action"": ""StartGame"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""f6d9a1af-8cb8-44e8-8025-339f57c02c23"",
+                    ""path"": ""<Gamepad>/buttonSouth"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Gamepad"",
+                    ""action"": ""StartGame"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
                     ""name"": ""WASD"",
-                    ""id"": ""890eeb79-f385-41c3-ba19-6f18aeaf68e0"",
+                    ""id"": ""04ebde52-1491-4e9a-ac0a-fe9ec8b1a13f"",
                     ""path"": ""2DVector"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -129,7 +503,7 @@ namespace BeatCatch.Input
                 },
                 {
                     ""name"": ""up"",
-                    ""id"": ""a26e7452-1be6-42ac-9295-eefca3813262"",
+                    ""id"": ""0fca9bea-8a80-4e39-9081-d6139c1866f8"",
                     ""path"": ""<Keyboard>/w"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -140,7 +514,7 @@ namespace BeatCatch.Input
                 },
                 {
                     ""name"": ""down"",
-                    ""id"": ""e07aad03-cbdd-4f05-833b-5ffec9764b07"",
+                    ""id"": ""a4760f4c-bb53-483a-b60a-5842666fc60f"",
                     ""path"": ""<Keyboard>/s"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -151,7 +525,7 @@ namespace BeatCatch.Input
                 },
                 {
                     ""name"": ""left"",
-                    ""id"": ""ee2caa2a-75f6-4902-8c6b-d392a0c13f0c"",
+                    ""id"": ""54d8955b-00c8-4f7c-990a-009e4fac8ef4"",
                     ""path"": ""<Keyboard>/a"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -162,7 +536,7 @@ namespace BeatCatch.Input
                 },
                 {
                     ""name"": ""right"",
-                    ""id"": ""320271f1-fbcc-4755-87ff-916e2b30e1fe"",
+                    ""id"": ""7a873967-a065-41c0-b608-e63c5ed8116b"",
                     ""path"": ""<Keyboard>/d"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -173,91 +547,45 @@ namespace BeatCatch.Input
                 },
                 {
                     ""name"": """",
-                    ""id"": ""470dbe14-dfe6-4ffa-8fee-36d3d48e4e1e"",
-                    ""path"": ""<Keyboard>/e"",
+                    ""id"": ""df0e7b53-63da-4c5f-8b75-674fbeb9f87a"",
+                    ""path"": ""<Gamepad>/leftStick"",
                     ""interactions"": """",
                     ""processors"": """",
-                    ""groups"": ""KeyboardMouse"",
-                    ""action"": ""Interact"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
-                }
-            ]
-        },
-        {
-            ""name"": ""Rhythm"",
-            ""id"": ""d3b516aa-146e-4b38-92aa-4e5ab9b5445f"",
-            ""actions"": [
-                {
-                    ""name"": ""Beat"",
-                    ""type"": ""Button"",
-                    ""id"": ""8aceed7c-fa6b-49fa-9278-c9645532a920"",
-                    ""expectedControlType"": ""Button"",
-                    ""processors"": """",
-                    ""interactions"": """",
-                    ""initialStateCheck"": false,
-                    ""priority"": 0
-                },
-                {
-                    ""name"": ""Capture"",
-                    ""type"": ""Button"",
-                    ""id"": ""7bc31d00-ef7a-40da-a716-074bb03bc538"",
-                    ""expectedControlType"": ""Button"",
-                    ""processors"": """",
-                    ""interactions"": """",
-                    ""initialStateCheck"": false,
-                    ""priority"": 0
-                }
-            ],
-            ""bindings"": [
-                {
-                    ""name"": """",
-                    ""id"": ""29f39c30-8eff-498f-b3fe-011da9b2b909"",
-                    ""path"": ""<Keyboard>/z"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": ""KeyboardMouse"",
-                    ""action"": ""Beat"",
+                    ""groups"": ""Gamepad"",
+                    ""action"": ""Move"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
                 {
                     ""name"": """",
-                    ""id"": ""c57a26d9-148c-4a12-adfc-1625ae06cfce"",
-                    ""path"": ""<Keyboard>/x"",
+                    ""id"": ""e44bc22d-b0b0-44b9-b0f9-361021c98ecb"",
+                    ""path"": ""<Keyboard>/leftShift"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""KeyboardMouse"",
-                    ""action"": ""Capture"",
+                    ""action"": ""Run"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
-                }
-            ]
-        },
-        {
-            ""name"": ""Common"",
-            ""id"": ""d71d9369-7ff4-4c34-82f7-afda074305e1"",
-            ""actions"": [
-                {
-                    ""name"": ""Pause"",
-                    ""type"": ""Button"",
-                    ""id"": ""734871bc-ea78-4346-8a6a-9a264161a096"",
-                    ""expectedControlType"": ""Button"",
-                    ""processors"": """",
-                    ""interactions"": """",
-                    ""initialStateCheck"": false,
-                    ""priority"": 0
-                }
-            ],
-            ""bindings"": [
+                },
                 {
                     ""name"": """",
-                    ""id"": ""830c307b-ffe3-4070-9108-db1abab57534"",
-                    ""path"": ""<Keyboard>/escape"",
+                    ""id"": ""d73d345a-b0f4-4e9f-a390-7c11782e786d"",
+                    ""path"": ""<Keyboard>/rightShift"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""KeyboardMouse"",
-                    ""action"": ""Pause"",
+                    ""action"": ""Run"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""9bb48f67-596a-43b7-96d8-03df19ff4597"",
+                    ""path"": ""<Gamepad>/leftStickPress"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Gamepad"",
+                    ""action"": ""Run"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -458,20 +786,35 @@ namespace BeatCatch.Input
                     ""isOR"": false
                 }
             ]
+        },
+        {
+            ""name"": ""Gamepad"",
+            ""bindingGroup"": ""Gamepad"",
+            ""devices"": [
+                {
+                    ""devicePath"": ""<Gamepad>"",
+                    ""isOptional"": false,
+                    ""isOR"": false
+                }
+            ]
         }
     ]
 }");
-            // Field
-            m_Field = asset.FindActionMap("Field", throwIfNotFound: true);
-            m_Field_Move = m_Field.FindAction("Move", throwIfNotFound: true);
-            m_Field_Interact = m_Field.FindAction("Interact", throwIfNotFound: true);
-            // Rhythm
-            m_Rhythm = asset.FindActionMap("Rhythm", throwIfNotFound: true);
-            m_Rhythm_Beat = m_Rhythm.FindAction("Beat", throwIfNotFound: true);
-            m_Rhythm_Capture = m_Rhythm.FindAction("Capture", throwIfNotFound: true);
-            // Common
-            m_Common = asset.FindActionMap("Common", throwIfNotFound: true);
-            m_Common_Pause = m_Common.FindAction("Pause", throwIfNotFound: true);
+            // Beat
+            m_Beat = asset.FindActionMap("Beat", throwIfNotFound: true);
+            m_Beat_CmdLeft = m_Beat.FindAction("CmdLeft", throwIfNotFound: true);
+            m_Beat_CmdUp = m_Beat.FindAction("CmdUp", throwIfNotFound: true);
+            m_Beat_CmdRight = m_Beat.FindAction("CmdRight", throwIfNotFound: true);
+            m_Beat_CmdDown = m_Beat.FindAction("CmdDown", throwIfNotFound: true);
+            m_Beat_Throw = m_Beat.FindAction("Throw", throwIfNotFound: true);
+            m_Beat_Look = m_Beat.FindAction("Look", throwIfNotFound: true);
+            m_Beat_LookStick = m_Beat.FindAction("LookStick", throwIfNotFound: true);
+            m_Beat_Pause = m_Beat.FindAction("Pause", throwIfNotFound: true);
+            m_Beat_Dex = m_Beat.FindAction("Dex", throwIfNotFound: true);
+            m_Beat_Title = m_Beat.FindAction("Title", throwIfNotFound: true);
+            m_Beat_StartGame = m_Beat.FindAction("StartGame", throwIfNotFound: true);
+            m_Beat_Move = m_Beat.FindAction("Move", throwIfNotFound: true);
+            m_Beat_Run = m_Beat.FindAction("Run", throwIfNotFound: true);
             // UI
             m_UI = asset.FindActionMap("UI", throwIfNotFound: true);
             m_UI_Navigate = m_UI.FindAction("Navigate", throwIfNotFound: true);
@@ -484,9 +827,7 @@ namespace BeatCatch.Input
 
         ~@GameInputActions()
         {
-            UnityEngine.Debug.Assert(!m_Field.enabled, "This will cause a leak and performance issues, GameInputActions.Field.Disable() has not been called.");
-            UnityEngine.Debug.Assert(!m_Rhythm.enabled, "This will cause a leak and performance issues, GameInputActions.Rhythm.Disable() has not been called.");
-            UnityEngine.Debug.Assert(!m_Common.enabled, "This will cause a leak and performance issues, GameInputActions.Common.Disable() has not been called.");
+            UnityEngine.Debug.Assert(!m_Beat.enabled, "This will cause a leak and performance issues, GameInputActions.Beat.Disable() has not been called.");
             UnityEngine.Debug.Assert(!m_UI.enabled, "This will cause a leak and performance issues, GameInputActions.UI.Disable() has not been called.");
         }
 
@@ -560,34 +901,89 @@ namespace BeatCatch.Input
             return asset.FindBinding(bindingMask, out action);
         }
 
-        // Field
-        private readonly InputActionMap m_Field;
-        private List<IFieldActions> m_FieldActionsCallbackInterfaces = new List<IFieldActions>();
-        private readonly InputAction m_Field_Move;
-        private readonly InputAction m_Field_Interact;
+        // Beat
+        private readonly InputActionMap m_Beat;
+        private List<IBeatActions> m_BeatActionsCallbackInterfaces = new List<IBeatActions>();
+        private readonly InputAction m_Beat_CmdLeft;
+        private readonly InputAction m_Beat_CmdUp;
+        private readonly InputAction m_Beat_CmdRight;
+        private readonly InputAction m_Beat_CmdDown;
+        private readonly InputAction m_Beat_Throw;
+        private readonly InputAction m_Beat_Look;
+        private readonly InputAction m_Beat_LookStick;
+        private readonly InputAction m_Beat_Pause;
+        private readonly InputAction m_Beat_Dex;
+        private readonly InputAction m_Beat_Title;
+        private readonly InputAction m_Beat_StartGame;
+        private readonly InputAction m_Beat_Move;
+        private readonly InputAction m_Beat_Run;
         /// <summary>
-        /// Provides access to input actions defined in input action map "Field".
+        /// Provides access to input actions defined in input action map "Beat".
         /// </summary>
-        public struct FieldActions
+        public struct BeatActions
         {
             private @GameInputActions m_Wrapper;
 
             /// <summary>
             /// Construct a new instance of the input action map wrapper class.
             /// </summary>
-            public FieldActions(@GameInputActions wrapper) { m_Wrapper = wrapper; }
+            public BeatActions(@GameInputActions wrapper) { m_Wrapper = wrapper; }
             /// <summary>
-            /// Provides access to the underlying input action "Field/Move".
+            /// Provides access to the underlying input action "Beat/CmdLeft".
             /// </summary>
-            public InputAction @Move => m_Wrapper.m_Field_Move;
+            public InputAction @CmdLeft => m_Wrapper.m_Beat_CmdLeft;
             /// <summary>
-            /// Provides access to the underlying input action "Field/Interact".
+            /// Provides access to the underlying input action "Beat/CmdUp".
             /// </summary>
-            public InputAction @Interact => m_Wrapper.m_Field_Interact;
+            public InputAction @CmdUp => m_Wrapper.m_Beat_CmdUp;
+            /// <summary>
+            /// Provides access to the underlying input action "Beat/CmdRight".
+            /// </summary>
+            public InputAction @CmdRight => m_Wrapper.m_Beat_CmdRight;
+            /// <summary>
+            /// Provides access to the underlying input action "Beat/CmdDown".
+            /// </summary>
+            public InputAction @CmdDown => m_Wrapper.m_Beat_CmdDown;
+            /// <summary>
+            /// Provides access to the underlying input action "Beat/Throw".
+            /// </summary>
+            public InputAction @Throw => m_Wrapper.m_Beat_Throw;
+            /// <summary>
+            /// Provides access to the underlying input action "Beat/Look".
+            /// </summary>
+            public InputAction @Look => m_Wrapper.m_Beat_Look;
+            /// <summary>
+            /// Provides access to the underlying input action "Beat/LookStick".
+            /// </summary>
+            public InputAction @LookStick => m_Wrapper.m_Beat_LookStick;
+            /// <summary>
+            /// Provides access to the underlying input action "Beat/Pause".
+            /// </summary>
+            public InputAction @Pause => m_Wrapper.m_Beat_Pause;
+            /// <summary>
+            /// Provides access to the underlying input action "Beat/Dex".
+            /// </summary>
+            public InputAction @Dex => m_Wrapper.m_Beat_Dex;
+            /// <summary>
+            /// Provides access to the underlying input action "Beat/Title".
+            /// </summary>
+            public InputAction @Title => m_Wrapper.m_Beat_Title;
+            /// <summary>
+            /// Provides access to the underlying input action "Beat/StartGame".
+            /// </summary>
+            public InputAction @StartGame => m_Wrapper.m_Beat_StartGame;
+            /// <summary>
+            /// Provides access to the underlying input action "Beat/Move".
+            /// </summary>
+            public InputAction @Move => m_Wrapper.m_Beat_Move;
+            /// <summary>
+            /// Provides access to the underlying input action "Beat/Run".
+            /// </summary>
+            public InputAction @Run => m_Wrapper.m_Beat_Run;
             /// <summary>
             /// Provides access to the underlying input action map instance.
             /// </summary>
-            public InputActionMap Get() { return m_Wrapper.m_Field; }
+            public InputActionMap Get() { return m_Wrapper.m_Beat; }
             /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Enable()" />
             public void Enable() { Get().Enable(); }
             /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Disable()" />
@@ -595,9 +991,9 @@ namespace BeatCatch.Input
             /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.enabled" />
             public bool enabled => Get().enabled;
             /// <summary>
-            /// Implicitly converts an <see ref="FieldActions" /> to an <see ref="InputActionMap" /> instance.
+            /// Implicitly converts an <see ref="BeatActions" /> to an <see ref="InputActionMap" /> instance.
             /// </summary>
-            public static implicit operator InputActionMap(FieldActions set) { return set.Get(); }
+            public static implicit operator InputActionMap(BeatActions set) { return set.Get(); }
             /// <summary>
             /// Adds <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
             /// </summary>
@@ -605,223 +1001,50 @@ namespace BeatCatch.Input
             /// <remarks>
             /// If <paramref name="instance" /> is <c>null</c> or <paramref name="instance"/> have already been added this method does nothing.
             /// </remarks>
-            /// <seealso cref="FieldActions" />
-            public void AddCallbacks(IFieldActions instance)
+            /// <seealso cref="BeatActions" />
+            public void AddCallbacks(IBeatActions instance)
             {
-                if (instance == null || m_Wrapper.m_FieldActionsCallbackInterfaces.Contains(instance)) return;
-                m_Wrapper.m_FieldActionsCallbackInterfaces.Add(instance);
-                @Move.started += instance.OnMove;
-                @Move.performed += instance.OnMove;
-                @Move.canceled += instance.OnMove;
-                @Interact.started += instance.OnInteract;
-                @Interact.performed += instance.OnInteract;
-                @Interact.canceled += instance.OnInteract;
-            }
-
-            /// <summary>
-            /// Removes <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
-            /// </summary>
-            /// <remarks>
-            /// Calling this method when <paramref name="instance" /> have not previously been registered has no side-effects.
-            /// </remarks>
-            /// <seealso cref="FieldActions" />
-            private void UnregisterCallbacks(IFieldActions instance)
-            {
-                @Move.started -= instance.OnMove;
-                @Move.performed -= instance.OnMove;
-                @Move.canceled -= instance.OnMove;
-                @Interact.started -= instance.OnInteract;
-                @Interact.performed -= instance.OnInteract;
-                @Interact.canceled -= instance.OnInteract;
-            }
-
-            /// <summary>
-            /// Unregisters <param cref="instance" /> and unregisters all input action callbacks via <see cref="FieldActions.UnregisterCallbacks(IFieldActions)" />.
-            /// </summary>
-            /// <seealso cref="FieldActions.UnregisterCallbacks(IFieldActions)" />
-            public void RemoveCallbacks(IFieldActions instance)
-            {
-                if (m_Wrapper.m_FieldActionsCallbackInterfaces.Remove(instance))
-                    UnregisterCallbacks(instance);
-            }
-
-            /// <summary>
-            /// Replaces all existing callback instances and previously registered input action callbacks associated with them with callbacks provided via <param cref="instance" />.
-            /// </summary>
-            /// <remarks>
-            /// If <paramref name="instance" /> is <c>null</c>, calling this method will only unregister all existing callbacks but not register any new callbacks.
-            /// </remarks>
-            /// <seealso cref="FieldActions.AddCallbacks(IFieldActions)" />
-            /// <seealso cref="FieldActions.RemoveCallbacks(IFieldActions)" />
-            /// <seealso cref="FieldActions.UnregisterCallbacks(IFieldActions)" />
-            public void SetCallbacks(IFieldActions instance)
-            {
-                foreach (var item in m_Wrapper.m_FieldActionsCallbackInterfaces)
-                    UnregisterCallbacks(item);
-                m_Wrapper.m_FieldActionsCallbackInterfaces.Clear();
-                AddCallbacks(instance);
-            }
-        }
-        /// <summary>
-        /// Provides a new <see cref="FieldActions" /> instance referencing this action map.
-        /// </summary>
-        public FieldActions @Field => new FieldActions(this);
-
-        // Rhythm
-        private readonly InputActionMap m_Rhythm;
-        private List<IRhythmActions> m_RhythmActionsCallbackInterfaces = new List<IRhythmActions>();
-        private readonly InputAction m_Rhythm_Beat;
-        private readonly InputAction m_Rhythm_Capture;
-        /// <summary>
-        /// Provides access to input actions defined in input action map "Rhythm".
-        /// </summary>
-        public struct RhythmActions
-        {
-            private @GameInputActions m_Wrapper;
-
-            /// <summary>
-            /// Construct a new instance of the input action map wrapper class.
-            /// </summary>
-            public RhythmActions(@GameInputActions wrapper) { m_Wrapper = wrapper; }
-            /// <summary>
-            /// Provides access to the underlying input action "Rhythm/Beat".
-            /// </summary>
-            public InputAction @Beat => m_Wrapper.m_Rhythm_Beat;
-            /// <summary>
-            /// Provides access to the underlying input action "Rhythm/Capture".
-            /// </summary>
-            public InputAction @Capture => m_Wrapper.m_Rhythm_Capture;
-            /// <summary>
-            /// Provides access to the underlying input action map instance.
-            /// </summary>
-            public InputActionMap Get() { return m_Wrapper.m_Rhythm; }
-            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Enable()" />
-            public void Enable() { Get().Enable(); }
-            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Disable()" />
-            public void Disable() { Get().Disable(); }
-            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.enabled" />
-            public bool enabled => Get().enabled;
-            /// <summary>
-            /// Implicitly converts an <see ref="RhythmActions" /> to an <see ref="InputActionMap" /> instance.
-            /// </summary>
-            public static implicit operator InputActionMap(RhythmActions set) { return set.Get(); }
-            /// <summary>
-            /// Adds <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
-            /// </summary>
-            /// <param name="instance">Callback instance.</param>
-            /// <remarks>
-            /// If <paramref name="instance" /> is <c>null</c> or <paramref name="instance"/> have already been added this method does nothing.
-            /// </remarks>
-            /// <seealso cref="RhythmActions" />
-            public void AddCallbacks(IRhythmActions instance)
-            {
-                if (instance == null || m_Wrapper.m_RhythmActionsCallbackInterfaces.Contains(instance)) return;
-                m_Wrapper.m_RhythmActionsCallbackInterfaces.Add(instance);
-                @Beat.started += instance.OnBeat;
-                @Beat.performed += instance.OnBeat;
-                @Beat.canceled += instance.OnBeat;
-                @Capture.started += instance.OnCapture;
-                @Capture.performed += instance.OnCapture;
-                @Capture.canceled += instance.OnCapture;
-            }
-
-            /// <summary>
-            /// Removes <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
-            /// </summary>
-            /// <remarks>
-            /// Calling this method when <paramref name="instance" /> have not previously been registered has no side-effects.
-            /// </remarks>
-            /// <seealso cref="RhythmActions" />
-            private void UnregisterCallbacks(IRhythmActions instance)
-            {
-                @Beat.started -= instance.OnBeat;
-                @Beat.performed -= instance.OnBeat;
-                @Beat.canceled -= instance.OnBeat;
-                @Capture.started -= instance.OnCapture;
-                @Capture.performed -= instance.OnCapture;
-                @Capture.canceled -= instance.OnCapture;
-            }
-
-            /// <summary>
-            /// Unregisters <param cref="instance" /> and unregisters all input action callbacks via <see cref="RhythmActions.UnregisterCallbacks(IRhythmActions)" />.
-            /// </summary>
-            /// <seealso cref="RhythmActions.UnregisterCallbacks(IRhythmActions)" />
-            public void RemoveCallbacks(IRhythmActions instance)
-            {
-                if (m_Wrapper.m_RhythmActionsCallbackInterfaces.Remove(instance))
-                    UnregisterCallbacks(instance);
-            }
-
-            /// <summary>
-            /// Replaces all existing callback instances and previously registered input action callbacks associated with them with callbacks provided via <param cref="instance" />.
-            /// </summary>
-            /// <remarks>
-            /// If <paramref name="instance" /> is <c>null</c>, calling this method will only unregister all existing callbacks but not register any new callbacks.
-            /// </remarks>
-            /// <seealso cref="RhythmActions.AddCallbacks(IRhythmActions)" />
-            /// <seealso cref="RhythmActions.RemoveCallbacks(IRhythmActions)" />
-            /// <seealso cref="RhythmActions.UnregisterCallbacks(IRhythmActions)" />
-            public void SetCallbacks(IRhythmActions instance)
-            {
-                foreach (var item in m_Wrapper.m_RhythmActionsCallbackInterfaces)
-                    UnregisterCallbacks(item);
-                m_Wrapper.m_RhythmActionsCallbackInterfaces.Clear();
-                AddCallbacks(instance);
-            }
-        }
-        /// <summary>
-        /// Provides a new <see cref="RhythmActions" /> instance referencing this action map.
-        /// </summary>
-        public RhythmActions @Rhythm => new RhythmActions(this);
-
-        // Common
-        private readonly InputActionMap m_Common;
-        private List<ICommonActions> m_CommonActionsCallbackInterfaces = new List<ICommonActions>();
-        private readonly InputAction m_Common_Pause;
-        /// <summary>
-        /// Provides access to input actions defined in input action map "Common".
-        /// </summary>
-        public struct CommonActions
-        {
-            private @GameInputActions m_Wrapper;
-
-            /// <summary>
-            /// Construct a new instance of the input action map wrapper class.
-            /// </summary>
-            public CommonActions(@GameInputActions wrapper) { m_Wrapper = wrapper; }
-            /// <summary>
-            /// Provides access to the underlying input action "Common/Pause".
-            /// </summary>
-            public InputAction @Pause => m_Wrapper.m_Common_Pause;
-            /// <summary>
-            /// Provides access to the underlying input action map instance.
-            /// </summary>
-            public InputActionMap Get() { return m_Wrapper.m_Common; }
-            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Enable()" />
-            public void Enable() { Get().Enable(); }
-            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Disable()" />
-            public void Disable() { Get().Disable(); }
-            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.enabled" />
-            public bool enabled => Get().enabled;
-            /// <summary>
-            /// Implicitly converts an <see ref="CommonActions" /> to an <see ref="InputActionMap" /> instance.
-            /// </summary>
-            public static implicit operator InputActionMap(CommonActions set) { return set.Get(); }
-            /// <summary>
-            /// Adds <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
-            /// </summary>
-            /// <param name="instance">Callback instance.</param>
-            /// <remarks>
-            /// If <paramref name="instance" /> is <c>null</c> or <paramref name="instance"/> have already been added this method does nothing.
-            /// </remarks>
-            /// <seealso cref="CommonActions" />
-            public void AddCallbacks(ICommonActions instance)
-            {
-                if (instance == null || m_Wrapper.m_CommonActionsCallbackInterfaces.Contains(instance)) return;
-                m_Wrapper.m_CommonActionsCallbackInterfaces.Add(instance);
+                if (instance == null || m_Wrapper.m_BeatActionsCallbackInterfaces.Contains(instance)) return;
+                m_Wrapper.m_BeatActionsCallbackInterfaces.Add(instance);
+                @CmdLeft.started += instance.OnCmdLeft;
+                @CmdLeft.performed += instance.OnCmdLeft;
+                @CmdLeft.canceled += instance.OnCmdLeft;
+                @CmdUp.started += instance.OnCmdUp;
+                @CmdUp.performed += instance.OnCmdUp;
+                @CmdUp.canceled += instance.OnCmdUp;
+                @CmdRight.started += instance.OnCmdRight;
+                @CmdRight.performed += instance.OnCmdRight;
+                @CmdRight.canceled += instance.OnCmdRight;
+                @CmdDown.started += instance.OnCmdDown;
+                @CmdDown.performed += instance.OnCmdDown;
+                @CmdDown.canceled += instance.OnCmdDown;
+                @Throw.started += instance.OnThrow;
+                @Throw.performed += instance.OnThrow;
+                @Throw.canceled += instance.OnThrow;
+                @Look.started += instance.OnLook;
+                @Look.performed += instance.OnLook;
+                @Look.canceled += instance.OnLook;
+                @LookStick.started += instance.OnLookStick;
+                @LookStick.performed += instance.OnLookStick;
+                @LookStick.canceled += instance.OnLookStick;
                 @Pause.started += instance.OnPause;
                 @Pause.performed += instance.OnPause;
                 @Pause.canceled += instance.OnPause;
+                @Dex.started += instance.OnDex;
+                @Dex.performed += instance.OnDex;
+                @Dex.canceled += instance.OnDex;
+                @Title.started += instance.OnTitle;
+                @Title.performed += instance.OnTitle;
+                @Title.canceled += instance.OnTitle;
+                @StartGame.started += instance.OnStartGame;
+                @StartGame.performed += instance.OnStartGame;
+                @StartGame.canceled += instance.OnStartGame;
+                @Move.started += instance.OnMove;
+                @Move.performed += instance.OnMove;
+                @Move.canceled += instance.OnMove;
+                @Run.started += instance.OnRun;
+                @Run.performed += instance.OnRun;
+                @Run.canceled += instance.OnRun;
             }
 
             /// <summary>
@@ -830,21 +1053,57 @@ namespace BeatCatch.Input
             /// <remarks>
             /// Calling this method when <paramref name="instance" /> have not previously been registered has no side-effects.
             /// </remarks>
-            /// <seealso cref="CommonActions" />
-            private void UnregisterCallbacks(ICommonActions instance)
+            /// <seealso cref="BeatActions" />
+            private void UnregisterCallbacks(IBeatActions instance)
             {
+                @CmdLeft.started -= instance.OnCmdLeft;
+                @CmdLeft.performed -= instance.OnCmdLeft;
+                @CmdLeft.canceled -= instance.OnCmdLeft;
+                @CmdUp.started -= instance.OnCmdUp;
+                @CmdUp.performed -= instance.OnCmdUp;
+                @CmdUp.canceled -= instance.OnCmdUp;
+                @CmdRight.started -= instance.OnCmdRight;
+                @CmdRight.performed -= instance.OnCmdRight;
+                @CmdRight.canceled -= instance.OnCmdRight;
+                @CmdDown.started -= instance.OnCmdDown;
+                @CmdDown.performed -= instance.OnCmdDown;
+                @CmdDown.canceled -= instance.OnCmdDown;
+                @Throw.started -= instance.OnThrow;
+                @Throw.performed -= instance.OnThrow;
+                @Throw.canceled -= instance.OnThrow;
+                @Look.started -= instance.OnLook;
+                @Look.performed -= instance.OnLook;
+                @Look.canceled -= instance.OnLook;
+                @LookStick.started -= instance.OnLookStick;
+                @LookStick.performed -= instance.OnLookStick;
+                @LookStick.canceled -= instance.OnLookStick;
                 @Pause.started -= instance.OnPause;
                 @Pause.performed -= instance.OnPause;
                 @Pause.canceled -= instance.OnPause;
+                @Dex.started -= instance.OnDex;
+                @Dex.performed -= instance.OnDex;
+                @Dex.canceled -= instance.OnDex;
+                @Title.started -= instance.OnTitle;
+                @Title.performed -= instance.OnTitle;
+                @Title.canceled -= instance.OnTitle;
+                @StartGame.started -= instance.OnStartGame;
+                @StartGame.performed -= instance.OnStartGame;
+                @StartGame.canceled -= instance.OnStartGame;
+                @Move.started -= instance.OnMove;
+                @Move.performed -= instance.OnMove;
+                @Move.canceled -= instance.OnMove;
+                @Run.started -= instance.OnRun;
+                @Run.performed -= instance.OnRun;
+                @Run.canceled -= instance.OnRun;
             }
 
             /// <summary>
-            /// Unregisters <param cref="instance" /> and unregisters all input action callbacks via <see cref="CommonActions.UnregisterCallbacks(ICommonActions)" />.
+            /// Unregisters <param cref="instance" /> and unregisters all input action callbacks via <see cref="BeatActions.UnregisterCallbacks(IBeatActions)" />.
             /// </summary>
-            /// <seealso cref="CommonActions.UnregisterCallbacks(ICommonActions)" />
-            public void RemoveCallbacks(ICommonActions instance)
+            /// <seealso cref="BeatActions.UnregisterCallbacks(IBeatActions)" />
+            public void RemoveCallbacks(IBeatActions instance)
             {
-                if (m_Wrapper.m_CommonActionsCallbackInterfaces.Remove(instance))
+                if (m_Wrapper.m_BeatActionsCallbackInterfaces.Remove(instance))
                     UnregisterCallbacks(instance);
             }
 
@@ -854,21 +1113,21 @@ namespace BeatCatch.Input
             /// <remarks>
             /// If <paramref name="instance" /> is <c>null</c>, calling this method will only unregister all existing callbacks but not register any new callbacks.
             /// </remarks>
-            /// <seealso cref="CommonActions.AddCallbacks(ICommonActions)" />
-            /// <seealso cref="CommonActions.RemoveCallbacks(ICommonActions)" />
-            /// <seealso cref="CommonActions.UnregisterCallbacks(ICommonActions)" />
-            public void SetCallbacks(ICommonActions instance)
+            /// <seealso cref="BeatActions.AddCallbacks(IBeatActions)" />
+            /// <seealso cref="BeatActions.RemoveCallbacks(IBeatActions)" />
+            /// <seealso cref="BeatActions.UnregisterCallbacks(IBeatActions)" />
+            public void SetCallbacks(IBeatActions instance)
             {
-                foreach (var item in m_Wrapper.m_CommonActionsCallbackInterfaces)
+                foreach (var item in m_Wrapper.m_BeatActionsCallbackInterfaces)
                     UnregisterCallbacks(item);
-                m_Wrapper.m_CommonActionsCallbackInterfaces.Clear();
+                m_Wrapper.m_BeatActionsCallbackInterfaces.Clear();
                 AddCallbacks(instance);
             }
         }
         /// <summary>
-        /// Provides a new <see cref="CommonActions" /> instance referencing this action map.
+        /// Provides a new <see cref="BeatActions" /> instance referencing this action map.
         /// </summary>
-        public CommonActions @Common => new CommonActions(this);
+        public BeatActions @Beat => new BeatActions(this);
 
         // UI
         private readonly InputActionMap m_UI;
@@ -1033,13 +1292,103 @@ namespace BeatCatch.Input
                 return asset.controlSchemes[m_KeyboardMouseSchemeIndex];
             }
         }
+        private int m_GamepadSchemeIndex = -1;
         /// <summary>
-        /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Field" which allows adding and removing callbacks.
+        /// Provides access to the input control scheme.
         /// </summary>
-        /// <seealso cref="FieldActions.AddCallbacks(IFieldActions)" />
-        /// <seealso cref="FieldActions.RemoveCallbacks(IFieldActions)" />
-        public interface IFieldActions
+        /// <seealso cref="UnityEngine.InputSystem.InputControlScheme" />
+        public InputControlScheme GamepadScheme
         {
+            get
+            {
+                if (m_GamepadSchemeIndex == -1) m_GamepadSchemeIndex = asset.FindControlSchemeIndex("Gamepad");
+                return asset.controlSchemes[m_GamepadSchemeIndex];
+            }
+        }
+        /// <summary>
+        /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Beat" which allows adding and removing callbacks.
+        /// </summary>
+        /// <seealso cref="BeatActions.AddCallbacks(IBeatActions)" />
+        /// <seealso cref="BeatActions.RemoveCallbacks(IBeatActions)" />
+        public interface IBeatActions
+        {
+            /// <summary>
+            /// Method invoked when associated input action "CmdLeft" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnCmdLeft(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "CmdUp" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnCmdUp(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "CmdRight" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnCmdRight(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "CmdDown" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnCmdDown(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Throw" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnThrow(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Look" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnLook(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "LookStick" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnLookStick(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Pause" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnPause(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Dex" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnDex(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Title" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnTitle(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "StartGame" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnStartGame(InputAction.CallbackContext context);
             /// <summary>
             /// Method invoked when associated input action "Move" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
             /// </summary>
@@ -1048,49 +1397,12 @@ namespace BeatCatch.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnMove(InputAction.CallbackContext context);
             /// <summary>
-            /// Method invoked when associated input action "Interact" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// Method invoked when associated input action "Run" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
             /// </summary>
             /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-            void OnInteract(InputAction.CallbackContext context);
-        }
-        /// <summary>
-        /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Rhythm" which allows adding and removing callbacks.
-        /// </summary>
-        /// <seealso cref="RhythmActions.AddCallbacks(IRhythmActions)" />
-        /// <seealso cref="RhythmActions.RemoveCallbacks(IRhythmActions)" />
-        public interface IRhythmActions
-        {
-            /// <summary>
-            /// Method invoked when associated input action "Beat" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
-            /// </summary>
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-            void OnBeat(InputAction.CallbackContext context);
-            /// <summary>
-            /// Method invoked when associated input action "Capture" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
-            /// </summary>
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-            void OnCapture(InputAction.CallbackContext context);
-        }
-        /// <summary>
-        /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Common" which allows adding and removing callbacks.
-        /// </summary>
-        /// <seealso cref="CommonActions.AddCallbacks(ICommonActions)" />
-        /// <seealso cref="CommonActions.RemoveCallbacks(ICommonActions)" />
-        public interface ICommonActions
-        {
-            /// <summary>
-            /// Method invoked when associated input action "Pause" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
-            /// </summary>
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
-            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-            void OnPause(InputAction.CallbackContext context);
+            void OnRun(InputAction.CallbackContext context);
         }
         /// <summary>
         /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "UI" which allows adding and removing callbacks.

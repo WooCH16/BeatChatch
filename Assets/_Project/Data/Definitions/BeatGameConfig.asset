@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 955a6b0f63acd0b449865e6da4fd595d, type: 3}
+  m_Name: BeatGameConfig
+  m_EditorClassIdentifier: Assembly-CSharp::BeatCatch.Beat.BeatGameConfig
+  bpm: 120
+  windowMs: 210
+  perfectWindowMs: 80
+  offsetMs: 0
+  playerHp: 100
+  monsterDamage: 10
+  playerSpeed: 6
+  attackRangeM: 3.6
+  rangedAttackRangeM: 9
+  monsterHp: 150
+  fanHalfAngleDeg: 40
+  attackLockSec: 0.2
+  monsterStartRangeM: 4.5
+  gaugeHiddenSec: 0.5
+  hpBarRangeM: 9
+  playerBodyRadiusM: 0.4
+  captureMin: 0.05
+  captureMax: 0.9
+  ballFlightSec: 0.6
+  ballCooldownSec: 1.5

@@ -69,8 +69,9 @@ namespace BeatCatch.Beat
             runner.Reset();
             finishRun = false;
             monstersCaptured = 0;
-            pendingDamage = 0;
             attackUntil = -1;
+            shotPending = false;
+            swingBeat = 0;   // the clock restarts with the fight
             capture.Reset();
             retreat.Reset();
             effects.DestroyBall();
@@ -86,6 +87,7 @@ namespace BeatCatch.Beat
             playerT.SetPositionAndRotation(ArenaCenter, Quaternion.Euler(0f, 90f, 0f));
             monsterT.SetPositionAndRotation(new Vector3(encounterSpacingM, 0f, 0f) + ArenaCenter, Quaternion.Euler(0f, -90f, 0f));
             ClearCompanions();
+            AddStarterCompanions();
             playerBody.ShowRenderers(true);
             playerBody.ResetPose();   // after a defeat the player is still in the Death state
             monsterBody.ShowRenderers(true);

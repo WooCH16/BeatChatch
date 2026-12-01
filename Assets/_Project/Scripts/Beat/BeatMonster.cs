@@ -26,7 +26,6 @@ namespace BeatCatch.Beat
         private double attackStart;
         private double hitTime;
         private Vector3 fanDir;
-        private double hitStunUntil = -1;
         private double nextAttackAt = 1;
         private bool facingLocked;
         private bool slamPlayed;
@@ -69,7 +68,6 @@ namespace BeatCatch.Beat
             charging = false;
             returning = false;
             nextKind = AttackKind.Circle;
-            hitStunUntil = -1;
             nextAttackAt = 1;
             facingLocked = false;
             lastTick = -1;
@@ -87,13 +85,8 @@ namespace BeatCatch.Beat
             effects.HideTelegraph();
         }
 
-        public void ApplyHitStun(double untilGameTime)
-        {
-            body.Play("Hit");
-            hitStunUntil = untilGameTime;
-        }
-
-        public void Tick(double now, Vector3 playerPos)
+        // `preyPos` is who it goes for (see PreyPosition); only a charge aims at `playerPos` instead.
+        public void Tick(double now, Vector3 playerPos, Vector3 preyPos)
         {
             // Capped: the AI is not ticked while the monster is down, so the first gap after that can be long.
             float dt = lastTick < 0 ? 0f : Mathf.Min((float)(now - lastTick), 0.1f);
@@ -102,16 +95,17 @@ namespace BeatCatch.Beat
             if (attacking)
             {
                 bool charge = currentKind == AttackKind.Charge;
-                // Fan and charge keep aiming at the player while the gauge fills and lock AttackLockSec before the blow,
-                // which leaves that long to step out of the locked area. The body turns with the aim.
+                // Fan and charge keep aiming at their target while the gauge fills and lock AttackLockSec before the
+                // blow, which leaves that long to step out of the locked area. The body turns with the aim.
                 bool aimed = currentKind != AttackKind.Circle;
+                Vector3 aim = AimTarget(currentKind, preyPos, playerPos);
                 if (aimed && !charging)
                 {
-                    fanDir = AimDir(fanDir, chargeOrigin, playerPos, now, hitTime, cfg.AttackLockSec);
+                    fanDir = AimDir(fanDir, chargeOrigin, aim, now, hitTime, cfg.AttackLockSec);
                     AttackPoint = PointFor(currentKind, chargeOrigin, fanDir);
                     transform.rotation = Quaternion.LookRotation(fanDir);
                 }
-                else if (!charging && (!facingLocked || now < hitTime - cfg.AttackLockSec)) FaceTowards(playerPos);
+                else if (!charging && (!facingLocked || now < hitTime - cfg.AttackLockSec)) FaceTowards(aim);
                 if (now >= hitTime - cfg.AttackLockSec) facingLocked = true;
                 if (!slamPlayed && now >= hitTime - (charge ? ChargeLeadSec : SlamLeadSec))
                 {
@@ -127,18 +121,17 @@ namespace BeatCatch.Beat
                 return;
             }
             if (charging) { TickCharge(now); return; }   // the blow is resolved; the dash runs to the end of its lane
-            if (now < hitStunUntil) { body.SetMoving(false); return; }
-            if (returning) { TickReturn(dt, playerPos); return; }
+            if (returning) { TickReturn(dt, preyPos); return; }
 
-            // The monster holds its ground: it only turns to the player and attacks once the player is in range.
-            float dist = DistFlat(transform.position, playerPos);
-            FaceTowards(playerPos);
+            // The monster holds its ground: it only turns to its prey and attacks once the prey is in range.
+            float dist = DistFlat(transform.position, preyPos);
+            FaceTowards(preyPos);
             body.SetMoving(false);
 
             // Attacks sit on the measure grid so the player can read the telegraph and answer with a defend command.
             int beatIdx = (int)System.Math.Floor((now - cfg.OffsetSec) / cfg.BeatSec);
             if (!AttacksHeld && dist <= cfg.MonsterStartRangeM && now >= nextAttackAt && dist > 0f && BeatLogic.CanStartMonsterAttack(beatIdx))
-                BeginAttack(now, playerPos, beatIdx);
+                BeginAttack(now, AimTarget(nextKind, preyPos, playerPos), beatIdx);
         }
 
         // The slam animation starts this long before the hit so its hit frame lands on the hit beat.
@@ -151,6 +144,24 @@ namespace BeatCatch.Beat
             AttackKind.Charge => AttackKind.Fan,
             _ => AttackKind.Circle,
         };
+
+        // Who the monster goes for: the nearest standing animal within `rangeM` (so they fall first), else the player.
+        // An animal too far to attack must not keep the monster from the player.
+        public static Vector3 PreyPosition(Vector3 monsterPos, Vector3 playerPos, System.Collections.Generic.IReadOnlyList<Vector3> animals, float rangeM)
+        {
+            Vector3 prey = playerPos;
+            float best = float.PositiveInfinity;
+            foreach (var a in animals)
+            {
+                float d = DistFlat(monsterPos, a);
+                if (d <= rangeM && d < best) { best = d; prey = a; }
+            }
+            return prey;
+        }
+
+        // A charge always runs at the player; the other attacks at the prey.
+        public static Vector3 AimTarget(AttackKind kind, Vector3 prey, Vector3 playerPos) =>
+            kind == AttackKind.Charge ? playerPos : prey;
 
         // Where an aimed attack points: at the player until `lockSec` before the blow, then it keeps `current`.
         public static Vector3 AimDir(Vector3 current, Vector3 monsterPos, Vector3 playerPos, double now, double hitTime, double lockSec)

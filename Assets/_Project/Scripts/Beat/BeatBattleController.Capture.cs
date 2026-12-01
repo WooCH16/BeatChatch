@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace BeatCatch.Beat
@@ -44,7 +45,7 @@ namespace BeatCatch.Beat
                 LastCaptured = CurrentDef;
                 BeatPokedex.Register(CurrentDef.Id);
                 bool joined = !companionIds.Contains(CurrentDef.Id);
-                AddCompanion();
+                AddCompanion(roster[Array.FindIndex(roster, s => s.Def == CurrentDef)]);
                 ShowToast(joined ? $"포획 성공! {CurrentDef.DisplayName} 동료 합류" : $"포획 성공! {CurrentDef.DisplayName} 도감 등록", now);
                 monster.CancelAttack();
                 monstersCaptured++;

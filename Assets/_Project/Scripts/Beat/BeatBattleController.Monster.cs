@@ -12,6 +12,15 @@ namespace BeatCatch.Beat
             ResolveMonsterSlam(clock.Now);
         }
 
+        private readonly System.Collections.Generic.List<Vector3> standingAnimals = new();
+
+        private Vector3 MonsterPrey()
+        {
+            standingAnimals.Clear();
+            foreach (var u in companions) if (!u.Down) standingAnimals.Add(u.Position);
+            return BeatMonster.PreyPosition(monsterT.position, playerT.position, standingAnimals, config.MonsterStartRangeM);
+        }
+
         private void ResolveMonsterSlam(double now)
         {
             if (!monster.Attacking || CurrentPhase != Phase.Play) return;

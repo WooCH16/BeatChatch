@@ -35,7 +35,9 @@ namespace BeatCatch.Beat
             // Past the engage range the push pauses, so a player who stops giving commands does not drift off the road.
             // The push sits on the monster's hit beats, so it also waits while the tutorial holds the monster's attacks.
             else retreat.TickSchedule(beat, blocked: Groggy || ballActive || MonsterDistance >= engageRangeM || monster.AttacksHeld);
-            float d = retreat.Step(dt);
+            // Never past the shot range: a player standing still must keep shooting.
+            float d = BeatLogic.ClampPush(retreat.Step(dt), BeatMonster.DistFlat(playerT.position, monster.Home),
+                config.RangedAttackRangeM - 0.1f);
             if (d <= 0f) return;
             Vector3 away = BeatMonster.Flat(playerT.position - monster.Home);
             away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.back;

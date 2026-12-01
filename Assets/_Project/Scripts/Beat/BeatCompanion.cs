@@ -29,8 +29,21 @@ namespace BeatCatch.Beat
         public double SwingUntil { get; set; } = -1;   // a hit reaction must not cut the swing before it lands
         public bool HitRanged { get; set; }            // the swing in flight is a shot, not a melee blow
 
+        private Vector3? engageOffset;   // this unit's melee spot, relative to the monster
+
+        // The first call of a melee order picks `wanted`; later calls keep that spot, so the player walking around the
+        // monster does not swing the animal around with it.
+        public Vector3 EngageSpot(Vector3 monsterPos, Vector3 wanted)
+        {
+            engageOffset ??= wanted - monsterPos;
+            return monsterPos + engageOffset.Value;
+        }
+
+        public void LeaveEngage() => engageOffset = null;
+
         public void Revive()
         {
+            LeaveEngage();
             Hp = MaxHp;
             HitAt = -1;
             SwingUntil = -1;

@@ -92,6 +92,15 @@ namespace BeatCatch.Tests.Editor
             Assert.Greater(p.z, 0.9f);
         }
 
+        // The walk clip covers 2.9 m a second; running and being pushed back play it faster or slower to match.
+        [Test]
+        public void WalkAnimSpeed_MatchesTheClipToTheGroundSpeed()
+        {
+            Assert.AreEqual(1f, BeatMove.WalkAnimSpeed(2.9f), 1e-4f);
+            Assert.AreEqual(2f, BeatMove.WalkAnimSpeed(5.8f), 1e-4f);
+            Assert.AreEqual(2f / 2.9f, BeatMove.WalkAnimSpeed(2f), 1e-4f);
+        }
+
         [Test]
         public void ClampToRoad_KeepsThePlayerInsideTheEdgesAndEnds()
         {

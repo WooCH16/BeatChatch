@@ -9,6 +9,8 @@ namespace BeatCatch.Beat
         private readonly float cooldownSec;
         private Vector3 from, to;
         private double start;
+        private double releaseAt;
+        private bool released;
         private double cooldownUntil = -1;
 
         public BeatCapture(float flightSec, float cooldownSec) { this.flightSec = flightSec; this.cooldownSec = cooldownSec; }
@@ -18,11 +20,24 @@ namespace BeatCatch.Beat
 
         public static float Chance(float min, float max, int hp, int maxHp) => Mathf.Lerp(min, max, 1f - hp / (float)maxHp);
 
-        public bool TryThrow(double now, Vector3 throwFrom, Vector3 throwTo)
+        // Starts a throw: the arm winds up for `windupSec` before the ball leaves it (see TryRelease).
+        public bool TryThrow(double now, Vector3 throwTo, float windupSec)
         {
             if (Active || now < cooldownUntil) return false;
             Active = true;
-            from = throwFrom; to = throwTo; start = now;
+            released = false;
+            to = throwTo;
+            releaseAt = now + windupSec;
+            return true;
+        }
+
+        // True once, when the wind-up is over: the ball leaves the hand at `handPos` and the flight starts.
+        public bool TryRelease(double now, Vector3 handPos)
+        {
+            if (!Active || released || now < releaseAt) return false;
+            released = true;
+            from = handPos;
+            start = now;
             return true;
         }
 
@@ -31,7 +46,7 @@ namespace BeatCatch.Beat
         {
             ballPos = default;
             Landed = false;
-            if (!Active) return false;
+            if (!Active || !released) return false;
             double k = (now - start) / flightSec;
             if (k < 1)
             {

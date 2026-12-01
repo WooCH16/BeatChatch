@@ -80,7 +80,8 @@ git clone -b NewGameDev https://github.com/WooCH16/BeatChatch.git
 
 ## 크레딧
 
-- 캐릭터·소품·이펙트: [Kenney](https://kenney.nl) (CC0)
+- 플레이어(궁수): 캐릭터 시트를 바탕으로 Blender에서 직접 제작
+- 소품·이펙트: [Kenney](https://kenney.nl) (CC0)
 - 몬스터: [Quaternius](https://quaternius.com) Ultimate Animated Animals (CC0)
 - 메인 화면 그림: Antigravity(Gemini)로 생성
 - 글꼴: Noto Sans CJK KR ([고지](Assets/_Project/Resources/Demo/FONT-NOTICE.txt), [라이선스](Assets/_Project/Resources/Demo/FONT-LICENSE.txt))

@@ -17,6 +17,10 @@ namespace BeatCatch.Beat
         private BeatCompanion preyUnit;      // the animal being hunted, kept while no other is clearly nearer
         private const float PreyStickM = 1.2f;
 
+        // How far a hit jerks the drawn model; a guarded blow less.
+        private const float HitFlinchM = 0.12f;
+        private const float BlockedFlinchM = 0.06f;
+
         private Vector3 MonsterPrey()
         {
             standingAnimals.Clear();
@@ -44,17 +48,17 @@ namespace BeatCatch.Beat
         {
             if (mode == CommandKind.Defend)
             {
-                playerBody.Flash(new Color(0.3f, 0.8f, 1f), 0.25f);
+                playerBody.Flinch(monster.ShoveDir(playerT.position), BlockedFlinchM);
                 ShowToast("방어 성공!", now);
                 retreat.Push(BeatRetreat.StepM);   // the blow still shoves the guarding player back half a cell
                 return;
             }
             PlayerHp = Mathf.Max(0, PlayerHp - config.MonsterDamage);
             playerHitTaken = now;
-            playerBody.Flash(Color.red, 0.2f);
             // Playing Hit mid-swing would cut the Attack clip before its hit event and lose the command's damage.
             if (now >= attackUntil) playerBody.Play("Hit");
             Vector3 dir = monster.ShoveDir(playerT.position);
+            playerBody.Flinch(dir, HitFlinchM);
             playerT.position = ClampToRoad(BeatMove.Shove(playerT.position, dir * 0.6f, monster.Home, ShotLimitM));
             ShakeCamera(now, 0.25);
             ShowToast("맞음!", now);

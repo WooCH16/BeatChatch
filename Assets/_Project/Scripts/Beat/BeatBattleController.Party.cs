@@ -177,20 +177,20 @@ namespace BeatCatch.Beat
                     if (other != u && !other.Down && other.MeleeOffset.HasValue) neighbourSpots.Add(other.MeleeOffset.Value);
                 u.ShiftEngage(UnityEngine.Random.value < 0.5f ? -SideStepDeg : SideStepDeg, neighbourSpots, NeighbourGapM);
             }
-            ApplyHitOnMonster(now, shot ? u.Def.CompanionRangedDamage : u.Def.CompanionDamage, byPlayer: false);
+            ApplyHitOnMonster(now, shot ? u.Def.CompanionRangedDamage : u.Def.CompanionDamage, u.Position, byPlayer: false);
         }
 
-        // The monster's slam reached this unit: HP down, flash, hit reaction and a small shove away from the monster.
+        // The monster's slam reached this unit: HP down, flinch, hit reaction and a small shove away from the monster.
         private void DamageCompanion(BeatCompanion u, double now)
         {
             if (mode == CommandKind.Defend)
             {
-                u.Body.Flash(new Color(0.3f, 0.8f, 1f), 0.25f);
+                u.Body.Flinch(monster.ShoveDir(u.Position), BlockedFlinchM);
                 return;
             }
             u.Hp = Mathf.Max(0, u.Hp - config.MonsterDamage);
-            u.Body.Flash(Color.red, 0.2f);
             Vector3 dir = monster.ShoveDir(u.Position);
+            u.Body.Flinch(dir, HitFlinchM);
             u.Body.transform.position = ClampToRoad(u.Position + dir * 0.8f);
             if (u.Down)
             {

@@ -21,19 +21,23 @@ namespace BeatCatch.Beat
         private void TryThrowBall(double now)
         {
             if (!Groggy || CurrentPhase != Phase.Play) return;
-            Vector3 from = playerT.position + Vector3.up * 1.4f;
-            if (!capture.TryThrow(now, from, monsterT.position + Vector3.up * 1.2f)) return;
+            if (!capture.TryThrow(now, monsterT.position + Vector3.up * 1.2f, BallReleaseSec)) return;
             tutorial.BallThrown();
             monster.StartBattle();
             monster.CancelAttack();
-            ball = effects.CreateBall(0.18f, new Color(0.9f, 0.15f, 0.15f)).transform;
-            ball.position = from;
-            monsterBody.ShowRenderers(false);
             playerBody.Play("Attack");
         }
 
         private void TickBall(double now)
         {
+            // The ball appears, and the monster is drawn into it, only when the arm lets go.
+            Vector3 hand = playerT.TransformPoint(BallHandOffset);
+            if (capture.TryRelease(now, hand))
+            {
+                ball = effects.CreateBall(0.18f, new Color(0.9f, 0.15f, 0.15f)).transform;
+                ball.position = hand;
+                monsterBody.ShowRenderers(false);
+            }
             if (capture.Tick(now, out var p)) { ball.position = p; return; }
             if (!capture.Landed) return;
             effects.DestroyBall();

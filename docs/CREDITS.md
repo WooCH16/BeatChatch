@@ -7,12 +7,17 @@
 
 ---
 
+## 1-0. 플레이어 모델 (궁수)
+
+- 파일: `Assets/_Project/Art/Player/Archer/archer.glb`
+- 출처: 사용자가 제공한 캐릭터 시트를 보고 Blender 5.3에서 스크립트로 직접 만든 모델(뼈대와 동작 6개 포함). 제3자 에셋이 아니며 CC0 라이선스 대상이 아닙니다.
+
 ## 1. 캐릭터 모델 (Kenney Mini Characters)
 
 - 폴더: `Assets/ThirdParty/Kenney/MiniCharacters/`
 - 출처: Kenney Mini Characters (https://kenney.nl/assets/mini-characters)
 - 제공: Patch (https://patch.gg)에서 받은 `web` 버전. SHA-256은 아래 파일 순서대로 `c1ecc125…7003`(maleA), `d0016b8e…a434`(maleC), `8ab6e125…a9f9`(femaleA), `76287de3…6c25`(femaleD), `228f2319…f0fd`(maleE), `50be8bbb…7a95`(femaleF)
-- 사용: maleA = 플레이어. 나머지(maleC, femaleD, femaleA, femaleF, maleE)는 예전 몬스터용으로 폴더에 남아 있지만 지금 빌드에서는 쓰지 않습니다.
+- 사용: maleA는 공용 Animator 컨트롤러(`BeatCharacter.controller`)의 기준 클립으로만 씁니다(동물과 궁수는 자기 클립으로 덮어씁니다). 플레이어 몸은 1-0의 궁수입니다. 나머지(maleC, femaleD, femaleA, femaleF, maleE)는 예전 몬스터용으로 폴더에 남아 있지만 지금 빌드에서는 쓰지 않습니다.
 - 라이선스: CC0-1.0
 
 > "Character male a" by Kenney (Kenney, https://kenney.nl/assets/mini-characters), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: re-packed GLB, pivot moved to the bottom centre, credit added to the file, textures embedded, scaled ×2.4 to real-world size (calibrated on its wall (1 unit; about 2.4 m, which makes its characters about 1.8 m)), duplicate faces removed.

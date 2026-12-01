@@ -19,7 +19,7 @@ namespace BeatCatch.Beat
                 Vector3 before = playerT.position;
                 playerT.position = ClampToRoad(playerT.position + step);
                 tutorial.Moved(BeatMonster.DistFlat(playerT.position, before));
-                playerBody.SetMoving(true, BeatMove.IsBackward(move), run ? RunAnimSpeed : 1f);
+                playerBody.SetMoving(true, BeatMove.IsBackward(move), BeatMove.WalkAnimSpeed(run ? runSpeedMps : advanceSpeedMps));
             }
             else playerBody.SetMoving(false);
         }
@@ -40,7 +40,7 @@ namespace BeatCatch.Beat
             Vector3 away = BeatMonster.Flat(playerT.position - monster.Home);
             away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.back;
             playerT.position = ClampToRoad(playerT.position + away * d);
-            playerBody.SetMoving(true, backward: true);
+            playerBody.SetMoving(true, backward: true, BeatMove.WalkAnimSpeed(RetreatSpeedMps));
         }
 
         // Nothing forced on the player (push-back or a blow) moves them further out than this: still inside shot range.

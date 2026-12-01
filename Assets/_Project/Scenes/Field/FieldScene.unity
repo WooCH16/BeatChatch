@@ -10084,7 +10084,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BeatCatch.Beat.BeatBattleController
   config: {fileID: 11400000, guid: 3edc3d6eaf034254387515b9661e6689, type: 2}
-  playerBody: {fileID: 1903329352}
+  playerBody: {fileID: 1260273023}
   roster:
   - def: {fileID: 11400000, guid: 1bfdc5045c5f2e84bb5e6ef0be579aa5, type: 2}
     body: {fileID: 1321644201}
@@ -10110,6 +10110,9 @@ MonoBehaviour:
   encounterSpacingM: 18
   engageRangeM: 9
   companionScale: 0.35
+  starterIds:
+  - alpaca
+  - horse
   monstersBeforeFinish: 2
   finishX: 80
   advanceSpeedMps: 2.9
@@ -10130,7 +10133,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1903329351}
+  - {fileID: 1260273022}
   - {fileID: 916638575}
   - {fileID: 260213155}
   - {fileID: 1321644199}
@@ -10634,6 +10637,92 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -1788729522134295274, guid: c12f06ebbe478c84495b5ffe90ed4111, type: 3}
   m_PrefabInstance: {fileID: 1256417599}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1260273020
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1212973331}
+    m_Modifications:
+    - target: {fileID: -4748361991329772099, guid: 5b0fca49fc2dcf64da45f205f079a5ba, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 22100000, guid: 907998f9944ea6b498a2b1ca0f083051, type: 2}
+    - target: {fileID: -3910990755373119420, guid: 5b0fca49fc2dcf64da45f205f079a5ba, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 5b0fca49fc2dcf64da45f205f079a5ba, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 5b0fca49fc2dcf64da45f205f079a5ba, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 5b0fca49fc2dcf64da45f205f079a5ba, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 5b0fca49fc2dcf64da45f205f079a5ba, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 5b0fca49fc2dcf64da45f205f079a5ba, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 5b0fca49fc2dcf64da45f205f079a5ba, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 5b0fca49fc2dcf64da45f205f079a5ba, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 5b0fca49fc2dcf64da45f205f079a5ba, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3910990755373119420, guid: 5b0fca49fc2dcf64da45f205f079a5ba, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8771091787928289351, guid: 5b0fca49fc2dcf64da45f205f079a5ba, type: 3}
+      propertyPath: m_Name
+      value: BeatPlayer
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8771091787928289351, guid: 5b0fca49fc2dcf64da45f205f079a5ba, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1260273023}
+  m_SourcePrefab: {fileID: -4161369568681901532, guid: 5b0fca49fc2dcf64da45f205f079a5ba, type: 3}
+--- !u!1 &1260273021 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8771091787928289351, guid: 5b0fca49fc2dcf64da45f205f079a5ba, type: 3}
+  m_PrefabInstance: {fileID: 1260273020}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1260273022 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -3910990755373119420, guid: 5b0fca49fc2dcf64da45f205f079a5ba, type: 3}
+  m_PrefabInstance: {fileID: 1260273020}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1260273023
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1260273021}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7637b7cc4824584aa1ad6cf5ba7fc60, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BeatCatch.Beat.BeatCharacter
 --- !u!1001 &1272759991
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -16531,92 +16620,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -1788729522134295274, guid: c12f06ebbe478c84495b5ffe90ed4111, type: 3}
   m_PrefabInstance: {fileID: 1897395741}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &1903329349
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1212973331}
-    m_Modifications:
-    - target: {fileID: -7536177869543199049, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
-      propertyPath: m_Controller
-      value: 
-      objectReference: {fileID: 9100000, guid: da7592786f8e3a5498042c7850063865, type: 2}
-    - target: {fileID: -5604077415690945452, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -5604077415690945452, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -5604077415690945452, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -5604077415690945452, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: -5604077415690945452, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -5604077415690945452, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -5604077415690945452, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -5604077415690945452, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -5604077415690945452, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -5604077415690945452, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7207666355232653592, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
-      propertyPath: m_Name
-      value: BeatPlayer
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 7207666355232653592, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1903329352}
-  m_SourcePrefab: {fileID: -5168972177756825704, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
---- !u!1 &1903329350 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 7207666355232653592, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
-  m_PrefabInstance: {fileID: 1903329349}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &1903329351 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -5604077415690945452, guid: 5735663358287ce4a8fa7f24a4979655, type: 3}
-  m_PrefabInstance: {fileID: 1903329349}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &1903329352
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1903329350}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f7637b7cc4824584aa1ad6cf5ba7fc60, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BeatCatch.Beat.BeatCharacter
 --- !u!1001 &1916465924
 PrefabInstance:
   m_ObjectHideFlags: 0

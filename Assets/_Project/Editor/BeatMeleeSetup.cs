@@ -13,7 +13,24 @@ namespace BeatCatch.EditorTools
     // effects and the controller, and removes the old Field map (the road comes from Build Road).
     public static class BeatMeleeSetup
     {
-        // Kenney Mini Characters: one shared rig and clip set, so one Animator controller serves everyone.
+        // The player: the archer (built in Blender from the user's character sheet), with its own override of the shared
+        // character controller. The ball throw plays the Attack state; Slam and Charge are never used by the player.
+        private const string ArcherGlb = "Assets/_Project/Art/Player/Archer/archer.glb";
+        private const string ArcherCtrl = "Assets/_Project/Animations/Controllers/Archer.overrideController";
+        private static readonly (string from, string to)[] ArcherClipMap =
+        {
+            ("idle", "idle"),
+            ("walk", "walk"),
+            (PlayerAttackClip, "throw"),
+            ("holding-right-shoot", "shoot"),
+            (MonsterSlamClip, "idle"),
+            (ChargeClip, "idle"),
+            ("fall", "hit"),
+            ("die", "die"),
+        };
+
+        // Kenney Mini Characters: the shared Animator controller is built from maleA's clips (the animals and the archer
+        // override them), so the file stays although the player no longer uses its body.
         private const string KenneyChars = "Assets/ThirdParty/Kenney/MiniCharacters/";
         private const string PlayerGlb = KenneyChars + "maleA.glb";
         private const string PlayerAttackClip = "attack-melee-right";
@@ -270,14 +287,18 @@ namespace BeatCatch.EditorTools
             return result;
         }
 
-        // An override of the shared character controller with this animal's clips (states, triggers and WalkDir stay shared).
         private static string BuildAnimalOverride(string animal, string gltf)
         {
             if (!AssetDatabase.IsValidFolder(AnimalCtrlFolder))
                 AssetDatabase.CreateFolder("Assets/_Project/Animations/Controllers", "Animals");
+            return BuildOverride($"{AnimalCtrlFolder}/{animal}.overrideController", gltf, AnimalClipMap);
+        }
+
+        // An override of the shared character controller with a model's own clips (states, triggers and WalkDir stay shared).
+        private static string BuildOverride(string path, string gltf, (string from, string to)[] clipMap)
+        {
             var baseCtrl = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(CharCtrl);
             var clips = AssetDatabase.LoadAllAssetsAtPath(gltf).OfType<AnimationClip>().ToDictionary(c => c.name);
-            string path = $"{AnimalCtrlFolder}/{animal}.overrideController";
             var ovr = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(path);
             if (ovr == null)
             {
@@ -289,8 +310,8 @@ namespace BeatCatch.EditorTools
             ovr.GetOverrides(pairs);
             for (int i = 0; i < pairs.Count; i++)
             {
-                var (_, to) = AnimalClipMap.FirstOrDefault(m => m.from == pairs[i].Key.name);
-                if (to == null) throw new System.Exception($"No animal clip mapped for '{pairs[i].Key.name}'");
+                var (_, to) = clipMap.FirstOrDefault(m => m.from == pairs[i].Key.name);
+                if (to == null) throw new System.Exception($"No clip mapped for '{pairs[i].Key.name}' in {path}");
                 if (!clips.TryGetValue(to, out var clip)) throw new System.Exception($"Clip '{to}' not found in {gltf}");
                 pairs[i] = new System.Collections.Generic.KeyValuePair<AnimationClip, AnimationClip>(pairs[i].Key, clip);
             }
@@ -373,6 +394,39 @@ namespace BeatCatch.EditorTools
             Debug.Log($"BeatMeleeSetup: {defs.Length} monsters rebuilt.");
         }
 
+        // The player's body under the battle root: the archer GLB, its Animator and BeatCharacter.
+        private static BeatCharacter CreatePlayer(Transform root)
+        {
+            SetGlbAnimationMethod(ArcherGlb);
+            BuildOverride(ArcherCtrl, ArcherGlb, ArcherClipMap);
+            var player = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(ArcherGlb), root);
+            player.name = "BeatPlayer";
+            player.transform.localPosition = Vector3.zero;
+            EnsureAnimator(player, ArcherCtrl);
+            return player.AddComponent<BeatCharacter>();
+        }
+
+        // Swaps only the player's body in the scene; monsters, road and controller settings stay as they are.
+        [MenuItem("BeatCatch/Beat Melee/Replace Player")]
+        public static void ReplacePlayer()
+        {
+            var scene = EditorSceneManager.OpenScene(FieldScene, OpenSceneMode.Single);
+            var ctrl = Object.FindAnyObjectByType<BeatBattleController>();
+            if (ctrl == null) throw new System.Exception("No BeatBattleController in " + FieldScene);
+            var so = new SerializedObject(ctrl);
+            var playerBody = so.FindProperty("playerBody");
+            var old = playerBody.objectReferenceValue as BeatCharacter;
+            int order = old != null ? old.transform.GetSiblingIndex() : 0;
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var body = CreatePlayer(ctrl.transform);
+            body.transform.SetSiblingIndex(order);
+            playerBody.objectReferenceValue = body;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("BeatMeleeSetup: player replaced.");
+        }
+
         private static void PlaceInFieldScene()
         {
             var scene = EditorSceneManager.OpenScene(FieldScene, OpenSceneMode.Single);
@@ -383,12 +437,7 @@ namespace BeatCatch.EditorTools
             var root = new GameObject("BeatMelee");
             root.transform.position = ArenaPosition;
 
-            var playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerGlb);
-            var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab, root.transform);
-            player.name = "BeatPlayer";
-            player.transform.localPosition = Vector3.zero;
-            EnsureAnimator(player, CharCtrl);
-            var pBody = player.AddComponent<BeatCharacter>();
+            var pBody = CreatePlayer(root.transform);
 
             // One GameObject per monster; the controller activates only the chosen one.
             var defs = BuildMonsterDefs();

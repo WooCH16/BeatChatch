@@ -24,7 +24,10 @@ namespace BeatCatch.Beat
         [SerializeField] private BeatMetronome metronome;
         [SerializeField] private Camera battleCamera;
         [SerializeField] private float playerHitSec = 0.2f;   // hit frame of the melee swing clip
-        private const float PlayerShotHitSec = 0.1f;            // the shot leaves the gun this long into its clip
+        public const float PlayerShotHitSec = 0.4f;
+        // The throw clip lets go of the ball this long after it starts (frame 10 of 30 fps), with the hand here (player space).
+        public const float BallReleaseSec = 1f / 3f;
+        public static readonly Vector3 BallHandOffset = new(0.18f, 1.42f, 0.62f);             // the arrow leaves the bow this long into the shoot clip
         [SerializeField] private float monsterFallbackSec = 0.2f;
         // Wild monsters wait along the road (+X); each one is this far ahead of where the last fight ended.
         [SerializeField] private float encounterSpacingM = 18f;
@@ -44,7 +47,7 @@ namespace BeatCatch.Beat
         // WASD walking speed (the field keeps its old name so the scene value survives); Shift runs.
         [SerializeField] private float advanceSpeedMps = 2.9f;
         [SerializeField] private float runSpeedMps = 5.8f;
-        private const float RunAnimSpeed = 1.6f;   // the walk cycle plays this much faster while running
+        private const float RunAnimSpeed = 1.6f;   // the most a companion's walk cycle is sped up
         // The floor the player may walk on, written by BeatMeleeSetup.BuildRoad from the tiles it lays.
         [SerializeField] private float roadMinX = -19f;
         [SerializeField] private float roadMaxX = DefaultFinishX + 11f;
@@ -159,7 +162,7 @@ namespace BeatCatch.Beat
             input = new BeatInput();
             playerT = playerBody.transform;
             playerBody.AnimEvent += OnPlayerAnimEvent;
-            playerBody.AddHitEvent("holding-right-shoot", PlayerShotHitSec, "playerShot");
+            playerBody.AddHitEvent("shoot", PlayerShotHitSec, "playerShot");
             foreach (var s in roster)
             {
                 s.Body.AnimEvent += OnMonsterAnimEvent;

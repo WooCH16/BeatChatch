@@ -16,6 +16,11 @@ namespace BeatCatch.Beat
             return dir * ((run ? runMps : walkMps) * dt);
         }
 
+        // The ground speed the player's walk clip is made for; its playback is scaled so the planted foot does not slide.
+        public const float WalkClipMps = 2.9f;
+
+        public static float WalkAnimSpeed(float mps) => mps / WalkClipMps;
+
         // Stepping back plays the walk clip in reverse, so the player still faces the monster.
         public static bool IsBackward(Vector2 input) => input.y < -0.1f;
 

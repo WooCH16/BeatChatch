@@ -27,6 +27,9 @@ namespace BeatCatch.Beat
         [SerializeField] private float fanHalfAngleDeg = 40f;
         [SerializeField] private float attackLockSec = 0.2f;   // fan / charge stop aiming at the player this long before the blow
         [SerializeField] private float monsterStartRangeM = 4.5f;
+        // With no companion standing the monster walks toward a player further than the start range, and stops this close.
+        [SerializeField] private float monsterChaseStopM = 3.5f;
+        [SerializeField] private float monsterChaseSpeedMps = 3f;
         [SerializeField] private float gaugeHiddenSec = 0.5f;
         [SerializeField] private float hpBarRangeM = 9f;   // the monster HP bar shows from this close (the shooting range)
         [SerializeField] private float playerBodyRadiusM = 0.4f;
@@ -58,6 +61,8 @@ namespace BeatCatch.Beat
         public float FanHalfAngleDeg => fanHalfAngleDeg;
         public float AttackLockSec => attackLockSec;
         public float MonsterStartRangeM => monsterStartRangeM;
+        public float MonsterChaseStopM => monsterChaseStopM;
+        public float MonsterChaseSpeedMps => monsterChaseSpeedMps;
         public float GaugeHiddenSec => gaugeHiddenSec;
         public float HpBarRangeM => hpBarRangeM;
         public float PlayerBodyRadiusM => playerBodyRadiusM;

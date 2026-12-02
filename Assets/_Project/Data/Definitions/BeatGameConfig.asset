@@ -27,6 +27,8 @@ MonoBehaviour:
   fanHalfAngleDeg: 40
   attackLockSec: 0.2
   monsterStartRangeM: 4.5
+  monsterChaseStopM: 3.5
+  monsterChaseSpeedMps: 3
   gaugeHiddenSec: 0.5
   hpBarRangeM: 9
   playerBodyRadiusM: 0.4

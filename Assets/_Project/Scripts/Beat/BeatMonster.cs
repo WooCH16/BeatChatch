@@ -30,6 +30,8 @@ namespace BeatCatch.Beat
         private bool facingLocked;
         private bool slamPlayed;
         private bool charging;        // dashing along the lane (the body passes through the player)
+        private bool chasing;         // walking toward the player until it is close enough
+        private double lastTick = -1;
         private Vector3 chargeOrigin;
         private double chargeStart;
         private System.Func<Vector3, Vector3, float, float> laneProbe;
@@ -38,6 +40,8 @@ namespace BeatCatch.Beat
         public bool BattleStarted => battleStarted;
         // Set by the controller while the tutorial teaches moving and typing: no new attack starts.
         public bool AttacksHeld { get; set; }
+        // Set by the controller when no companion is left standing: the monster then walks to a player who has moved off.
+        public bool ChasesPlayer { get; set; }
         public bool Attacking => attacking;
         public bool Charging => charging;
         // Charging: the body passes through the player instead of shoving it along.
@@ -83,6 +87,8 @@ namespace BeatCatch.Beat
             attackCount = 0;
             nextAttackAt = 1;
             facingLocked = false;
+            chasing = false;
+            lastTick = -1;
             effects.HideTelegraph();
             body.ShowRenderers(true);
         }
@@ -100,6 +106,9 @@ namespace BeatCatch.Beat
         // `preyPos` is who it goes for (see PreyPosition); only a charge aims at `playerPos` instead.
         public void Tick(double now, Vector3 playerPos, Vector3 preyPos)
         {
+            // Capped: the AI is not ticked while the monster is down, so the first gap after that can be long.
+            float dt = lastTick < 0 ? 0f : Mathf.Min((float)(now - lastTick), 0.1f);
+            lastTick = now;
             if (!battleStarted) return;
             if (attacking)
             {
@@ -132,9 +141,19 @@ namespace BeatCatch.Beat
             }
             if (charging) { TickCharge(now); return; }   // the blow is resolved; the dash runs to the end of its lane
 
-            // The monster holds its ground: it only turns to its prey and attacks once the prey is in range.
+            // The monster holds its ground: it only turns to its prey and attacks once the prey is in range. With no
+            // companion left it walks to a player who has moved off, and attacks again once it has stopped.
             float dist = DistFlat(transform.position, preyPos);
             FaceTowards(preyPos);
+            if (ChasesPlayer && !AttacksHeld) chasing = NextChasing(chasing, dist, cfg.MonsterStartRangeM, cfg.MonsterChaseStopM);
+            else chasing = false;
+            if (chasing)
+            {
+                Vector3 to = Flat(preyPos - transform.position);
+                transform.position += to.normalized * Mathf.Min(cfg.MonsterChaseSpeedMps * dt, dist - cfg.MonsterChaseStopM);
+                body.SetMoving(true);
+                return;
+            }
             body.SetMoving(false);
 
             // Attacks sit on the measure grid so the player can read the telegraph and answer with a defend command.
@@ -145,6 +164,13 @@ namespace BeatCatch.Beat
 
         // The slam animation starts this long before the hit so its hit frame lands on the hit beat.
         public const float SlamLeadSec = 0.3f;
+
+        // Walking starts once the prey is further than `startM` and goes on until it is within `stopM`; in between it keeps
+        // doing what it did, so it neither stops short nor starts again at the edge of its range.
+        public static bool NextChasing(bool chasing, float dist, float startM, float stopM) =>
+            dist > startM || (chasing && dist > stopM + ArrivedSlackM);
+
+        private const float ArrivedSlackM = 0.02f;   // the last step lands on the stop distance up to rounding
 
         // A monster repeats the attacks its definition lists, in order; with none listed it only fans.
         public static AttackKind AttackAt(System.Collections.Generic.IReadOnlyList<AttackKind> rotation, int index) =>

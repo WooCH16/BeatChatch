@@ -53,14 +53,17 @@ namespace BeatCatch.Beat
             foreach (var u in companions) Settle(u.Body, maxStep);
         }
 
-        // The monster only moves to charge and to walk back; a charge is cut short where its body would stop fitting
-        // (BeatMonster asks the grid), so it needs no steering round obstacles.
+        // The monster moves to charge, and to walk to a player who has moved off once no companion stands. A charge is cut
+        // short where its body would stop fitting (BeatMonster asks the grid); a walking step slides along what is in the way.
         private void TickMonster(double now)
         {
             Vector3 before = monsterT.position;
             bool onLane = monster.PassesThrough;
-            monster.Tick(now, playerT.position, MonsterPrey());
+            Vector3 prey = MonsterPrey();
+            monster.ChasesPlayer = standingUnits.Count == 0;
+            monster.Tick(now, playerT.position, prey);
             Vector3 after = monsterT.position;
+            if (!onLane && !monster.PassesThrough) after = Walk(before, after, monsterBody.BodyRadiusM);
             after.y = before.y;   // the charge is placed from where it started; the height is the ground's to set
             // It dashes about half a metre a frame, over a slope in a frame: walking height-following would leave it up to
             // 0.36 m off the ground, so the dash puts it on the ground where it is placed.

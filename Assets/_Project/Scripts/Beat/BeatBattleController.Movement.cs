@@ -3,23 +3,28 @@ using UnityEngine;
 
 namespace BeatCatch.Beat
 {
-    // Player movement: WASD, the push-back, body collision with the monster and facing it.
+    // Player movement: WASD, the push-back, body collision with the monster and turning the body.
     public sealed partial class BeatBattleController
     {
-        // WASD: W/S toward / away from the monster, A/D sideways, Shift runs; the player keeps facing the monster.
-        // While a push-back is moving the player the keys wait, so holding W cannot cancel the push.
+        private const float PlayerTurnDegPerSec = 720f, PlayerAimDegPerSec = 900f;
+        private bool walking;   // the player walked this frame by WASD
+
+        // WASD: W/S forward / back along the camera, A/D sideways, Shift runs; the body turns to where it walks, whatever the
+        // monster does. While a push-back is moving the player the keys wait, so holding W cannot cancel the push.
         private void TickMove(float dt)
         {
             Vector2 move = input.Move;
             bool moving = !retreat.Moving && move.sqrMagnitude > 0.01f;
+            walking = moving;
             if (moving)
             {
                 bool run = input.Run;
-                Vector3 step = BeatMove.Step(move, monsterT.position - playerT.position, run, advanceSpeedMps, runSpeedMps, dt);
+                Vector3 step = BeatMove.Step(move, followCam.Forward, run, advanceSpeedMps, runSpeedMps, dt);
                 Vector3 before = playerT.position;
                 playerT.position = Walk(before, before + step, playerBody.BodyRadiusM);
+                playerT.rotation = BeatMove.TurnToward(playerT.rotation, step, PlayerTurnDegPerSec, dt);
                 tutorial.Moved(BeatMonster.DistFlat(playerT.position, before));
-                playerBody.SetMoving(true, BeatMove.IsBackward(move), BeatMove.WalkAnimSpeed(run ? runSpeedMps : advanceSpeedMps));
+                playerBody.SetMoving(true, false, BeatMove.WalkAnimSpeed(run ? runSpeedMps : advanceSpeedMps));
             }
             else playerBody.SetMoving(false);
         }
@@ -40,7 +45,7 @@ namespace BeatCatch.Beat
             Vector3 away = BeatMonster.Flat(playerT.position - monster.Home);
             away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.back;
             playerT.position = Walk(playerT.position, playerT.position + away * d, playerBody.BodyRadiusM);
-            playerBody.SetMoving(true, backward: true, BeatMove.WalkAnimSpeed(RetreatSpeedMps));
+            playerBody.SetMoving(true, backward: BeatMove.IsBackward(playerT.forward, away), BeatMove.WalkAnimSpeed(RetreatSpeedMps));
         }
 
         // Nothing forced on the player (push-back or a blow) moves them further out than this: still inside shot range.
@@ -59,10 +64,12 @@ namespace BeatCatch.Beat
             playerT.position = new Vector3(m.x + dir.x * min, p.y, m.z + dir.z * min);
         }
 
-        private void FacePlayerTowardsMonster()
+        // Standing still, the player turns to the monster to shoot or throw the ball; walking, the body keeps its heading.
+        private void AimAtMonster(double now, float dt)
         {
-            Vector3 d = BeatMonster.Flat(monsterT.position - playerT.position);
-            if (d.sqrMagnitude > 0.0001f) playerT.rotation = Quaternion.LookRotation(d);
+            if (walking || retreat.Moving) return;
+            if (now >= attackUntil && !ballActive) return;
+            playerT.rotation = BeatMove.TurnToward(playerT.rotation, monsterT.position - playerT.position, PlayerAimDegPerSec, dt);
         }
 
         // Right-hand side of a forward direction in Unity's left-handed space (facing +X, right is -Z).

@@ -77,7 +77,7 @@ namespace BeatCatch.Beat
             ReviveParty();
             monsterBody.ShowRenderers(false);
             monsterT.position = portal;
-            ShowToast("포털까지 W로 걸어가세요!", now);
+            ShowToast("포털로 가세요! (왼쪽 위 화살표)", now);
         }
 
         private void EnterWin(double now)

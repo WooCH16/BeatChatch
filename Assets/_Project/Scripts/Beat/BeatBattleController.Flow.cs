@@ -87,6 +87,7 @@ namespace BeatCatch.Beat
             encounterIndex = 0;
             Vector3 first = SiteAt(0);
             playerT.SetPositionAndRotation(playerStart, Facing(playerStart, first));
+            followCam.Face(first - playerStart);   // the camera opens on it; from here on it is the player's to turn
             PlaceMonsterAt(first);
             ClearCompanions();
             preyUnit = null;

@@ -58,7 +58,7 @@ namespace BeatCatch.Beat
         public bool StartGame => actions.Beat.StartGame.WasPressedThisFrame();
         public bool SkipTutorial => skipTutorial.WasPressedThisFrame();
 
-        // WASD or the left stick: x = sideways (A/D), y = toward / away from the monster (W/S). Shift held runs.
+        // WASD or the left stick: x = sideways (A/D), y = forward / back along the camera (W/S). Shift held runs.
         public Vector2 Move => actions.Beat.Move.ReadValue<Vector2>();
         public bool Run => actions.Beat.Run.IsPressed();
 

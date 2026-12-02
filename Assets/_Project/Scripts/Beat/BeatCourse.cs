@@ -21,5 +21,16 @@ namespace BeatCatch.Beat
             if (siteCount <= 0) throw new ArgumentException("There is no site to fight at.", nameof(siteCount));
             return encounter % siteCount;
         }
+
+        // Which way `to` lies from `from` as the camera sees it (`forward` is where it looks): one of eight arrows, or a dot
+        // when the two are on top of each other. Heights do not count.
+        public static string Arrow(Vector3 from, Vector3 to, Vector3 forward)
+        {
+            Vector3 d = BeatMonster.Flat(to - from), f = BeatMonster.Flat(forward);
+            if (d.sqrMagnitude < 0.0001f || f.sqrMagnitude < 0.0001f) return "·";
+            float angle = Vector3.SignedAngle(f, d, Vector3.up);   // positive turns right (clockwise seen from above)
+            int sector = Mathf.RoundToInt(angle / 45f);
+            return new[] { "↑", "↗", "→", "↘", "↓", "↙", "←", "↖" }[((sector % 8) + 8) % 8];
+        }
     }
 }

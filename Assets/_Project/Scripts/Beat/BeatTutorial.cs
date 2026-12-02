@@ -33,7 +33,7 @@ namespace BeatCatch.Beat
                 string text = Current switch
                 {
                     Step.Move => "WASD로 움직이고, Shift를 누르면 달립니다",
-                    Step.Approach => "W로 몬스터에게 다가가세요. 가까워지면 자동으로 사격합니다",
+                    Step.Approach => "몬스터 쪽으로 걸어가세요(마우스로 시점 돌리기). 가까워지면 자동으로 사격합니다",
                     Step.Melee => "북이 4번 울리면, 이어서 같은 박자로 ← ↑ → ↓  (동물이 붙어서 근접 공격)",
                     Step.Ranged => "이번엔 ↑ ↑ → →  (동물이 곁으로 돌아와 사격)",
                     Step.Defend => "몬스터 가까이에서 바닥 게이지가 차면 → → ↓ ↓ 로 막거나 범위 밖으로 피하세요",

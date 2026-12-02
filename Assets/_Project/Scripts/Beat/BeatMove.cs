@@ -2,15 +2,15 @@ using UnityEngine;
 
 namespace BeatCatch.Beat
 {
-    // WASD movement rules. W/S walk along the line to the monster (the player keeps facing it), A/D step sideways,
-    // Shift runs. Where the player may stand is BeatWalkGrid's business.
+    // WASD movement rules. W/S walk along where the camera looks, A/D step sideways, Shift runs. Where the player may
+    // stand is BeatWalkGrid's business.
     public static class BeatMove
     {
-        // `input` is the Move action (x = A/D, y = W/S); `toMonster` points from the player to the monster.
-        public static Vector3 Step(Vector2 input, Vector3 toMonster, bool run, float walkMps, float runMps, float dt)
+        // `input` is the Move action (x = A/D, y = W/S); `ahead` is the direction the camera looks (any length, heights ignored).
+        public static Vector3 Step(Vector2 input, Vector3 ahead, bool run, float walkMps, float runMps, float dt)
         {
-            Vector3 forward = BeatMonster.Flat(toMonster);
-            forward = forward.sqrMagnitude > 0.0001f ? forward.normalized : Vector3.right;   // no monster direction: face +X
+            Vector3 forward = BeatMonster.Flat(ahead);
+            forward = forward.sqrMagnitude > 0.0001f ? forward.normalized : Vector3.right;   // no direction: +X
             Vector3 right = Vector3.Cross(Vector3.up, forward);
             Vector3 dir = Vector3.ClampMagnitude(forward * input.y + right * input.x, 1f);
             return dir * ((run ? runMps : walkMps) * dt);
@@ -21,8 +21,16 @@ namespace BeatCatch.Beat
 
         public static float WalkAnimSpeed(float mps) => mps / WalkClipMps;
 
-        // Stepping back plays the walk clip in reverse, so the player still faces the monster.
-        public static bool IsBackward(Vector2 input) => input.y < -0.1f;
+        // The body turns toward `dir` (heights ignored) by at most `degPerSec` over `dt`; no direction leaves it as it is.
+        public static Quaternion TurnToward(Quaternion from, Vector3 dir, float degPerSec, float dt)
+        {
+            Vector3 flat = BeatMonster.Flat(dir);
+            if (flat.sqrMagnitude < 0.0001f) return from;
+            return Quaternion.RotateTowards(from, Quaternion.LookRotation(flat), degPerSec * dt);
+        }
+
+        // A body moved against its facing (a push) plays the walk clip in reverse; sideways does not count.
+        public static bool IsBackward(Vector3 facing, Vector3 moved) => Vector3.Dot(BeatMonster.Flat(facing), BeatMonster.Flat(moved)) < -0.0001f;
 
         // A blow throws the target by `shove`, but not past `limitM` from the monster: shoved out of shooting range, a
         // player standing still would stop firing. One already further out is neither pushed on nor pulled back.

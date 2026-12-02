@@ -36,6 +36,26 @@ namespace BeatCatch.Tests.Editor
             Assert.Throws<ArgumentException>(() => BeatCourse.SiteIndex(0, 0));
         }
 
+        // With a free camera W no longer points at the portal, so the HUD says which way it lies as seen from the camera.
+        [TestCase(0f, 10f, "↑")]
+        [TestCase(10f, 10f, "↗")]
+        [TestCase(10f, 0f, "→")]
+        [TestCase(10f, -10f, "↘")]
+        [TestCase(0f, -10f, "↓")]
+        [TestCase(-10f, -10f, "↙")]
+        [TestCase(-10f, 0f, "←")]
+        [TestCase(-10f, 10f, "↖")]
+        public void Arrow_PointsWhereTheTargetLies_SeenFromTheCamera(float x, float z, string arrow) =>
+            Assert.AreEqual(arrow, BeatCourse.Arrow(Vector3.zero, new Vector3(x, 3f, z), Vector3.forward), "camera looking along +Z");
+
+        [Test]
+        public void Arrow_TurnsWithTheCamera_AndHasNothingToSayOnTopOfTheTarget()
+        {
+            // Looking along +X, the right-hand side is -Z, so a target at +Z is on the left.
+            Assert.AreEqual("←", BeatCourse.Arrow(Vector3.zero, new Vector3(0f, 0f, 10f), Vector3.right));
+            Assert.AreEqual("·", BeatCourse.Arrow(new Vector3(4f, 0f, 4f), new Vector3(4f, 9f, 4f), Vector3.forward));
+        }
+
         [Test]
         public void HasReached_IsFlatDistance()
         {

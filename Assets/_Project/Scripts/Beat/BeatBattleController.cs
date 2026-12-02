@@ -62,6 +62,8 @@ namespace BeatCatch.Beat
         public int MonstersBeforeFinish => monstersBeforeFinish;
         // Metres still to walk before the portal takes the player in (0 once close enough).
         public float DistanceToFinish => Mathf.Max(0f, BeatMonster.DistFlat(playerT.position, portal) - BeatCourse.PortalReachM);
+        // Which way the portal lies as the camera sees it (the camera is free, so W no longer points there).
+        public string PortalArrow => BeatCourse.Arrow(playerT.position, portal, followCam.Forward);
         public IReadOnlyList<BeatCompanion> Party => companions;
         public int AliveCompanionCount { get { int n = 0; foreach (var u in companions) if (!u.Down) n++; return n; } }
 
@@ -182,7 +184,11 @@ namespace BeatCatch.Beat
         }
 
         // Play opens on the title (main) screen; Enter / Space or its start button begins the fight.
-        private void Start() => ShowTitle();
+        private void Start()
+        {
+            followCam.Face(monsterT.position - playerT.position);   // the title shows the view the run opens with
+            ShowTitle();
+        }
 
         private void OnEnable() => input?.Enable();
         private void OnDisable() => input?.Disable();
@@ -279,8 +285,7 @@ namespace BeatCatch.Beat
             // A charging (or returning) monster runs straight through the player (the blow is the hit check, not a shove).
             if (!finishRun && !monster.PassesThrough) SeparatePlayerFromMonster();
             SettleAll(GroundFollowMps * dt);
-            // Every frame, so the facing follows the monster that is active now, including while groggy or outside Play.
-            FacePlayerTowardsMonster();
+            AimAtMonster(now, dt);
 
             if (Toast.Length > 0 && now > ToastUntilGame) Toast = "";
         }
@@ -290,7 +295,7 @@ namespace BeatCatch.Beat
         private void UpdateCamera(Vector2 look)
         {
             if (battleCamera == null) return;
-            followCam.Apply(battleCamera.transform, playerT.position, monsterT.position, look, MouseSens);
+            followCam.Apply(battleCamera.transform, playerT.position, look, MouseSens);
         }
 
         // Hit feel: the player's blow landing shakes the camera this long (companions' blows do not shake it).

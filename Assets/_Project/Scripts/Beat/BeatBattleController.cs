@@ -302,11 +302,13 @@ namespace BeatCatch.Beat
 
         // ---------- Camera ----------
 
+        // A fight is open from the click that starts it, through the groggy moment, until the capture: camera and body stay on the monster.
+        private bool FightOpen => Started && monster != null && monster.BattleStarted;
+
         private void UpdateCamera(Vector2 look)
         {
             if (battleCamera == null) return;
-            // Once a fight is open (through the groggy moment, until the capture) the view stays on the monster.
-            Vector3? lockOn = Started && monster != null && monster.BattleStarted ? monsterT.position : null;
+            Vector3? lockOn = FightOpen ? monsterT.position : null;
             followCam.Apply(battleCamera.transform, playerT.position, look, MouseSens, lockOn);
         }
 

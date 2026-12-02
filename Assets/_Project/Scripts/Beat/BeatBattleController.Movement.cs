@@ -9,8 +9,7 @@ namespace BeatCatch.Beat
         private const float PlayerTurnDegPerSec = 720f, PlayerAimDegPerSec = 900f;
         private bool walking;   // the player walked this frame by WASD
 
-        // WASD: W/S forward / back along the camera, A/D sideways, Shift runs; the body turns to where it walks, whatever the
-        // monster does. While a push-back is moving the player the keys wait, so holding W cannot cancel the push.
+        // WASD: W/S forward / back along the camera, A/D sideways, Shift runs; outside a fight the body turns to where it walks. While a push-back is moving the player the keys wait, so holding W cannot cancel the push.
         private void TickMove(float dt)
         {
             Vector2 move = input.Move;
@@ -22,9 +21,10 @@ namespace BeatCatch.Beat
                 Vector3 step = BeatMove.Step(move, followCam.Forward, run, advanceSpeedMps, runSpeedMps, dt);
                 Vector3 before = playerT.position;
                 playerT.position = Walk(before, before + step, playerBody.BodyRadiusM);
-                playerT.rotation = BeatMove.TurnToward(playerT.rotation, step, PlayerTurnDegPerSec, dt);
+                // In a fight AimAtMonster keeps the body on the monster, so walking away from it plays the walk clip in reverse.
+                if (!FightOpen) playerT.rotation = BeatMove.TurnToward(playerT.rotation, step, PlayerTurnDegPerSec, dt);
                 tutorial.Moved(BeatMonster.DistFlat(playerT.position, before));
-                playerBody.SetMoving(true, false, BeatMove.WalkAnimSpeed(run ? runSpeedMps : advanceSpeedMps));
+                playerBody.SetMoving(true, FightOpen && BeatMove.IsBackward(playerT.forward, step), BeatMove.WalkAnimSpeed(run ? runSpeedMps : advanceSpeedMps));
             }
             else playerBody.SetMoving(false);
         }
@@ -64,9 +64,15 @@ namespace BeatCatch.Beat
             playerT.position = new Vector3(m.x + dir.x * min, p.y, m.z + dir.z * min);
         }
 
-        // Standing still, the player turns to the monster to shoot or throw the ball; walking, the body keeps its heading.
+        // While a fight is open the body always faces the monster, walking or not, so the arrows fly from where it looks.
+        // Outside a fight it turns to the monster only to shoot or throw the ball, standing still; walking, it keeps its heading.
         private void AimAtMonster(double now, float dt)
         {
+            if (FightOpen)
+            {
+                playerT.rotation = BeatMove.TurnToward(playerT.rotation, monsterT.position - playerT.position, PlayerAimDegPerSec, dt);
+                return;
+            }
             if (walking || retreat.Moving) return;
             if (now >= attackUntil && !ballActive) return;
             playerT.rotation = BeatMove.TurnToward(playerT.rotation, monsterT.position - playerT.position, PlayerAimDegPerSec, dt);

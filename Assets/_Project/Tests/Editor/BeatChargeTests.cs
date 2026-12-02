@@ -41,5 +41,98 @@ namespace BeatCatch.Tests.Editor
             Assert.IsFalse(InLane(-0.5f, 0f));   // behind the bull
             Assert.IsFalse(InLane(10.5f, 0f));   // past the end of the charge
         }
+
+        // ---- A charge that meets something in the way stops short of it ----
+
+        [Test]
+        public void LaneLength_ClampsToTheOpenPart()
+        {
+            Assert.AreEqual(6f, BeatMonster.LaneLength(6f, 10f));
+            Assert.AreEqual(10f, BeatMonster.LaneLength(12f, 10f));
+            Assert.AreEqual(0f, BeatMonster.LaneLength(-1f, 10f));
+        }
+
+        private readonly System.Collections.Generic.List<Object> made = new();
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var o in made) if (o) Object.DestroyImmediate(o);
+            made.Clear();
+        }
+
+        // A 10 m x 3 m charger standing at the origin with the battle started; its lane probe answers `open(origin, dir, max)`.
+        private BeatMonster Charger(System.Func<Vector3, Vector3, float, float> open)
+        {
+            var cfg = ScriptableObject.CreateInstance<BeatGameConfig>();
+            var def = ScriptableObject.CreateInstance<BeatMonsterDef>();
+            var so = new UnityEditor.SerializedObject(def);
+            so.FindProperty("canCharge").boolValue = true;
+            so.FindProperty("chargeLengthM").floatValue = 10f;
+            so.FindProperty("chargeWidthM").floatValue = 3f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var bodyGo = new GameObject("body", typeof(Animator));
+            var fxGo = new GameObject("fx");
+            var monsterGo = new GameObject("monster");
+            made.AddRange(new Object[] { cfg, def, bodyGo, fxGo, monsterGo });
+            var monster = monsterGo.AddComponent<BeatMonster>();
+            monster.Init(cfg, def, bodyGo.AddComponent<BeatCharacter>(), fxGo.AddComponent<BeatEffects>());
+            monster.SetLaneProbe(open);
+            monster.StartBattle();
+            return monster;
+        }
+
+        // Circle first, then the charge; the player stands 8 m along +x.
+        private static readonly Vector3 PlayerAt = new Vector3(8f, 0f, 0f);
+        private static void BeginTheCharge(BeatMonster m)
+        {
+            m.BeginAttack(0.0, PlayerAt, 0);
+            m.BeginAttack(0.0, PlayerAt, 0);
+            Assert.AreEqual(BeatMonster.AttackKind.Charge, m.CurrentKind);
+        }
+
+        // Runs the dash from the moment it starts to its end.
+        private static void RunTheDash(BeatMonster m)
+        {
+            m.Tick(m.HitTime - 0.1, PlayerAt, PlayerAt);
+            m.Tick(m.HitTime - 0.1 + BeatMonster.ChargeDashSec + 0.05, PlayerAt, PlayerAt);
+        }
+
+        [Test]
+        public void ChargeLength_WithNothingInTheWay_IsTheFullLane()
+        {
+            var m = Charger(null);
+            BeginTheCharge(m);
+            Assert.AreEqual(10f, m.ChargeLengthM);
+            Assert.IsTrue(m.InArea(new Vector3(9.5f, 0f, 0f)));
+        }
+
+        [Test]
+        public void Charge_BlockedAtSix_HitsOnlyTheOpenPart_AndDashesOnlyThatFar()
+        {
+            var m = Charger((origin, dir, max) => Mathf.Min(6f, max));
+            BeginTheCharge(m);
+            Assert.AreEqual(6f, m.ChargeLengthM);
+            Assert.IsTrue(m.InArea(new Vector3(5f, 0f, 0f)), "inside the open part");
+            Assert.IsFalse(m.InArea(new Vector3(7f, 0f, 0f)), "past where it stops");
+            RunTheDash(m);
+            Assert.AreEqual(6f, m.transform.position.x, 1e-3f, "the dash ends at the obstacle, still within its dash time");
+            Assert.AreEqual(0f, m.transform.position.z, 1e-3f);
+        }
+
+        [Test]
+        public void ChargeLength_ZeroWhenBlockedAtTheStart()
+        {
+            var m = Charger((origin, dir, max) => 0f);
+            BeginTheCharge(m);
+            Assert.AreEqual(0f, m.ChargeLengthM);
+            Assert.IsFalse(m.InArea(Vector3.zero), "a charge with no room hits nothing, not even what stands at its start");
+            Assert.IsFalse(m.InArea(new Vector3(3f, 0f, 0f)));
+            RunTheDash(m);
+            Vector3 p = m.transform.position;
+            Assert.IsFalse(float.IsNaN(p.x) || float.IsNaN(p.y) || float.IsNaN(p.z), $"position {p}");
+            Assert.AreEqual(0f, p.magnitude, 1e-3f, "it stays where it was");
+        }
     }
 }

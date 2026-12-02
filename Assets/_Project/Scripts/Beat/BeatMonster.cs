@@ -34,6 +34,8 @@ namespace BeatCatch.Beat
         private Vector3 chargeOrigin;
         private double chargeStart;
         private double lastTick = -1;
+        private System.Func<Vector3, Vector3, float, float> laneProbe;
+        private float chargeLen;
 
         public bool BattleStarted => battleStarted;
         // Set by the controller while the tutorial teaches moving and typing: no new attack starts.
@@ -51,6 +53,19 @@ namespace BeatCatch.Beat
         public double HitTime => hitTime;
         public Vector3 FanDir => fanDir;
         public Vector3 AttackPoint { get; private set; }
+
+        // Asked how far a body of this monster's size can go from `origin` along `dir` (at most `maxLength`), so a charge
+        // stops short of whatever is in its way. Without one the lane is always its full length.
+        public void SetLaneProbe(System.Func<Vector3, Vector3, float, float> openLength) => laneProbe = openLength;
+
+        // How long the charge lane is for the attack now under way: the definition's length, cut short where the way is blocked.
+        // It follows the aim until the lane locks, then holds, so the gauge, the dash and the damage all use the same value.
+        public float ChargeLengthM => chargeLen;
+
+        public static float LaneLength(float open, float full) => Mathf.Clamp(open, 0f, full);
+
+        private float MeasureLane() =>
+            laneProbe == null ? def.ChargeLengthM : LaneLength(laneProbe(chargeOrigin, fanDir, def.ChargeLengthM), def.ChargeLengthM);
 
         public void Init(BeatGameConfig config, BeatMonsterDef monsterDef, BeatCharacter character, BeatEffects fx)
         {
@@ -102,6 +117,7 @@ namespace BeatCatch.Beat
                 if (aimed && !charging)
                 {
                     fanDir = AimDir(fanDir, chargeOrigin, aim, now, hitTime, cfg.AttackLockSec);
+                    if (charge && now < hitTime - cfg.AttackLockSec) chargeLen = MeasureLane();
                     AttackPoint = PointFor(currentKind, chargeOrigin, fanDir);
                     transform.rotation = Quaternion.LookRotation(fanDir);
                 }
@@ -115,7 +131,7 @@ namespace BeatCatch.Beat
                 }
                 if (charging) TickCharge(now);
                 effects.UpdateTelegraph(charge ? chargeOrigin : transform.position, currentKind, fanDir, now - attackStart,
-                    hitTime - attackStart, charge ? def.ChargeWidthM : def.ReachM, charge ? def.ChargeLengthM : def.FanRangeM,
+                    hitTime - attackStart, charge ? def.ChargeWidthM : def.ReachM, charge ? chargeLen : def.FanRangeM,
                     cfg.FanHalfAngleDeg, now < hitTime - (aimed ? 0f : cfg.GaugeHiddenSec), AttackPoint);   // an aimed gauge
                     // stays up to the blow, so the locked direction can be seen
                 return;
@@ -187,7 +203,7 @@ namespace BeatCatch.Beat
         private Vector3 PointFor(AttackKind kind, Vector3 center, Vector3 dir)
         {
             if (kind == AttackKind.Circle) return new Vector3(center.x, 0.03f, center.z);
-            float mid = kind == AttackKind.Charge ? def.ChargeLengthM * 0.5f : def.FanRangeM * 0.5f;
+            float mid = kind == AttackKind.Charge ? chargeLen * 0.5f : def.FanRangeM * 0.5f;
             return new Vector3(center.x + dir.x * mid, 0.03f, center.z + dir.z * mid);
         }
 
@@ -212,6 +228,7 @@ namespace BeatCatch.Beat
             nextKind = NextAttackKind(nextKind, def.CanCharge);
             fanDir = Flat(playerPos - transform.position).normalized;
             chargeOrigin = transform.position;   // where the monster stands for this attack (and a charge starts from)
+            chargeLen = currentKind == AttackKind.Charge ? MeasureLane() : 0f;
             AttackPoint = PointFor(currentKind, chargeOrigin, fanDir);
             body.SetMoving(false);
             FaceTowards(playerPos);
@@ -229,7 +246,7 @@ namespace BeatCatch.Beat
         private void TickCharge(double now)
         {
             float k = Mathf.Clamp01((float)((now - chargeStart) / ChargeDashSec));
-            transform.position = chargeOrigin + fanDir * (def.ChargeLengthM * k);
+            transform.position = chargeOrigin + fanDir * (chargeLen * k);
             if (k < 1f) return;
             charging = false;
             returning = true;
@@ -266,7 +283,7 @@ namespace BeatCatch.Beat
         public bool InArea(Vector3 playerPos)
         {
             if (currentKind == AttackKind.Charge)
-                return InChargeLane(chargeOrigin, fanDir, def.ChargeLengthM, def.ChargeWidthM * 0.5f, playerPos);
+                return chargeLen > 0f && InChargeLane(chargeOrigin, fanDir, chargeLen, def.ChargeWidthM * 0.5f, playerPos);
             Vector3 toPlayer = Flat(playerPos - transform.position);
             float dist = toPlayer.magnitude;
             if (currentKind == AttackKind.Circle) return dist <= def.ReachM;

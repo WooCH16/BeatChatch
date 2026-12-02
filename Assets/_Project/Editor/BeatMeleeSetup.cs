@@ -68,11 +68,11 @@ namespace BeatCatch.EditorTools
 
         private static AnimalModel ModelOf(string animal) => animal switch
         {
-            "Wolf" => AnimalModel.Blender("wolf", "bite", "howl", "bite", 0.38f, "howl", 1.50f),
-            "Boar" => AnimalModel.Blender("boar", "gore", "paw", "gore", 0.50f, null, 0f),
-            "SpiritDeer" => AnimalModel.Blender("deer", "gore", "stomp", null, 0f, "stomp", 0.36f),
-            "Bear" => AnimalModel.Blender("bear", "swipe", "slam", "swipe", 0.60f, "slam", 0.93f),
-            "Rabbit" => AnimalModel.Blender("rabbit", "punch", "punch", "punch", 0.34f, null, 0f),
+            "Wolf" => AnimalModel.Blender("wolf", "bite", "howl_blast", "bite", 0.38f, "howl", 1.50f),
+            "Boar" => AnimalModel.Blender("boar", "gore", "dirt_fling", "gore", 0.50f, null, 0f),
+            "SpiritDeer" => AnimalModel.Blender("deer", "gore", "antler_bolt", null, 0f, "stomp", 0.36f),
+            "Bear" => AnimalModel.Blender("bear", "swipe", "boulder_throw", "swipe", 0.60f, "slam", 0.93f),
+            "Rabbit" => AnimalModel.Blender("rabbit", "punch", "throw", "punch", 0.34f, null, 0f),
             _ => throw new System.ArgumentException("No Blender model for " + animal, nameof(animal)),
         };
 

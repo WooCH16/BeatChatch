@@ -41,11 +41,12 @@ namespace BeatCatch.Tests.Editor
             { ("bear", BeatMonster.AttackKind.Circle), ("slam", 0.93f) },
         };
 
-        // A captured animal fights with its own motions: the clip of its melee swing and of its ranged shot.
+        // A captured animal fights with its own motions: the clip of its melee swing and of its ranged attack (the
+        // throw, fling, bolt, blast and boulder made in Blender for the companions).
         private static readonly System.Collections.Generic.Dictionary<string, (string melee, string shot)> CompanionMoves = new()
         {
-            { "rabbit", ("punch", "punch") }, { "boar", ("gore", "paw") }, { "spiritdeer", ("gore", "stomp") },
-            { "wolf", ("bite", "howl") }, { "bear", ("swipe", "slam") },
+            { "rabbit", ("punch", "throw") }, { "boar", ("gore", "dirt_fling") }, { "spiritdeer", ("gore", "antler_bolt") },
+            { "wolf", ("bite", "howl_blast") }, { "bear", ("swipe", "boulder_throw") },
         };
 
         private Scene scene;

@@ -86,7 +86,9 @@ namespace BeatCatch.Beat
                 Vector3 before = t.position;
                 float side = slot % 2 == 0 ? 1f : -1f;
                 Vector3 target = FormationSlot(slot);
-                double lead = playerHitSec - u.JitterSec;
+                // The blow of a swing lands playerHitSec after it starts; a shot is released where its own clip lets go.
+                float hitSec = ranged ? u.Def.CompanionShotHitSec : playerHitSec;
+                double lead = hitSec - u.JitterSec;
                 bool engaged = stance == CompanionStance.Engage;
                 bool holds = BeatCompanionMotion.HoldsStill(now < u.SwingUntil, u.HitAt >= 0, engaged);
                 float toSpot = 0f;
@@ -153,8 +155,8 @@ namespace BeatCatch.Beat
                         monster.StartBattle();
                         u.HitRanged = ranged;
                         u.Body.Play(ranged ? "Shoot" : "Attack");
-                        u.SwingUntil = now + 0.45;
-                        u.HitAt = now + playerHitSec;
+                        u.SwingUntil = now + Math.Max(0.45, hitSec + 0.15);   // it holds still until the release is behind it
+                        u.HitAt = now + hitSec;
                     }
                     u.NextSwingBeat = BeatLogic.NextScheduledBeat(unitBeat, u.NextSwingBeat, u.Def.CompanionSwingBeats);
                 }
@@ -165,7 +167,8 @@ namespace BeatCatch.Beat
             BeatLogic.CompanionCanShoot(BeatMonster.DistFlat(u.Position, monsterT.position), u.Def.CompanionRangedReachM,
                 MonsterDistance, config.RangedAttackRangeM, settled);
 
-        // The swing connects (about playerHitSec after it starts) if the monster is still within this unit's reach.
+        // The swing connects (playerHitSec after it starts) or the shot is released (CompanionShotHitSec after) if the
+        // monster is still within this unit's reach.
         private void ResolveCompanionHit(BeatCompanion u, double now)
         {
             if (MonsterHp <= 0 || CurrentPhase != Phase.Play) return;

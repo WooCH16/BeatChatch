@@ -49,6 +49,12 @@ namespace BeatCatch.Tests.Editor
             { "wolf", ("bite", "howl_blast") }, { "bear", ("swipe", "boulder_throw") },
         };
 
+        // The frame (at 30 fps, as written in the Blender scripts) where each companion's ranged clip lets the projectile go.
+        private static readonly System.Collections.Generic.Dictionary<string, float> ShotReleaseSec = new()
+        {
+            { "rabbit", 10 / 30f }, { "boar", 17 / 30f }, { "spiritdeer", 16 / 30f }, { "wolf", 15 / 30f }, { "bear", 32 / 30f },
+        };
+
         private Scene scene;
         private bool opened;
         private SerializedObject controller;
@@ -163,6 +169,19 @@ namespace BeatCatch.Tests.Editor
                 if (def.Attacks.Contains(BeatMonster.AttackKind.Fan)) Assert.AreEqual(def.ClipOf(BeatMonster.AttackKind.Fan), To("attack-melee-left"), def.Id + ": fan");
                 if (def.Attacks.Contains(BeatMonster.AttackKind.Circle)) Assert.AreEqual(def.ClipOf(BeatMonster.AttackKind.Circle), To("attack-kick-right"), def.Id + ": circle");
                 Assert.IsTrue(pairs.All(p => p.Value != null), def.Id + ": a state has no clip");
+            }
+        }
+
+        // A companion's shot (the damage and the tracer) goes out at the release frame of its ranged clip.
+        [Test]
+        public void CompanionShots_GoOutAtTheirClipsReleaseFrame()
+        {
+            foreach (var (def, body, _) in Roster())
+            {
+                Assert.AreEqual(ShotReleaseSec[def.Id], def.CompanionShotHitSec, 1e-3f, def.Id);
+                var clip = body.GetComponent<Animator>().runtimeAnimatorController.animationClips
+                    .First(c => c.name == CompanionMoves[def.Id].shot);
+                Assert.Greater(clip.length, def.CompanionShotHitSec, def.Id + ": the release falls inside the clip");
             }
         }
 

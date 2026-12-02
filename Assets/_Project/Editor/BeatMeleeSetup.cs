@@ -51,28 +51,31 @@ namespace BeatCatch.EditorTools
         private readonly struct AnimalModel
         {
             public readonly string Path, Idle, Walk, Run, Hit, Die, Melee, Shot, Fan, Circle;
-            public readonly float FanBlow, CircleBlow;
+            public readonly float FanBlow, CircleBlow, ShotRelease;
 
             public AnimalModel(string path, string idle, string walk, string run, string hit, string die, string melee, string shot,
-                string fan, float fanBlow, string circle, float circleBlow)
+                float shotRelease, string fan, float fanBlow, string circle, float circleBlow)
             {
                 Path = path; Idle = idle; Walk = walk; Run = run; Hit = hit; Die = die; Melee = melee; Shot = shot;
-                Fan = fan; FanBlow = fanBlow; Circle = circle; CircleBlow = circleBlow;
+                ShotRelease = shotRelease; Fan = fan; FanBlow = fanBlow; Circle = circle; CircleBlow = circleBlow;
             }
 
             // Strike times were read from each Blender animation's strike frame (the bear's swipe and the wolf's howl are
             // estimated: the swipe from the hand's furthest reach, the howl from the head's highest point).
-            public static AnimalModel Blender(string file, string melee, string shot, string fan, float fanBlow, string circle, float circleBlow) =>
-                new(BlenderFolder + file + ".glb", "idle", "walk", "run", "hit", "die", melee, shot, fan, fanBlow, circle, circleBlow);
+            // `shotRelease` is the release frame of the ranged clip at 30 fps, as written in the Blender scripts.
+            public static AnimalModel Blender(string file, string melee, string shot, float shotReleaseFrame, string fan, float fanBlow,
+                string circle, float circleBlow) =>
+                new(BlenderFolder + file + ".glb", "idle", "walk", "run", "hit", "die", melee, shot, shotReleaseFrame / 30f, fan, fanBlow,
+                    circle, circleBlow);
         }
 
         private static AnimalModel ModelOf(string animal) => animal switch
         {
-            "Wolf" => AnimalModel.Blender("wolf", "bite", "howl_blast", "bite", 0.38f, "howl", 1.50f),
-            "Boar" => AnimalModel.Blender("boar", "gore", "dirt_fling", "gore", 0.50f, null, 0f),
-            "SpiritDeer" => AnimalModel.Blender("deer", "gore", "antler_bolt", null, 0f, "stomp", 0.36f),
-            "Bear" => AnimalModel.Blender("bear", "swipe", "boulder_throw", "swipe", 0.60f, "slam", 0.93f),
-            "Rabbit" => AnimalModel.Blender("rabbit", "punch", "throw", "punch", 0.34f, null, 0f),
+            "Wolf" => AnimalModel.Blender("wolf", "bite", "howl_blast", 15, "bite", 0.38f, "howl", 1.50f),
+            "Boar" => AnimalModel.Blender("boar", "gore", "dirt_fling", 17, "gore", 0.50f, null, 0f),
+            "SpiritDeer" => AnimalModel.Blender("deer", "gore", "antler_bolt", 16, null, 0f, "stomp", 0.36f),
+            "Bear" => AnimalModel.Blender("bear", "swipe", "boulder_throw", 32, "swipe", 0.60f, "slam", 0.93f),
+            "Rabbit" => AnimalModel.Blender("rabbit", "punch", "throw", 10, "punch", 0.34f, null, 0f),
             _ => throw new System.ArgumentException("No Blender model for " + animal, nameof(animal)),
         };
 
@@ -327,6 +330,7 @@ namespace BeatCatch.EditorTools
                 so.FindProperty("companionDamage").intValue = r.cdmg;
                 so.FindProperty("companionRangedReachM").floatValue = r.crr;
                 so.FindProperty("companionRangedDamage").intValue = r.crd;
+                so.FindProperty("companionShotHitSec").floatValue = model.ShotRelease;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(def);
                 result[i] = new MonsterAsset { glb = gltf, ctrl = ctrlPath, def = def };

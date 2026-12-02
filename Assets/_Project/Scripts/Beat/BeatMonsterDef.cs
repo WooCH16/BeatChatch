@@ -47,6 +47,7 @@ namespace BeatCatch.Beat
         [SerializeField] private int companionDamage = 5;         // damage of one melee swing
         [SerializeField] private float companionRangedReachM = 8f;  // how far it shoots in ranged mode
         [SerializeField] private int companionRangedDamage = 3;     // damage of one shot
+        [SerializeField] private float companionShotHitSec = 0.2f;  // seconds into its ranged clip where the shot is released
 
         public int CompanionHp => companionHp;
         public float CompanionReachM => companionReachM;
@@ -54,6 +55,7 @@ namespace BeatCatch.Beat
         public int CompanionDamage => companionDamage;
         public float CompanionRangedReachM => companionRangedReachM;
         public int CompanionRangedDamage => companionRangedDamage;
+        public float CompanionShotHitSec => companionShotHitSec;
 
         public string Id => id;
         public string DisplayName => displayName;

@@ -35,3 +35,4 @@ MonoBehaviour:
   companionDamage: 5
   companionRangedReachM: 7
   companionRangedDamage: 3
+  companionShotHitSec: 0.56666666

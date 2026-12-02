@@ -24,6 +24,7 @@ namespace BeatCatch.EditorTools
             (PlayerAttackClip, "throw"),
             ("holding-right-shoot", "shoot"),
             (MonsterSlamClip, "idle"),
+            (CircleBaseClip, "idle"),
             (ChargeClip, "idle"),
             ("fall", "hit"),
             ("die", "die"),
@@ -34,7 +35,8 @@ namespace BeatCatch.EditorTools
         private const string KenneyChars = "Assets/ThirdParty/Kenney/MiniCharacters/";
         private const string PlayerGlb = KenneyChars + "maleA.glb";
         private const string PlayerAttackClip = "attack-melee-right";
-        private const string MonsterSlamClip = "attack-melee-left";
+        private const string MonsterSlamClip = "attack-melee-left";   // the Slam state: a monster's fan attack
+        private const string CircleBaseClip = "attack-kick-right";    // the Circle state: a monster's wide circle attack
 
         // The animals (wild monsters and, once captured, companions) are made in Blender (BeatChatch-art): one GLB each,
         // with its own clips and attacks. Each gets an Animator override of the shared character controller (same states
@@ -42,42 +44,48 @@ namespace BeatCatch.EditorTools
         private const string AnimalCtrlFolder = "Assets/_Project/Animations/Controllers/Animals";
         private const string BlenderFolder = "Assets/_Project/Art/Animals/";
 
-        // The clips of one animal model, by the role they play. The companion's swing and shot use `Swing`, the wild
-        // monster's slam uses `Slam`, and its blow lands `Blow` seconds into that clip. A charge uses `Run` (the models
-        // have no charge clip).
+        // The clips of one animal model, by the role they play. A captured animal swings with `Melee` and shoots with
+        // `Shot`; the wild monster's fan attack plays `Fan` and its wide circle attack `Circle` (null when it has none),
+        // each landing its blow `FanBlow` / `CircleBlow` seconds into the clip. A charge uses `Run` (the models have no
+        // charge clip).
         private readonly struct AnimalModel
         {
-            public readonly string Path, Idle, Walk, Run, Hit, Die, Swing, Slam;
-            public readonly float Blow;
+            public readonly string Path, Idle, Walk, Run, Hit, Die, Melee, Shot, Fan, Circle;
+            public readonly float FanBlow, CircleBlow;
 
-            public AnimalModel(string path, string idle, string walk, string run, string hit, string die, string swing, string slam, float blow)
+            public AnimalModel(string path, string idle, string walk, string run, string hit, string die, string melee, string shot,
+                string fan, float fanBlow, string circle, float circleBlow)
             {
-                Path = path; Idle = idle; Walk = walk; Run = run; Hit = hit; Die = die; Swing = swing; Slam = slam; Blow = blow;
+                Path = path; Idle = idle; Walk = walk; Run = run; Hit = hit; Die = die; Melee = melee; Shot = shot;
+                Fan = fan; FanBlow = fanBlow; Circle = circle; CircleBlow = circleBlow;
             }
 
-            // Strike times are read from each Blender animation's strike frame.
-            public static AnimalModel Blender(string file, string swing, string slam, float blow) =>
-                new(BlenderFolder + file + ".glb", "idle", "walk", "run", "hit", "die", swing, slam, blow);
+            // Strike times were read from each Blender animation's strike frame (the bear's swipe and the wolf's howl are
+            // estimated: the swipe from the hand's furthest reach, the howl from the head's highest point).
+            public static AnimalModel Blender(string file, string melee, string shot, string fan, float fanBlow, string circle, float circleBlow) =>
+                new(BlenderFolder + file + ".glb", "idle", "walk", "run", "hit", "die", melee, shot, fan, fanBlow, circle, circleBlow);
         }
 
         private static AnimalModel ModelOf(string animal) => animal switch
         {
-            "Wolf" => AnimalModel.Blender("wolf", "bite", "bite", 0.38f),
-            "Boar" => AnimalModel.Blender("boar", "gore", "gore", 0.50f),
-            "SpiritDeer" => AnimalModel.Blender("deer", "gore", "stomp", 0.36f),
-            "Bear" => AnimalModel.Blender("bear", "swipe", "slam", 0.93f),
-            "Rabbit" => AnimalModel.Blender("rabbit", "punch", "punch", 0.34f),
+            "Wolf" => AnimalModel.Blender("wolf", "bite", "howl", "bite", 0.38f, "howl", 1.50f),
+            "Boar" => AnimalModel.Blender("boar", "gore", "paw", "gore", 0.50f, null, 0f),
+            "SpiritDeer" => AnimalModel.Blender("deer", "gore", "stomp", null, 0f, "stomp", 0.36f),
+            "Bear" => AnimalModel.Blender("bear", "swipe", "slam", "swipe", 0.60f, "slam", 0.93f),
+            "Rabbit" => AnimalModel.Blender("rabbit", "punch", "punch", "punch", 0.34f, null, 0f),
             _ => throw new System.ArgumentException("No Blender model for " + animal, nameof(animal)),
         };
 
-        // Shared-controller clip -> animal clip.
+        // Shared-controller clip -> animal clip. A state the animal never plays (an animal without a fan attack has no use
+        // for the Slam state) still needs a clip, so it borrows another of its attacks.
         private static (string from, string to)[] AnimalClips(AnimalModel m) => new[]
         {
             ("idle", m.Idle),
             ("walk", m.Walk),
-            (PlayerAttackClip, m.Swing),
-            ("holding-right-shoot", m.Swing),
-            (MonsterSlamClip, m.Slam),
+            (PlayerAttackClip, m.Melee),
+            ("holding-right-shoot", m.Shot),
+            (MonsterSlamClip, m.Fan ?? m.Circle),
+            (CircleBaseClip, m.Circle ?? m.Fan),
             (ChargeClip, m.Run),
             ("fall", m.Hit),
             ("die", m.Die),
@@ -143,6 +151,7 @@ namespace BeatCatch.EditorTools
                 new Motion("Walk", "walk", loop: true, moving: true),
                 new Motion("Attack", PlayerAttackClip, trigger: "Attack"),
                 new Motion("Slam", MonsterSlamClip, trigger: "Slam"),
+                new Motion("Circle", CircleBaseClip, trigger: "Circle"),
                 new Motion("Charge", ChargeClip, trigger: "Charge"),
                 new Motion("Shoot", "holding-right-shoot", trigger: "Shoot"),
                 new Motion("Hit", "fall", trigger: "Hit"),
@@ -238,29 +247,34 @@ namespace BeatCatch.EditorTools
             {
                 // All made in Blender. The roster order is the order of their HP: a weaker animal comes before a stronger one.
                 new { animal = "Rabbit", file = "", id = "rabbit", name = "탐험가 토끼", len = 1.3f,
+                    attacks = new[] { BeatMonster.AttackKind.Fan },
                     desc = "고글을 쓰고 배낭을 멘 토끼. 작아도 주먹 한 방이 매섭다.",
                     habitat = "캠프 가까운 풀밭",
-                    traits = "몸집이 가장 작고 재빠르다\n공격 범위가 가장 좁다",
+                    traits = "몸집이 가장 작고 재빠르다\n부채꼴 주먹 공격만 한다",
                     hp = 30, reach = 4.4f, fan = 6.2f, chp = 60, creach = 2.2f, cswing = 2, cdmg = 5, crr = 9f, crd = 3 },
                 new { animal = "Boar", file = "", id = "boar", name = "가시 멧돼지", len = 3.4f,
+                    attacks = new[] { BeatMonster.AttackKind.Fan, BeatMonster.AttackKind.Charge },
                     desc = "등에 가시가 돋고 머리에 투구를 쓴 멧돼지. 엄니를 낮추고 곧장 들이받는다.",
                     habitat = "가시덤불이 우거진 골짜기",
-                    traits = "원형 공격 다음에 일자로 돌진하고, 그다음 부채꼴로 공격한다\n돌진이 빨라서 방어하거나 옆으로 피해야 한다",
+                    traits = "부채꼴로 들이받고, 이어서 일자로 돌진한다\n돌진이 빨라서 방어하거나 옆으로 피해야 한다",
                     hp = 50, reach = 6f, fan = 8f, chp = 90, creach = 2.8f, cswing = 3, cdmg = 5, crr = 7f, crd = 3 },
                 new { animal = "SpiritDeer", file = "", id = "spiritdeer", name = "숲의 정령 사슴", len = 2.6f,
+                    attacks = new[] { BeatMonster.AttackKind.Circle, BeatMonster.AttackKind.Charge },
                     desc = "수정이 박힌 가지뿔과 덩굴 목걸이를 가진 정령 사슴. 땅을 구르면 숲이 함께 흔들린다.",
                     habitat = "이끼 낀 고목의 숲",
-                    traits = "가지뿔이 커서 부채꼴 사거리가 길다\n동료가 되면 멀리서도 공격한다",
+                    traits = "땅을 구르며 주변을 넓게 흔들고, 이어서 일자로 돌진한다\n동료가 되면 멀리서도 공격한다",
                     hp = 80, reach = 5.8f, fan = 10.5f, chp = 80, creach = 3.6f, cswing = 4, cdmg = 5, crr = 10f, crd = 4 },
                 new { animal = "Wolf", file = "", id = "wolf", name = "방랑 늑대", len = 3.6f,
+                    attacks = new[] { BeatMonster.AttackKind.Fan, BeatMonster.AttackKind.Charge, BeatMonster.AttackKind.Circle },
                     desc = "가죽 갑옷과 안장 가방을 두른 푸른 늑대. 등의 가시를 곤두세우고 매섭게 물어뜯는다.",
                     habitat = "달빛이 비치는 숲길",
-                    traits = "몸이 날렵하고 물어뜯는 속도가 빠르다\n동료가 되면 자주 공격한다",
+                    traits = "부채꼴로 물어뜯고, 돌진한 뒤, 울부짖어 주변을 넓게 휩쓴다\n동료가 되면 자주 공격한다",
                     hp = 120, reach = 6.2f, fan = 8.4f, chp = 80, creach = 3f, cswing = 3, cdmg = 5, crr = 8f, crd = 3 },
                 new { animal = "Bear", file = "", id = "bear", name = "철갑 곰", len = 2.6f,
+                    attacks = new[] { BeatMonster.AttackKind.Fan, BeatMonster.AttackKind.Circle },
                     desc = "어깨와 가슴에 철갑을 두른 곰. 두 앞발을 높이 들어 내리찍는다.",
                     habitat = "폐허가 된 산길",
-                    traits = "몸이 단단하고 공격 반경이 넓다\n내리찍기가 느려서 타이밍이 잘 보인다\n동료가 되면 체력이 가장 든든하다",
+                    traits = "부채꼴로 후려치고, 이어서 내리찍어 주변을 넓게 덮친다\n내리찍기가 느려서 타이밍이 잘 보인다\n동료가 되면 체력이 가장 든든하다",
                     hp = 180, reach = 7.4f, fan = 8.8f, chp = 120, creach = 3.2f, cswing = 4, cdmg = 5, crr = 7f, crd = 3 },
             };
             var result = new MonsterAsset[rows.Length];
@@ -299,8 +313,14 @@ namespace BeatCatch.EditorTools
                 so.FindProperty("scale").floatValue = scale;
                 so.FindProperty("reachM").floatValue = r.reach;
                 so.FindProperty("fanRangeM").floatValue = r.fan;
-                so.FindProperty("bodyRadiusM").floatValue = body;                so.FindProperty("slamClip").stringValue = model.Slam;
-                so.FindProperty("slamHitSec").floatValue = model.Blow;
+                so.FindProperty("bodyRadiusM").floatValue = body;
+                var attacks = so.FindProperty("attacks");
+                attacks.arraySize = r.attacks.Length;
+                for (int a = 0; a < r.attacks.Length; a++) attacks.GetArrayElementAtIndex(a).enumValueIndex = (int)r.attacks[a];
+                so.FindProperty("fanClip").stringValue = model.Fan ?? "";
+                so.FindProperty("fanHitSec").floatValue = model.Fan != null ? model.FanBlow : BeatMonster.SlamLeadSec;
+                so.FindProperty("circleClip").stringValue = model.Circle ?? "";
+                so.FindProperty("circleHitSec").floatValue = model.Circle != null ? model.CircleBlow : BeatMonster.SlamLeadSec;
                 so.FindProperty("companionHp").intValue = r.chp;
                 so.FindProperty("companionReachM").floatValue = r.creach;
                 so.FindProperty("companionSwingBeats").intValue = r.cswing;
@@ -350,21 +370,24 @@ namespace BeatCatch.EditorTools
             return path;
         }
 
-        // Adds the Charge state (trigger "Charge", back to Idle when done) to the existing shared controller, keeping
-        // everything else in it (Build All makes it from scratch with the state already in).
-        private static void EnsureChargeState()
+        // Adds the Charge and Circle states (a trigger each, back to Idle when done) to the existing shared controller,
+        // keeping everything else in it (Build All makes it from scratch with the states already in).
+        private static void EnsureChargeState() => EnsureOneShotState("Charge", ChargeClip);
+        private static void EnsureCircleState() => EnsureOneShotState("Circle", CircleBaseClip);
+
+        private static void EnsureOneShotState(string stateName, string clipName)
         {
             var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(CharCtrl);
             var sm = ctrl.layers[0].stateMachine;
-            if (sm.states.Any(st => st.state.name == "Charge")) return;
-            var clip = AssetDatabase.LoadAllAssetsAtPath(PlayerGlb).OfType<AnimationClip>().First(c => c.name == ChargeClip);
-            if (!ctrl.parameters.Any(pr => pr.name == "Charge")) ctrl.AddParameter("Charge", AnimatorControllerParameterType.Trigger);
-            var state = sm.AddState("Charge");
+            if (sm.states.Any(st => st.state.name == stateName)) return;
+            var clip = AssetDatabase.LoadAllAssetsAtPath(PlayerGlb).OfType<AnimationClip>().First(c => c.name == clipName);
+            if (!ctrl.parameters.Any(pr => pr.name == stateName)) ctrl.AddParameter(stateName, AnimatorControllerParameterType.Trigger);
+            var state = sm.AddState(stateName);
             state.motion = clip;
             state.writeDefaultValues = true;
             var any = sm.AddAnyStateTransition(state);
             any.hasExitTime = false; any.duration = 0.1f; any.canTransitionToSelf = false;
-            any.AddCondition(AnimatorConditionMode.If, 0, "Charge");
+            any.AddCondition(AnimatorConditionMode.If, 0, stateName);
             var idle = sm.states.First(st => st.state.name == "Idle").state;
             var back = state.AddTransition(idle);
             back.hasExitTime = true; back.exitTime = 0.95f; back.duration = 0.1f;
@@ -404,6 +427,8 @@ namespace BeatCatch.EditorTools
                 if (old != null) Object.DestroyImmediate(old.gameObject);
             }
             EnsureChargeState();
+            EnsureCircleState();
+            BuildOverride(ArcherCtrl, ArcherGlb, ArcherClipMap);   // picks up the new Circle state
             var defs = BuildMonsterDefs();
             roster.arraySize = defs.Length;
             for (int i = 0; i < defs.Length; i++)

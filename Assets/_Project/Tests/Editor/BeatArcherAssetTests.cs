@@ -19,6 +19,7 @@ namespace BeatCatch.Tests.Editor
         {
             { "idle", "idle" }, { "walk", "walk" }, { "attack-melee-right", "throw" }, { "attack-melee-left", "idle" },
             { "holding-right-shoot", "shoot" }, { "fall", "hit" }, { "die", "die" }, { "sprint", "idle" },
+            { "attack-kick-right", "idle" },   // the Circle state: a monster's wide attack, never played by the player
         };
 
         private static AnimatorOverrideController Load()

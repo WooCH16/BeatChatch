@@ -4,16 +4,20 @@ using UnityEngine;
 
 namespace BeatCatch.Tests.Editor
 {
-    // Every monster's attacks run in one rotation of four: fan, wide circle, fan, charge. The charge hits everything in
-    // a straight lane toward the player.
+    // A monster repeats the attacks its definition lists (here the test monster has fan, wide circle, fan, charge). The
+    // charge hits everything in a straight lane toward the player.
     public sealed class BeatChargeTests
     {
+        private static readonly BeatMonster.AttackKind[] Rotation =
+            { BeatMonster.AttackKind.Fan, BeatMonster.AttackKind.Circle, BeatMonster.AttackKind.Fan, BeatMonster.AttackKind.Charge };
+
         [Test]
-        public void AttackAt_RepeatsFanCircleFanCharge()
+        public void AttackAt_RepeatsTheRotationItIsGiven()
         {
-            var expected = new[] { BeatMonster.AttackKind.Fan, BeatMonster.AttackKind.Circle, BeatMonster.AttackKind.Fan, BeatMonster.AttackKind.Charge };
             for (int i = 0; i < 12; i++)
-                Assert.AreEqual(expected[i % 4], BeatMonster.AttackAt(i), "attack " + i);
+                Assert.AreEqual(Rotation[i % 4], BeatMonster.AttackAt(Rotation, i), "attack " + i);
+            Assert.AreEqual(BeatMonster.AttackKind.Fan, BeatMonster.AttackAt(new[] { BeatMonster.AttackKind.Fan }, 7), "a rabbit only ever fans");
+            Assert.AreEqual(BeatMonster.AttackKind.Fan, BeatMonster.AttackAt(new BeatMonster.AttackKind[0], 3), "no rotation set: the fan");
         }
 
         [Test]
@@ -78,6 +82,9 @@ namespace BeatCatch.Tests.Editor
             var cfg = ScriptableObject.CreateInstance<BeatGameConfig>();
             var def = ScriptableObject.CreateInstance<BeatMonsterDef>();
             var so = new UnityEditor.SerializedObject(def);
+            var attacks = so.FindProperty("attacks");
+            attacks.arraySize = Rotation.Length;
+            for (int i = 0; i < Rotation.Length; i++) attacks.GetArrayElementAtIndex(i).enumValueIndex = (int)Rotation[i];
             so.FindProperty("chargeLengthM").floatValue = 10f;
             so.FindProperty("chargeWidthM").floatValue = 3f;
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -128,6 +135,21 @@ namespace BeatCatch.Tests.Editor
             RunTheDash(m);
             Assert.AreEqual(6f, m.transform.position.x, 1e-3f, "the dash ends at the obstacle, still within its dash time");
             Assert.AreEqual(0f, m.transform.position.z, 1e-3f);
+        }
+
+        // After the dash the monster stays where it stopped: it does not walk back to where the charge began.
+        [Test]
+        public void AfterTheDash_TheMonsterStaysWhereItStopped()
+        {
+            var m = Charger(null);
+            BeginTheCharge(m);
+            RunTheDash(m);
+            m.FinishAttack(m.HitTime);
+            for (int i = 1; i <= 20; i++) m.Tick(m.HitTime + 0.1 * i, PlayerAt, PlayerAt);
+            Assert.AreEqual(10f, m.transform.position.x, 1e-3f, "it stays at the end of the lane");
+            Assert.AreEqual(0f, m.transform.position.z, 1e-3f);
+            Assert.IsFalse(m.PassesThrough, "the dash is over, so the body is solid again");
+            Assert.AreEqual(m.transform.position, m.Home, "its new spot is the ground it now holds");
         }
 
         [Test]

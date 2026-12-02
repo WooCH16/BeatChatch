@@ -13,7 +13,6 @@ namespace BeatCatch.Beat
         // player before they can react: only a guard or stepping out of the lane beforehand avoids it.
         public const float ChargeLeadSec = 0.15f;
         public const float ChargeDashSec = 0.35f;
-        private const float ReturnSpeedMps = 4f;   // walking back to its spot after a charge, within the rest measure
 
         private BeatGameConfig cfg;
         private BeatMonsterDef def;
@@ -21,8 +20,8 @@ namespace BeatCatch.Beat
         private BeatEffects effects;
         private bool battleStarted;
         private bool attacking;
-        private int attackCount;   // attacks begun this fight; the next one is AttackAt(attackCount)
-        private AttackKind nextKind => AttackAt(attackCount);
+        private int attackCount;   // attacks begun this fight; the next one is the attackCount-th of the rotation
+        private AttackKind nextKind => AttackAt(def.Attacks, attackCount);
         private AttackKind currentKind;
         private double attackStart;
         private double hitTime;
@@ -31,10 +30,8 @@ namespace BeatCatch.Beat
         private bool facingLocked;
         private bool slamPlayed;
         private bool charging;        // dashing along the lane (the body passes through the player)
-        private bool returning;       // walking back to where the charge started
         private Vector3 chargeOrigin;
         private double chargeStart;
-        private double lastTick = -1;
         private System.Func<Vector3, Vector3, float, float> laneProbe;
         private float chargeLen;
 
@@ -43,9 +40,10 @@ namespace BeatCatch.Beat
         public bool AttacksHeld { get; set; }
         public bool Attacking => attacking;
         public bool Charging => charging;
-        // Charging or walking back from a charge: the body passes through the player instead of shoving it along.
-        public bool PassesThrough => charging || returning;
-        // Where the monster holds its ground: its own position, or the spot a charge started from while it is away.
+        // Charging: the body passes through the player instead of shoving it along.
+        public bool PassesThrough => charging;
+        // Where the monster holds its ground: its own position, or the spot a charge started from while it dashes. After the
+        // dash it stays where it stopped.
         public Vector3 Home => PassesThrough ? chargeOrigin : transform.position;
         // Which way a blow throws its target: along the charge, else straight away from the monster.
         public Vector3 ShoveDir(Vector3 target) =>
@@ -82,11 +80,9 @@ namespace BeatCatch.Beat
             battleStarted = false;
             attacking = false;
             charging = false;
-            returning = false;
             attackCount = 0;
             nextAttackAt = 1;
             facingLocked = false;
-            lastTick = -1;
             effects.HideTelegraph();
             body.ShowRenderers(true);
         }
@@ -104,9 +100,6 @@ namespace BeatCatch.Beat
         // `preyPos` is who it goes for (see PreyPosition); only a charge aims at `playerPos` instead.
         public void Tick(double now, Vector3 playerPos, Vector3 preyPos)
         {
-            // Capped: the AI is not ticked while the monster is down, so the first gap after that can be long.
-            float dt = lastTick < 0 ? 0f : Mathf.Min((float)(now - lastTick), 0.1f);
-            lastTick = now;
             if (!battleStarted) return;
             if (attacking)
             {
@@ -124,11 +117,11 @@ namespace BeatCatch.Beat
                 }
                 else if (!charging && (!facingLocked || now < hitTime - cfg.AttackLockSec)) FaceTowards(aim);
                 if (now >= hitTime - cfg.AttackLockSec) facingLocked = true;
-                if (!slamPlayed && now >= hitTime - (charge ? ChargeLeadSec : def.SlamHitSec))
+                if (!slamPlayed && now >= hitTime - (charge ? ChargeLeadSec : def.HitSecOf(currentKind)))
                 {
                     slamPlayed = true;
                     if (charge) StartCharge(now);
-                    else body.Play("Slam");
+                    else body.Play(currentKind == AttackKind.Circle ? "Circle" : "Slam");   // its own motion for each
                 }
                 if (charging) TickCharge(now);
                 effects.UpdateTelegraph(charge ? chargeOrigin : transform.position, currentKind, fanDir, now - attackStart,
@@ -138,7 +131,6 @@ namespace BeatCatch.Beat
                 return;
             }
             if (charging) { TickCharge(now); return; }   // the blow is resolved; the dash runs to the end of its lane
-            if (returning) { TickReturn(dt, preyPos); return; }
 
             // The monster holds its ground: it only turns to its prey and attacks once the prey is in range.
             float dist = DistFlat(transform.position, preyPos);
@@ -154,10 +146,9 @@ namespace BeatCatch.Beat
         // The slam animation starts this long before the hit so its hit frame lands on the hit beat.
         public const float SlamLeadSec = 0.3f;
 
-        // Every monster's attacks run in this rotation: fan, wide circle, fan, charge, and round again.
-        private static readonly AttackKind[] Rotation = { AttackKind.Fan, AttackKind.Circle, AttackKind.Fan, AttackKind.Charge };
-
-        public static AttackKind AttackAt(int index) => Rotation[index % Rotation.Length];
+        // A monster repeats the attacks its definition lists, in order; with none listed it only fans.
+        public static AttackKind AttackAt(System.Collections.Generic.IReadOnlyList<AttackKind> rotation, int index) =>
+            rotation.Count == 0 ? AttackKind.Fan : rotation[index % rotation.Count];
 
         // Who the monster goes for: the nearest standing animal within `rangeM` (so they fall first), else the player.
         // An animal too far to attack must not keep the monster from the player.
@@ -246,26 +237,7 @@ namespace BeatCatch.Beat
             float k = Mathf.Clamp01((float)((now - chargeStart) / ChargeDashSec));
             transform.position = chargeOrigin + fanDir * (chargeLen * k);
             if (k < 1f) return;
-            charging = false;
-            returning = true;
-        }
-
-        // Walks back to where the charge started, then turns to the player again.
-        private void TickReturn(float dt, Vector3 playerPos)
-        {
-            Vector3 to = Flat(chargeOrigin - transform.position);
-            float step = ReturnSpeedMps * dt;
-            if (to.magnitude <= step)
-            {
-                transform.position = new Vector3(chargeOrigin.x, transform.position.y, chargeOrigin.z);
-                returning = false;
-                body.SetMoving(false);
-                FaceTowards(playerPos);
-                return;
-            }
-            transform.position += to.normalized * step;
-            transform.rotation = Quaternion.LookRotation(to);
-            body.SetMoving(true);
+            charging = false;   // it stops where the dash ended; the next Tick turns it to its prey from there
         }
 
         // Called by the controller once the hit frame (or the fallback time) is reached.

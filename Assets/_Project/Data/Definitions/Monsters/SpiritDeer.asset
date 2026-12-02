@@ -16,14 +16,17 @@ MonoBehaviour:
   displayName: "\uC232\uC758 \uC815\uB839 \uC0AC\uC2B4"
   description: "\uC218\uC815\uC774 \uBC15\uD78C \uAC00\uC9C0\uBFD4\uACFC \uB369\uAD74 \uBAA9\uAC78\uC774\uB97C \uAC00\uC9C4 \uC815\uB839 \uC0AC\uC2B4. \uB545\uC744 \uAD6C\uB974\uBA74 \uC232\uC774 \uD568\uAED8 \uD754\uB4E4\uB9B0\uB2E4."
   habitat: "\uC774\uB07C \uB080 \uACE0\uBAA9\uC758 \uC232"
-  traits: "\uAC00\uC9C0\uBFD4\uC774 \uCEE4\uC11C \uBD80\uCC44\uAF34 \uC0AC\uAC70\uB9AC\uAC00 \uAE38\uB2E4\n\uB3D9\uB8CC\uAC00 \uB418\uBA74 \uBA40\uB9AC\uC11C\uB3C4 \uACF5\uACA9\uD55C\uB2E4"
+  traits: "\uB545\uC744 \uAD6C\uB974\uBA70 \uC8FC\uBCC0\uC744 \uB113\uAC8C \uD754\uB4E4\uACE0, \uC774\uC5B4\uC11C \uC77C\uC790\uB85C \uB3CC\uC9C4\uD55C\uB2E4\n\uB3D9\uB8CC\uAC00 \uB418\uBA74 \uBA40\uB9AC\uC11C\uB3C4 \uACF5\uACA9\uD55C\uB2E4"
   maxHp: 80
   scale: 1.2751225
   reachM: 5.8
   fanRangeM: 10.5
   bodyRadiusM: 1.17
-  slamClip: stomp
-  slamHitSec: 0.36
+  attacks: 0000000002000000i
+  fanClip: 
+  fanHitSec: 0.3
+  circleClip: stomp
+  circleHitSec: 0.36
   chargeLengthM: 10
   chargeWidthM: 3
   companionHp: 80

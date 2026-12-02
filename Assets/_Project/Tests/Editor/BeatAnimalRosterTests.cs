@@ -2,6 +2,7 @@ using System.Linq;
 using BeatCatch.Beat;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -16,10 +17,35 @@ namespace BeatCatch.Tests.Editor
         // Only the five made in Blender, weakest first: the roster order is the order of their HP.
         private static readonly string[] Expected = { "rabbit", "boar", "spiritdeer", "wolf", "bear" };
 
-        // Seconds into the slam clip where the blow lands (read from each Blender animation's strike frame).
-        private static readonly System.Collections.Generic.Dictionary<string, float> BlowAt = new()
+        // The attacks each animal has, in the order it repeats them (as set by the user).
+        private static readonly System.Collections.Generic.Dictionary<string, BeatMonster.AttackKind[]> AttacksOf = new()
         {
-            { "wolf", 0.38f }, { "boar", 0.50f }, { "spiritdeer", 0.36f }, { "bear", 0.93f }, { "rabbit", 0.34f },
+            { "rabbit", new[] { BeatMonster.AttackKind.Fan } },
+            { "boar", new[] { BeatMonster.AttackKind.Fan, BeatMonster.AttackKind.Charge } },
+            { "spiritdeer", new[] { BeatMonster.AttackKind.Circle, BeatMonster.AttackKind.Charge } },
+            { "wolf", new[] { BeatMonster.AttackKind.Fan, BeatMonster.AttackKind.Charge, BeatMonster.AttackKind.Circle } },
+            { "bear", new[] { BeatMonster.AttackKind.Fan, BeatMonster.AttackKind.Circle } },
+        };
+
+        // The Blender clip each fan and circle attack plays, and the second in it where the blow lands. The first five
+        // blows were read from the animations' strike frames; the bear's swipe and the wolf's howl are estimates (the
+        // swipe from the hand's furthest reach, the howl from the head's highest point).
+        private static readonly System.Collections.Generic.Dictionary<(string id, BeatMonster.AttackKind kind), (string clip, float at)> Blows = new()
+        {
+            { ("rabbit", BeatMonster.AttackKind.Fan), ("punch", 0.34f) },
+            { ("boar", BeatMonster.AttackKind.Fan), ("gore", 0.50f) },
+            { ("spiritdeer", BeatMonster.AttackKind.Circle), ("stomp", 0.36f) },
+            { ("wolf", BeatMonster.AttackKind.Fan), ("bite", 0.38f) },
+            { ("wolf", BeatMonster.AttackKind.Circle), ("howl", 1.50f) },
+            { ("bear", BeatMonster.AttackKind.Fan), ("swipe", 0.60f) },
+            { ("bear", BeatMonster.AttackKind.Circle), ("slam", 0.93f) },
+        };
+
+        // A captured animal fights with its own motions: the clip of its melee swing and of its ranged shot.
+        private static readonly System.Collections.Generic.Dictionary<string, (string melee, string shot)> CompanionMoves = new()
+        {
+            { "rabbit", ("punch", "punch") }, { "boar", ("gore", "paw") }, { "spiritdeer", ("gore", "stomp") },
+            { "wolf", ("bite", "howl") }, { "bear", ("swipe", "slam") },
         };
 
         private Scene scene;
@@ -75,9 +101,9 @@ namespace BeatCatch.Tests.Editor
         }
 
         // The battle plays Idle, Walk, the swings, the hit reaction and Death from the shared controller; each animal has to
-        // supply its own clips for them, and the slam clip is where the hit frame is put.
+        // supply its own clips for them.
         [Test]
-        public void EveryAnimal_HasItsClips_AndTheSlamClipForTheHitFrame()
+        public void EveryAnimal_HasItsClips()
         {
             foreach (var (def, body, _) in Roster())
             {
@@ -90,17 +116,53 @@ namespace BeatCatch.Tests.Editor
                 foreach (var need in new[] { new[] { "Idle", "idle" }, new[] { "Walk", "walk" }, new[] { "Death", "die" },
                              new[] { "Idle_HitReact1", "hit" }, new[] { "Gallop", "run" } })
                     Assert.IsTrue(names.Any(n => need.Contains(n)), $"{def.Id}: none of {string.Join("/", need)} in {string.Join(",", names)}");
-                CollectionAssert.Contains(names, def.SlamClip, def.Id + ": slam clip");
-                var slam = clips.First(c => c.name == def.SlamClip);
-                Assert.Greater(slam.length, def.SlamHitSec, def.Id + ": the hit frame must fall inside the clip");
             }
         }
 
         [Test]
-        public void SlamHit_IsWhereEachAnimalsBlowLands()
+        public void EveryAnimal_AttacksInItsOwnRotation()
         {
             foreach (var (def, _, _) in Roster())
-                Assert.AreEqual(BlowAt.TryGetValue(def.Id, out float at) ? at : BeatMonster.SlamLeadSec, def.SlamHitSec, 1e-4f, def.Id);
+                CollectionAssert.AreEqual(AttacksOf[def.Id], def.Attacks.ToArray(), def.Id);
+        }
+
+        // Each fan and circle attack plays one of the animal's own clips, with the blow inside it; a charge is the run.
+        [Test]
+        public void EveryAttack_PlaysItsOwnClip_AndTheBlowLandsInsideIt()
+        {
+            foreach (var (def, body, _) in Roster())
+            {
+                var clips = body.GetComponent<Animator>().runtimeAnimatorController.animationClips;
+                foreach (var kind in def.Attacks.Where(k => k != BeatMonster.AttackKind.Charge).Distinct())
+                {
+                    var (clipName, at) = Blows[(def.Id, kind)];
+                    Assert.AreEqual(clipName, def.ClipOf(kind), $"{def.Id} {kind}: clip");
+                    Assert.AreEqual(at, def.HitSecOf(kind), 1e-4f, $"{def.Id} {kind}: blow");
+                    var clip = clips.First(c => c.name == clipName);
+                    Assert.Greater(clip.length, def.HitSecOf(kind), $"{def.Id} {kind}: the blow must fall inside the clip");
+                    Assert.Greater(def.HitSecOf(kind), 0f, $"{def.Id} {kind}");
+                }
+            }
+        }
+
+        // The Circle state exists in the shared controller, and every animal's override fills the swing, shot, fan and
+        // circle states with its own clips (a companion swings with its melee motion and shoots with its ranged one).
+        [Test]
+        public void Companions_UseTheirAnimalsOwnMotions_AndEveryStateHasAClip()
+        {
+            foreach (var (def, body, _) in Roster())
+            {
+                var ovr = (AnimatorOverrideController)body.GetComponent<Animator>().runtimeAnimatorController;
+                Assert.IsTrue(((AnimatorController)ovr.runtimeAnimatorController).parameters.Any(p => p.name == "Circle"), "the shared controller has the Circle trigger");
+                var pairs = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<AnimationClip, AnimationClip>>();
+                ovr.GetOverrides(pairs);
+                string To(string from) => pairs.First(p => p.Key.name == from).Value.name;
+                Assert.AreEqual(CompanionMoves[def.Id].melee, To("attack-melee-right"), def.Id + ": melee swing");
+                Assert.AreEqual(CompanionMoves[def.Id].shot, To("holding-right-shoot"), def.Id + ": ranged shot");
+                if (def.Attacks.Contains(BeatMonster.AttackKind.Fan)) Assert.AreEqual(def.ClipOf(BeatMonster.AttackKind.Fan), To("attack-melee-left"), def.Id + ": fan");
+                if (def.Attacks.Contains(BeatMonster.AttackKind.Circle)) Assert.AreEqual(def.ClipOf(BeatMonster.AttackKind.Circle), To("attack-kick-right"), def.Id + ": circle");
+                Assert.IsTrue(pairs.All(p => p.Value != null), def.Id + ": a state has no clip");
+            }
         }
 
         [Test]

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace BeatCatch.Beat
@@ -173,7 +174,9 @@ namespace BeatCatch.Beat
             foreach (var s in roster)
             {
                 s.Body.AnimEvent += OnMonsterAnimEvent;
-                s.Body.AddHitEvent(s.Def.SlamClip, s.Def.SlamHitSec, "monsterHit");
+                // The blow of each standing attack this monster has lands on its own clip's hit frame.
+                foreach (var kind in s.Def.Attacks.Distinct().Where(k => k != BeatMonster.AttackKind.Charge))
+                    s.Body.AddHitEvent(s.Def.ClipOf(kind), s.Def.HitSecOf(kind), "monsterHit");
                 s.Ai.Init(config, s.Def, s.Body, effects);
             }
             InitTerrain();

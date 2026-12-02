@@ -19,10 +19,20 @@ namespace BeatCatch.Beat
         [SerializeField] private float reachM = 7.8f;
         [SerializeField] private float fanRangeM = 9.6f;
         [SerializeField] private float bodyRadiusM = 2.2f;
-        [SerializeField] private string slamClip = "Melee_2H_Attack_Chop"; // attack clip whose hit frame resolves the slam
-        [SerializeField] private float slamHitSec = BeatMonster.SlamLeadSec; // where in that clip the blow lands
 
-        // Every monster charges as the fourth attack of its rotation (fan, circle, fan, charge).
+        // The attacks this monster repeats, in order, and the clip each of the two standing attacks plays with the second
+        // in it where the blow lands (a charge plays the run and has no clip of its own).
+        [Header("Attacks")]
+        [SerializeField] private BeatMonster.AttackKind[] attacks = { BeatMonster.AttackKind.Fan };
+        [SerializeField] private string fanClip = "";
+        [SerializeField] private float fanHitSec = BeatMonster.SlamLeadSec;
+        [SerializeField] private string circleClip = "";
+        [SerializeField] private float circleHitSec = BeatMonster.SlamLeadSec;
+        public System.Collections.Generic.IReadOnlyList<BeatMonster.AttackKind> Attacks => attacks;
+        public string ClipOf(BeatMonster.AttackKind kind) => kind == BeatMonster.AttackKind.Circle ? circleClip : fanClip;
+        public float HitSecOf(BeatMonster.AttackKind kind) => kind == BeatMonster.AttackKind.Circle ? circleHitSec : fanHitSec;
+
+        // The size of the lane when this monster's rotation has a charge; the dash ends where it stops.
         [Header("Charge")]
         [SerializeField] private float chargeLengthM = 10f;
         [SerializeField] private float chargeWidthM = 3f;
@@ -55,8 +65,5 @@ namespace BeatCatch.Beat
         public float ReachM => reachM;
         public float FanRangeM => fanRangeM;
         public float BodyRadiusM => bodyRadiusM;
-        public string SlamClip => slamClip;
-        // Seconds into the slam clip where the blow lands: the clip starts this long before the hit beat.
-        public float SlamHitSec => slamHitSec;
     }
 }

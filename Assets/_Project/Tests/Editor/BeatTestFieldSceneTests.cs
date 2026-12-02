@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 namespace BeatCatch.Tests.Editor
 {
     // The flat test field (BeatCatch > Beat Melee > Build Test Field): all five animals stand in it, in the roster's order
-    // of strength, and the run starts without companions.
+    // of strength, and the run starts with the rabbit as its one companion.
     public sealed class BeatTestFieldSceneTests
     {
         private const string TestScene = "Assets/_Project/Scenes/Test/BeatTestField.unity";
@@ -48,9 +48,11 @@ namespace BeatCatch.Tests.Editor
         }
 
         [Test]
-        public void TheRunStartsWithNoCompanions_AndEndsAfterTheFifthCapture()
+        public void TheRunStartsWithTheRabbit_AndEndsAfterTheFifthCapture()
         {
-            Assert.AreEqual(0, controller.FindProperty("starterIds").arraySize);
+            var starters = controller.FindProperty("starterIds");
+            Assert.AreEqual(1, starters.arraySize);
+            Assert.AreEqual("rabbit", starters.GetArrayElementAtIndex(0).stringValue);
             Assert.AreEqual(5, controller.FindProperty("monstersBeforeFinish").intValue);
         }
 

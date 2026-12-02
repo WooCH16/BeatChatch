@@ -419,8 +419,11 @@ namespace BeatCatch.EditorTools
                 e.FindPropertyRelative("body").objectReferenceValue = go.AddComponent<BeatCharacter>();
                 e.FindPropertyRelative("ai").objectReferenceValue = go.AddComponent<BeatMonster>();
             }
-            // The run starts with no companions and ends once every animal has been captured.
-            so.FindProperty("starterIds").arraySize = 0;
+            // The run starts with the rabbit as its one companion (the tutorial needs an animal to command) and ends once
+            // every animal has been captured.
+            var starters = so.FindProperty("starterIds");
+            starters.arraySize = 1;
+            starters.GetArrayElementAtIndex(0).stringValue = "rabbit";
             so.FindProperty("monstersBeforeFinish").intValue = defs.Length;
             so.ApplyModifiedPropertiesWithoutUndo();
             ApplyColliders(ctrl);

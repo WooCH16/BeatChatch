@@ -123,10 +123,13 @@ namespace BeatCatch.Tests.Editor
                 Assert.Greater(hp[i], hp[i - 1], $"{Expected[i]} ({hp[i]}) must have more HP than {Expected[i - 1]} ({hp[i - 1]})");
         }
 
+        // The tutorial needs an animal to command, so the rabbit is the one companion every run starts with.
         [Test]
-        public void TheRunStartsWithNoCompanions()
+        public void TheRunStartsWithTheRabbitAsItsOnlyCompanion()
         {
-            Assert.AreEqual(0, controller.FindProperty("starterIds").arraySize);
+            var starters = controller.FindProperty("starterIds");
+            Assert.AreEqual(1, starters.arraySize);
+            Assert.AreEqual("rabbit", starters.GetArrayElementAtIndex(0).stringValue);
         }
 
         [Test]

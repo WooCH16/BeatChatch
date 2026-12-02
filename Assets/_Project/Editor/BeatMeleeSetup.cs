@@ -10,7 +10,7 @@ namespace BeatCatch.EditorTools
     // One-shot, re-runnable setup for the beat melee port (menu: BeatCatch/Beat Melee/Build All).
     // Builds: Sprite import for the two Kenney sprites, Animator controllers from the GLB clips,
     // monster definition assets, and a BeatMelee root in FieldScene that holds the characters,
-    // effects and the controller, and removes the old Field map (the road comes from Build Road).
+    // effects and the controller, and removes the old Field map (the island comes from Build Island).
     public static class BeatMeleeSetup
     {
         // The player: the archer (built in Blender from the user's character sheet), with its own override of the shared
@@ -97,7 +97,7 @@ namespace BeatCatch.EditorTools
         private const string ConfigAsset = "Assets/_Project/Data/Definitions/BeatGameConfig.asset";
         private const string CharCtrl = "Assets/_Project/Animations/Controllers/BeatCharacter.controller";
         private const string MonsterDefFolder = "Assets/_Project/Data/Definitions/Monsters";
-        // The player spawns at the road start (world origin); the first monster waits 18 m ahead on +X.
+        // The battle root sits at the world origin: the island's spawn points are world positions.
         private static readonly Vector3 ArenaPosition = Vector3.zero;
 
         [MenuItem("BeatCatch/Beat Melee/Build All")]
@@ -551,119 +551,106 @@ namespace BeatCatch.EditorTools
             EditorSceneManager.SaveScene(scene);
         }
 
-        private const string NatureKit = "Assets/ThirdParty/Kenney/NatureKit/";
-        private const float RoadStartX = -20f;    // some road behind the player spawn at x = 0
-        private const float PastFinishM = 12f;    // a little road after the finish line
-        private static readonly float RoadLengthM = BeatBattleController.DefaultFinishX - RoadStartX + PastFinishM;   // runs along +X
-        private const float FloorTopY = 0.02f;    // top of the tiles (the dirt strip itself is sunk below it)
-        private const float ClearLaneHalfWidthM = 2.0f;   // no props this close to the road centre
-        private const int FloorTilesAcross = 3;            // path tile in the middle, grass tiles beside it
-        private const float PropEdgeMarginM = 1.0f;       // keep props this far inside the tile edge (clear of the wall)
-        private const float PropSpacingM = 4f;            // one prop per side about every 4 m
+        private const string IslandGlb = "Assets/_Project/Art/Map/map_final.glb";
+        private const string TerrainNode = "map_terrain";
+        private const string BridgeDeckNode = "prop_bridge_col";   // the bridge's collision mesh is its deck: ground, not a blocker
+        private const string CollisionSuffix = "_col";
+        private const float FitSearchM = 5f;                       // how far a spawn marker may move to give its monster room
 
-        // Long road toward +X from the battle start, built from Kenney Nature Kit pieces.
-        // Re-runnable: replaces the previous "Road" root. Only scene objects are added.
-        [MenuItem("BeatCatch/Beat Melee/Build Road")]
-        public static void BuildRoad()
+        // The island: the map built in Blender (a glTF with the terrain, the water, the props, their collision meshes and
+        // the Spawn_* markers). Re-runnable: replaces the previous "Island" and the old "Road".
+        [MenuItem("BeatCatch/Beat Melee/Build Island")]
+        public static void BuildIsland()
         {
             var scene = EditorSceneManager.OpenScene(FieldScene, OpenSceneMode.Single);
-            var old = GameObject.Find("Road");
-            if (old != null) Object.DestroyImmediate(old);
-            var root = new GameObject("Road");
-
-            // The floor is ground_pathStraight tiles only, scaled up with the monsters (their average scale; the player is 1x),
-            // so far fewer tiles cover the road.
-            // The floor is FloorTilesAcross tiles wide: the path tile in the middle and plain grass tiles on both sides,
-            // so the dirt strip keeps its width while the player has room to step sideways (WASD).
-            float pathScale = AverageMonsterScale();
-            float tileLen = 0f, tileWidth = 0f;
-            float placed = 0f;
-            int tiles = 0;
-            while (placed < RoadLengthM)
-            {
-                var path = Spawn("ground_pathStraight", root.transform, new Vector3(RoadStartX + placed, 0f, 0f), 90f);
-                path.transform.localScale *= pathScale;
-                Bounds pb = RendererBounds(path);
-                if (tileLen == 0f) { tileLen = pb.size.x; tileWidth = pb.size.z; }   // measured once (yaw 90 puts the length on X)
-                // Centre on its slot with its top at floor level, whatever the scaled thickness is.
-                path.transform.position += new Vector3(RoadStartX + placed + tileLen / 2f - pb.center.x, FloorTopY - pb.max.y, -pb.center.z);
-                tiles++;
-                for (int lane = 1; lane <= FloorTilesAcross / 2; lane++)
-                    foreach (int side in new[] { -1, 1 })
-                    {
-                        var grass = Spawn("ground_grass", root.transform, Vector3.zero, 90f);
-                        grass.transform.localScale *= pathScale;
-                        Bounds gb = RendererBounds(grass);
-                        // Stretch to exactly one path tile in case the grass tile is a different size.
-                        Vector3 k = new(tileLen / gb.size.x, 1f, tileWidth / gb.size.z);
-                        grass.transform.localScale = Vector3.Scale(grass.transform.localScale, new Vector3(k.z, 1f, k.x));
-                        gb = RendererBounds(grass);
-                        float zc = side * lane * tileWidth;
-                        grass.transform.position += new Vector3(RoadStartX + placed + tileLen / 2f - gb.center.x, FloorTopY - gb.max.y, zc - gb.center.z);
-                        tiles++;
-                    }
-                placed += tileLen;
-            }
-            float floorWidth = tileWidth * FloorTilesAcross;
-            Debug.Log($"BeatMeleeSetup: {tiles} floor tiles x{pathScale:0.0} ({tileLen:0.0} m x {tileWidth:0.0} m each, floor {floorWidth:0.0} m wide).");
-
-            // Walls along both edges so nobody walks off the floor. Same scale as the tiles: a segment is one tile long,
-            // and the wall stands ~1.6x the player's height, about half a monster and clearly lower than the trees.
-            float wallLen = 0f, wallThick = 0f;
-            int walls = 0;
-            foreach (int side in new[] { -1, 1 })
-                for (float wx = 0f; wx < RoadLengthM; wx += wallLen > 0f ? wallLen : float.MaxValue)
-                {
-                    var wall = Spawn("fence_planks", root.transform, new Vector3(RoadStartX + wx, 0f, 0f), 0f);
-                    wall.transform.localScale *= pathScale;
-                    Bounds wb = RendererBounds(wall);
-                    if (wallLen == 0f) { wallLen = wb.size.x; wallThick = wb.size.z; }
-                    float zc = side * (floorWidth / 2f - wallThick / 2f);   // flush with the floor edge, inside it
-                    wall.transform.position += new Vector3(RoadStartX + wx + wallLen / 2f - wb.center.x, FloorTopY - wb.min.y, zc - wb.center.z);
-                    walls++;
-                }
-            Debug.Log($"BeatMeleeSetup: {walls} wall segments x{pathScale:0.0} ({wallLen:0.0} m long, {wallThick:0.0} m thick).");
-
-            // Trees, rocks and grass tufts scattered at random on the tiles, from a fixed seed so rebuilds match.
-            // The middle strip stays clear: the player, the monsters and the party walk there.
-            var rng = new System.Random(7);
-            string[] props = { "tree_default", "tree_cone", "tree_default", "rock_largeA", "grass_large" };
-            float edge = floorWidth / 2f - PropEdgeMarginM;
-            int placedProps = 0;
-            for (float x = RoadStartX + 2f; x < RoadStartX + RoadLengthM; x += PropSpacingM)
-                foreach (int side in new[] { -1, 1 })
-                {
-                    string name = props[rng.Next(props.Length)];
-                    float z = side * Mathf.Lerp(Mathf.Max(ClearLaneHalfWidthM, tileWidth / 2f), edge, (float)rng.NextDouble());
-                    float jitterX = ((float)rng.NextDouble() - 0.5f) * PropSpacingM;
-                    Spawn(name, root.transform, new Vector3(x + jitterX, FloorTopY, z), (float)rng.NextDouble() * 360f);
-                    placedProps++;
-                }
-            Debug.Log($"BeatMeleeSetup: {placedProps} props on the path tiles (clear strip +-{ClearLaneHalfWidthM:0.0} m).");
-
-            BuildFinishLine(root.transform, BeatBattleController.DefaultFinishX, floorWidth - 2f * wallThick, pathScale);
-
-            // The controller keeps the player on this floor (inside the walls, one body radius in).
             var ctrl = Object.FindAnyObjectByType<BeatBattleController>();
-            if (ctrl != null)
+            if (ctrl == null) throw new System.Exception("No BeatBattleController in " + FieldScene);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(IslandGlb);
+            if (prefab == null) throw new System.Exception("Missing " + IslandGlb);
+
+            foreach (var n in new[] { "Road", "Island" })
             {
-                var so = new SerializedObject(ctrl);
-                so.FindProperty("roadMinX").floatValue = RoadStartX + 1f;
-                so.FindProperty("roadMaxX").floatValue = RoadStartX + placed - 1f;
-                so.FindProperty("roadHalfWidthM").floatValue = floorWidth / 2f - wallThick - 0.5f;
-                so.ApplyModifiedPropertiesWithoutUndo();
-                Debug.Log($"BeatMeleeSetup: walkable floor x {RoadStartX + 1f:0.0}..{RoadStartX + placed - 1f:0.0}, z +-{floorWidth / 2f - wallThick - 0.5f:0.0}.");
-                ApplyColliders(ctrl);
+                var old = GameObject.Find(n);
+                if (old != null) Object.DestroyImmediate(old);
             }
-            else Debug.LogWarning("BeatMeleeSetup: no BeatBattleController in the scene; the walkable floor was not set.");
+            var island = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            island.name = "Island";
+            island.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+
+            ApplyColliders(ctrl);
+            ApplySpawns(ctrl, island);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log("BeatMeleeSetup: road built.");
+            Debug.Log("BeatMeleeSetup: island built.");
         }
 
-        private const float RockRadiusM = 1.3f;   // a rock is 1.15 wide at the ground and 1.47 at its widest
-        private const float TrunkRadiusM = 0.3f;  // a tree blocks with its trunk; its crown is overhead
+        // Where the player starts, where the monsters wait (nearest to the start first) and the portal, from the map's
+        // Spawn_* markers. A monster waiting where it does not fit moves to the nearest place it does (reported).
+        private static void ApplySpawns(BeatBattleController ctrl, GameObject island)
+        {
+            Vector3? start = null, portal = null;
+            var sites = new System.Collections.Generic.List<Vector3>();
+            var siteNames = new System.Collections.Generic.Dictionary<Vector3, string>();
+            foreach (var t in island.GetComponentsInChildren<Transform>(true))
+            {
+                if (!t.name.StartsWith("Spawn_")) continue;
+                if (t.name == "Spawn_Player") start = t.position;
+                else if (t.name == "Spawn_Portal") portal = t.position;
+                else { sites.Add(t.position); siteNames[t.position] = t.name.Substring("Spawn_".Length); }
+            }
+            if (start == null || portal == null || sites.Count == 0)
+                throw new System.Exception("The island needs Spawn_Player, Spawn_Portal and at least one more Spawn_* marker.");
+
+            var so = new SerializedObject(ctrl);
+            float biggest = 0f;
+            var roster = so.FindProperty("roster");
+            for (int i = 0; i < roster.arraySize; i++)
+            {
+                var def = roster.GetArrayElementAtIndex(i).FindPropertyRelative("def").objectReferenceValue as BeatMonsterDef;
+                if (def != null) biggest = Mathf.Max(biggest, def.BodyRadiusM);
+            }
+
+            var ground = ReadColliders(so.FindProperty("groundColliders"));
+            var blockers = ReadColliders(so.FindProperty("blockerColliders"));
+            Physics.SyncTransforms();
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            var grid = BeatIslandGrid.Bake(ground, blockers, start.Value);
+            Debug.Log($"BeatMeleeSetup: walkable grid baked in {timer.ElapsedMilliseconds} ms.");
+
+            var ordered = BeatCourse.ByDistanceFrom(start.Value, sites);
+            var report = new System.Text.StringBuilder();
+            for (int i = 0; i < ordered.Count; i++)
+            {
+                string name = siteNames[ordered[i]];
+                float away = BeatMonster.DistFlat(start.Value, ordered[i]);
+                if (!grid.CanStand(ordered[i], biggest))
+                {
+                    Vector3 fit = grid.PushOut(ordered[i], biggest, FitSearchM);
+                    if (!grid.CanStand(fit, biggest))
+                        throw new System.Exception($"Spawn_{name} {ordered[i]} has no room for the largest body ({biggest:0.0} m) within {FitSearchM:0} m.");
+                    report.Append($"\n  {name}: moved {BeatMonster.DistFlat(ordered[i], fit):0.0} m to fit a {biggest:0.0} m body");
+                    ordered[i] = fit;
+                }
+                report.Append($"\n  {i + 1}. {name} at {away:0} m");
+            }
+
+            so.FindProperty("playerStart").vector3Value = start.Value;
+            so.FindProperty("portal").vector3Value = portal.Value;
+            var array = so.FindProperty("encounterSites");
+            array.arraySize = ordered.Count;
+            for (int i = 0; i < ordered.Count; i++) array.GetArrayElementAtIndex(i).vector3Value = ordered[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log($"BeatMeleeSetup: start {start.Value}, portal {portal.Value} ({BeatMonster.DistFlat(start.Value, portal.Value):0} m), monster sites:{report}");
+        }
+
+        private static System.Collections.Generic.List<Collider> ReadColliders(SerializedProperty array)
+        {
+            var list = new System.Collections.Generic.List<Collider>();
+            for (int i = 0; i < array.arraySize; i++)
+                if (array.GetArrayElementAtIndex(i).objectReferenceValue is Collider c) list.Add(c);
+            return list;
+        }
 
         [MenuItem("BeatCatch/Beat Melee/Set Up Colliders")]
         public static void SetUpColliders()
@@ -676,32 +663,28 @@ namespace BeatCatch.EditorTools
             EditorSceneManager.SaveScene(scene);
         }
 
-        // Ground colliders on the floor tiles, obstacle capsules on rocks and trees (grass tufts stay passable), a body
-        // capsule on every character, and the controller's references to the road ones. Re-runnable.
+        // Mesh colliders on the island (the terrain and the bridge deck are ground; every other *_col collision mesh blocks
+        // the way and is hidden), a body capsule on every character, and the controller's references to them. Re-runnable.
         private static void ApplyColliders(BeatBattleController ctrl)
         {
             var ground = new System.Collections.Generic.List<Object>();
-            var obstacles = new System.Collections.Generic.List<Object>();
-            var road = GameObject.Find("Road");
-            if (road != null)
-                foreach (Transform piece in road.transform)
+            var blockers = new System.Collections.Generic.List<Object>();
+            var island = GameObject.Find("Island");
+            if (island != null)
+                foreach (var filter in island.GetComponentsInChildren<MeshFilter>(true))
                 {
-                    if (piece.name.StartsWith("ground_"))
-                        foreach (var filter in piece.GetComponentsInChildren<MeshFilter>())
-                        {
-                            if (!filter.TryGetComponent<MeshCollider>(out var mesh)) mesh = filter.gameObject.AddComponent<MeshCollider>();
-                            mesh.sharedMesh = filter.sharedMesh;
-                            ground.Add(mesh);
-                        }
-                    else if (piece.name.StartsWith("rock_"))
-                        obstacles.Add(Capsule(piece.gameObject, RockRadiusM, 2f, piece.lossyScale.x));
-                    else if (piece.name.StartsWith("tree_"))
-                        obstacles.Add(Capsule(piece.gameObject, TrunkRadiusM, 3f, piece.lossyScale.x));
+                    bool isGround = filter.name == TerrainNode || filter.name == BridgeDeckNode;
+                    bool isCollision = filter.name.EndsWith(CollisionSuffix);
+                    if (!isGround && !isCollision) continue;
+                    if (!filter.TryGetComponent<MeshCollider>(out var mesh)) mesh = filter.gameObject.AddComponent<MeshCollider>();
+                    mesh.sharedMesh = filter.sharedMesh;
+                    if (isCollision && filter.TryGetComponent<MeshRenderer>(out var shown)) shown.enabled = false;
+                    (isGround ? ground : blockers).Add(mesh);
                 }
 
             var so = new SerializedObject(ctrl);
             SetReferenceArray(so.FindProperty("groundColliders"), ground);
-            SetReferenceArray(so.FindProperty("obstacleColliders"), obstacles);
+            SetReferenceArray(so.FindProperty("blockerColliders"), blockers);
 
             var config = (BeatGameConfig)so.FindProperty("config").objectReferenceValue;
             var player = so.FindProperty("playerBody").objectReferenceValue as BeatCharacter;
@@ -716,7 +699,7 @@ namespace BeatCatch.EditorTools
                 if (def != null && body != null) Capsule(body.gameObject, def.BodyRadiusM, def.BodyRadiusM * 2f, def.Scale);
             }
             so.ApplyModifiedPropertiesWithoutUndo();
-            Debug.Log($"BeatMeleeSetup: colliders set up ({ground.Count} ground, {obstacles.Count} obstacles).");
+            Debug.Log($"BeatMeleeSetup: colliders set up ({ground.Count} ground, {blockers.Count} blockers).");
         }
 
         // A standing capsule `radius` x `height` metres on an object drawn at `scale`, foot at its pivot. A trigger: the
@@ -738,92 +721,12 @@ namespace BeatCatch.EditorTools
             for (int i = 0; i < items.Count; i++) array.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
         }
 
-        // Finish line: a chequered strip across the road and a red gate over it, sized with the monsters
-        // (the gate stands about as tall as one). Primitives with three small material assets.
-        private static void BuildFinishLine(Transform parent, float x, float width, float scale)
-        {
-            var white = FinishMaterial("FinishWhite", Color.white);
-            var dark = FinishMaterial("FinishDark", new Color(0.1f, 0.1f, 0.12f));
-            var red = FinishMaterial("FinishRed", new Color(0.85f, 0.15f, 0.15f));
-
-            var group = new GameObject("FinishLine");
-            group.transform.SetParent(parent, false);
-
-            const float cell = 0.75f;
-            int cols = Mathf.Max(2, Mathf.RoundToInt(width / cell));
-            const int rows = 3;
-            for (int r = 0; r < rows; r++)
-                for (int c = 0; c < cols; c++)
-                {
-                    var tile = Primitive(group.transform, "Check", PrimitiveType.Cube, (r + c) % 2 == 0 ? white : dark);
-                    tile.transform.localScale = new Vector3(cell, 0.04f, cell);
-                    tile.transform.position = new Vector3(x + (r - (rows - 1) / 2f) * cell, FloorTopY + 0.02f, (c - (cols - 1) / 2f) * cell);
-                }
-
-            float height = 1.9f * scale;   // roughly a monster's height
-            float inner = width / 2f - 0.25f;
-            foreach (int side in new[] { -1, 1 })
-            {
-                var post = Primitive(group.transform, "Post", PrimitiveType.Cube, red);
-                post.transform.localScale = new Vector3(0.5f, height, 0.5f);
-                post.transform.position = new Vector3(x, FloorTopY + height / 2f, side * inner);
-            }
-            var bar = Primitive(group.transform, "Bar", PrimitiveType.Cube, red);
-            bar.transform.localScale = new Vector3(0.5f, 0.6f, inner * 2f + 0.5f);
-            bar.transform.position = new Vector3(x, FloorTopY + height - 0.3f, 0f);
-            Debug.Log($"BeatMeleeSetup: finish line at x = {x:0.0} ({cols * cell:0.0} m wide, gate {height:0.0} m tall).");
-        }
-
-        private static GameObject Primitive(Transform parent, string name, PrimitiveType type, Material mat)
-        {
-            var go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            go.transform.SetParent(parent, false);
-            Object.DestroyImmediate(go.GetComponent<Collider>());   // purely visual: nothing walks into physics here
-            go.GetComponent<Renderer>().sharedMaterial = mat;
-            return go;
-        }
-
-        private static Material FinishMaterial(string name, Color color)
-        {
-            const string folder = "Assets/_Project/Art/Materials";
-            if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder("Assets/_Project/Art", "Materials");
-            string path = $"{folder}/{name}.mat";
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat == null)
-            {
-                mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                AssetDatabase.CreateAsset(mat, path);
-            }
-            mat.SetColor("_BaseColor", color);
-            EditorUtility.SetDirty(mat);
-            AssetDatabase.SaveAssets();
-            return mat;
-        }
-
-        // Average Scale of the monster definitions: how much bigger than the player (1x) the monsters are.
-        private static float AverageMonsterScale()
-        {
-            var defs = AssetDatabase.FindAssets("t:BeatMonsterDef", new[] { MonsterDefFolder })
-                .Select(g => AssetDatabase.LoadAssetAtPath<BeatMonsterDef>(AssetDatabase.GUIDToAssetPath(g))).ToArray();
-            return defs.Length > 0 ? defs.Average(d => d.Scale) : 1f;
-        }
-
         private static Bounds RendererBounds(GameObject go)
         {
             var rs = go.GetComponentsInChildren<Renderer>();
             var b = rs[0].bounds;
             foreach (var r in rs) b.Encapsulate(r.bounds);
             return b;
-        }
-
-        private static GameObject Spawn(string file, Transform parent, Vector3 pos, float yaw)
-        {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(NatureKit + file + ".glb");
-            if (prefab == null) throw new System.Exception($"Missing {NatureKit}{file}.glb");
-            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
-            go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
-            return go;
         }
 
         private static Animator EnsureAnimator(GameObject go, string ctrlPath)

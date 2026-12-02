@@ -81,10 +81,10 @@ namespace BeatCatch.Beat
             }
             DrawPartyBars();
 
-            // Run progress: monsters captured so far, then the distance left to the finish line.
+            // Run progress: monsters captured so far, then the distance left to the portal.
             y += 20f;
             GUI.Label(new Rect(16, y, 460, 20), c.FinishRun
-                ? $"종료선까지 {c.DistanceToFinish:0} m  (W로 걸어가세요)"
+                ? $"포털까지 {c.DistanceToFinish:0} m  (W로 걸어가세요)"
                 : $"몬스터 포획 {c.MonstersCaptured}/{c.MonstersBeforeFinish}", leftInfo);
 
             if (c.Groggy)

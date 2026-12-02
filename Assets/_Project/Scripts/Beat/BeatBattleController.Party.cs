@@ -115,8 +115,8 @@ namespace BeatCatch.Beat
                 else
                 {
                     u.LeaveEngage();
-                    // By the fence or a rock the slot may be somewhere nothing can stand, so it could never be reached.
-                    target = Clear(ClampToRoad(target), u.Body.BodyRadiusM);
+                    // By a tree or a bank the slot may be somewhere nothing can stand, so it could never be reached.
+                    target = Clear(target, u.Body.BodyRadiusM);
                     target.y = t.position.y;
                     var playerAt = new Vector3(playerT.position.x, t.position.y, playerT.position.z);
                     if (!holds) t.position = Walk(t.position, u.Motion.Step(t.position, target, dt, playerAt), u.Body.BodyRadiusM);

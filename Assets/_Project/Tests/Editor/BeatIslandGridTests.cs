@@ -72,6 +72,18 @@ namespace BeatCatch.Tests.Editor
         }
 
         [Test]
+        public void ALedgeOfHalfAMetre_IsSteppedOver_ACliffIsNot()
+        {
+            FlatGround();
+            // Two raised plates with straight edges: a 0.5 m curb (like where a bridge deck meets its bank) and a 2 m cliff.
+            ground.Add(Box("curb", new Vector3(8f, 0.25f, -12f), new Vector3(6f, 0.5f, 6f)));
+            ground.Add(Box("cliff", new Vector3(8f, 1f, 12f), new Vector3(6f, 2f, 6f)));
+            var grid = Bake();
+            Assert.Greater(grid.Clearance(8f, -12f), 0f, "a 0.5 m step is walked up");
+            Assert.AreEqual(0f, grid.Clearance(8f, 12f), "a 2 m wall is not");
+        }
+
+        [Test]
         public void ATrunkInTheSlab_Blocks_ACrownAboveDoesNot()
         {
             FlatGround();

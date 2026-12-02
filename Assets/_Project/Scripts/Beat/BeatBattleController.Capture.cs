@@ -63,8 +63,8 @@ namespace BeatCatch.Beat
             ShowToast("포획 실패! 다시 던지세요", now);
         }
 
-        // The last capture clears the road: no more wild monsters, and the (hidden) monster body stands past the finish
-        // line so the follow camera, facing and W all point down the road.
+        // The last capture ends the hunt: no more wild monsters, and the (hidden) monster body stands at the portal so the
+        // follow camera, facing and W all point to it.
         private void BeginFinishRun(double now)
         {
             finishRun = true;
@@ -76,8 +76,8 @@ namespace BeatCatch.Beat
             runner.ClearBuffer();
             ReviveParty();
             monsterBody.ShowRenderers(false);
-            monsterT.position = new Vector3(finishX + 3f, 0f, ArenaCenter.z);
-            ShowToast("종료선까지 W로 걸어가세요!", now);
+            monsterT.position = portal;
+            ShowToast("포털까지 W로 걸어가세요!", now);
         }
 
         private void EnterWin(double now)
@@ -87,7 +87,7 @@ namespace BeatCatch.Beat
             runner.ClearMode();
             runner.CancelQueued();
             playerBody.SetMoving(false);
-            ShowToast("종료선 통과!", now);
+            ShowToast("포털 도착!", now);
         }
     }
 }

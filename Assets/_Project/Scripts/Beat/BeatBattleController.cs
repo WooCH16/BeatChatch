@@ -29,30 +29,29 @@ namespace BeatCatch.Beat
         public const float BallReleaseSec = 1f / 3f;
         public static readonly Vector3 BallHandOffset = new(0.18f, 1.42f, 0.62f);             // the arrow leaves the bow this long into the shoot clip
         [SerializeField] private float monsterFallbackSec = 0.2f;
-        // Wild monsters wait along the road (+X); each one is this far ahead of where the last fight ended.
-        [SerializeField] private float encounterSpacingM = 18f;
         // A waiting monster starts fighting once the player walks this close.
         [SerializeField] private float engageRangeM = 9f;
         [SerializeField] private float companionScale = 0.35f;
         // The animals every run starts with (ids of roster species).
         [SerializeField] private string[] starterIds = { "alpaca", "horse" };
         private const float MaxCompanionJitterSec = 0.2f;   // each companion lags the beat by up to this much
-        // The run: capture this many monsters, then walk the empty road to the finish line (world X) to clear it.
-        public const float DefaultFinishX = 80f;
+        // The run: capture this many monsters, then walk to the portal to clear it.
         [SerializeField] private int monstersBeforeFinish = 2;
-        [SerializeField] private float finishX = DefaultFinishX;
         private int monstersCaptured;
         private bool finishRun;
+
+        // The island's places, written by BeatMeleeSetup (Build Island) from the map's Spawn_* markers: where the player
+        // starts, where the monsters wait (nearest to the start first; the n-th fight is at the n-th, then round again)
+        // and where the run ends.
+        [SerializeField] private Vector3 playerStart;
+        [SerializeField] private Vector3 portal;
+        [SerializeField] private Vector3[] encounterSites = Array.Empty<Vector3>();
+        private int encounterIndex;
 
         // WASD walking speed (the field keeps its old name so the scene value survives); Shift runs.
         [SerializeField] private float advanceSpeedMps = 2.9f;
         [SerializeField] private float runSpeedMps = 5.8f;
         private const float RunAnimSpeed = 1.6f;   // the most a companion's walk cycle is sped up
-        // The floor the player may walk on, written by BeatMeleeSetup.BuildRoad from the tiles it lays.
-        [SerializeField] private float roadMinX = -19f;
-        [SerializeField] private float roadMaxX = DefaultFinishX + 11f;
-        [SerializeField] private float roadHalfWidthM = 10.5f;
-
         // Captured monsters follow the player (one per species). Each one has its own HP and swing schedule and, in attack
         // mode, walks up to the monster to its own reach and hits it by itself.
         private readonly List<BeatCompanion> companions = new();
@@ -61,7 +60,8 @@ namespace BeatCatch.Beat
         public bool FinishRun => finishRun;
         public int MonstersCaptured => monstersCaptured;
         public int MonstersBeforeFinish => monstersBeforeFinish;
-        public float DistanceToFinish => Mathf.Max(0f, finishX - playerT.position.x);
+        // Metres still to walk before the portal takes the player in (0 once close enough).
+        public float DistanceToFinish => Mathf.Max(0f, BeatMonster.DistFlat(playerT.position, portal) - BeatCourse.PortalReachM);
         public IReadOnlyList<BeatCompanion> Party => companions;
         public int AliveCompanionCount { get { int n = 0; foreach (var u in companions) if (!u.Down) n++; return n; } }
 
@@ -170,6 +170,12 @@ namespace BeatCatch.Beat
                 s.Ai.Init(config, s.Def, s.Body, effects);
             }
             InitTerrain();
+            // A charge stops where its body can no longer stand, so it never runs into a tree or off a bank.
+            foreach (var s in roster)
+            {
+                var body = s.Body;
+                s.Ai.SetLaneProbe((origin, dir, max) => WalkGrid.OpenLength(origin, dir, max, body.BodyRadiusM));
+            }
             SelectMonster(0);
             hud.Init(this);
             ResetFight();
@@ -191,10 +197,6 @@ namespace BeatCatch.Beat
         }
 
         private void OnGUI() => hud.Draw();
-
-        private Vector3 ArenaCenter => transform.position;
-
-        private Vector3 ClampToRoad(Vector3 p) => BeatMove.ClampToRoad(p, roadMinX, roadMaxX, roadHalfWidthM);
 
         // ---------- Update ----------
 
@@ -234,7 +236,7 @@ namespace BeatCatch.Beat
             monster.AttacksHeld = !tutorial.MonsterMayAttack;
             TickMove(dt);
             TickRetreat(now, dt);
-            if (finishRun && BeatLogic.HasCrossedFinish(playerT.position.x, finishX)) { EnterWin(now); return; }
+            if (finishRun && BeatLogic.HasReached(playerT.position, portal, BeatCourse.PortalReachM)) { EnterWin(now); return; }
             if (!finishRun && !monster.BattleStarted && !Groggy && MonsterDistance <= engageRangeM) monster.StartBattle();
             if (monster.BattleStarted) tutorial.BattleStarted();
             HandleCommandKeys(key, keyInputTime, now);

@@ -83,9 +83,11 @@ namespace BeatCatch.Beat
             monsterHitTaken = double.NegativeInfinity;
             ToastUntilGame = -1;
             if (battleCamera != null) battleCamera.transform.localPosition = Vector3.zero;
-            // Player at the arena origin (the road start), facing +X; the first monster waits one encounter ahead.
-            playerT.SetPositionAndRotation(ArenaCenter, Quaternion.Euler(0f, 90f, 0f));
-            monsterT.SetPositionAndRotation(new Vector3(encounterSpacingM, 0f, 0f) + ArenaCenter, Quaternion.Euler(0f, -90f, 0f));
+            // The player starts at the map's start spot, facing the first site, where the first monster waits.
+            encounterIndex = 0;
+            Vector3 first = SiteAt(0);
+            playerT.SetPositionAndRotation(playerStart, Facing(playerStart, first));
+            PlaceMonsterAt(first);
             ClearCompanions();
             preyUnit = null;
             AddStarterCompanions();
@@ -112,8 +114,25 @@ namespace BeatCatch.Beat
             monster.ResetFight();
             monsterBody.ShowRenderers(true);
             ReviveParty();
-            monsterT.SetPositionAndRotation(new Vector3(playerT.position.x + encounterSpacingM, 0f, ArenaCenter.z), Quaternion.Euler(0f, -90f, 0f));
+            encounterIndex++;
+            PlaceMonsterAt(SiteAt(encounterIndex));
             Settle(monsterBody, float.PositiveInfinity);
+        }
+
+        // Where the n-th fight (counting from 0) happens; once the sites run out they come round again.
+        private Vector3 SiteAt(int encounter) => encounterSites[BeatCourse.SiteIndex(encounter, encounterSites.Length)];
+
+        // The monster waits at `site` facing the player, and the ground round it is read for its attack gauge.
+        private void PlaceMonsterAt(Vector3 site)
+        {
+            monsterT.SetPositionAndRotation(site, Facing(site, playerT.position));
+            WarmAround(site);
+        }
+
+        private static Quaternion Facing(Vector3 from, Vector3 to)
+        {
+            Vector3 d = BeatMonster.Flat(to - from);
+            return d.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(d) : Quaternion.identity;
         }
 
         // Only the chosen monster is active in the arena.

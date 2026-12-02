@@ -35,7 +35,10 @@ namespace BeatCatch.Beat
 
             var block = new HashSet<Collider>(blockers);
             var found = new Collider[32];
-            float maxStep = cellM * Mathf.Tan(SlopeLimitDeg * Mathf.Deg2Rad);
+            // The slope of a cell is the rise across it, from the cell on one side to the cell on the other (two cells apart),
+            // so a curb one cell wide (a bridge deck meeting its bank) is stepped over while a bank or a wall is not.
+            float maxRise = 2f * cellM * Mathf.Tan(SlopeLimitDeg * Mathf.Deg2Rad);
+            float HeightAt(int x, int z) => x < 0 || z < 0 || x >= cols || z >= rows ? float.NaN : heights[z * cols + x];
             Vector3 half = new(cellM * 0.5f, (BlockTopM - BlockBottomM) * 0.5f, cellM * 0.5f);
 
             bool Blocked(float x, float z)
@@ -44,14 +47,10 @@ namespace BeatCatch.Beat
                 float h = heights[iz * cols + ix];
                 if (float.IsNaN(h)) return true;
 
-                // The edge of the ground, or a bank, shows as a missing or much higher/lower neighbour.
-                for (int k = 0; k < 4; k++)
-                {
-                    int nx = ix + (k == 0 ? -1 : k == 1 ? 1 : 0), nz = iz + (k == 2 ? -1 : k == 3 ? 1 : 0);
-                    if (nx < 0 || nz < 0 || nx >= cols || nz >= rows) return true;
-                    float nh = heights[nz * cols + nx];
-                    if (float.IsNaN(nh) || Mathf.Abs(nh - h) > maxStep) return true;
-                }
+                // The edge of the ground shows as a missing neighbour, a bank or a wall as too much rise across the cell.
+                float left = HeightAt(ix - 1, iz), right = HeightAt(ix + 1, iz), down = HeightAt(ix, iz - 1), up = HeightAt(ix, iz + 1);
+                if (float.IsNaN(left) || float.IsNaN(right) || float.IsNaN(down) || float.IsNaN(up)) return true;
+                if (Mathf.Abs(right - left) > maxRise || Mathf.Abs(up - down) > maxRise) return true;
 
                 if (block.Count == 0) return false;
                 var center = new Vector3(x, h + (BlockBottomM + BlockTopM) * 0.5f, z);

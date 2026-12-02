@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace BeatCatch.Tests.Editor
 {
-    // WASD movement: W/S along the line to the monster, A/D sideways, Shift runs. The road keeps the player on the floor.
+    // WASD movement: W/S along the line to the monster, A/D sideways, Shift runs.
     public sealed class BeatMoveTests
     {
         private const float Walk = 3f, Run = 6f, Dt = 0.5f;
@@ -54,7 +54,7 @@ namespace BeatCatch.Tests.Editor
         }
 
         [Test]
-        public void Step_MonsterOnTopOfThePlayer_StillMovesAlongTheRoad()
+        public void Step_MonsterOnTopOfThePlayer_StillMoves()
         {
             var s = BeatMove.Step(new Vector2(0f, 1f), Vector3.zero, false, Walk, Run, Dt);
             Assert.That(s.x, Is.EqualTo(1.5f).Within(1e-4));
@@ -99,14 +99,6 @@ namespace BeatCatch.Tests.Editor
             Assert.AreEqual(1f, BeatMove.WalkAnimSpeed(2.9f), 1e-4f);
             Assert.AreEqual(2f, BeatMove.WalkAnimSpeed(5.8f), 1e-4f);
             Assert.AreEqual(2f / 2.9f, BeatMove.WalkAnimSpeed(2f), 1e-4f);
-        }
-
-        [Test]
-        public void ClampToRoad_KeepsThePlayerInsideTheEdgesAndEnds()
-        {
-            var p = BeatMove.ClampToRoad(new Vector3(-30f, 0.5f, 20f), -19f, 90f, 10f);
-            Assert.AreEqual(new Vector3(-19f, 0.5f, 10f), p);
-            Assert.AreEqual(new Vector3(5f, 0f, -3f), BeatMove.ClampToRoad(new Vector3(5f, 0f, -3f), -19f, 90f, 10f));
         }
     }
 }

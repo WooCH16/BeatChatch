@@ -413,7 +413,7 @@ namespace BeatCatch.EditorTools
             finally { Object.DestroyImmediate(go); }
         }
 
-        // Swaps only the wild monsters in the scene (bodies, defs, Animator overrides); the player, road, controller
+        // Swaps only the wild monsters in the scene (bodies, defs, Animator overrides); the player, island, controller
         // settings and the shared character controller stay as they are.
         // The tutorial is shown once per machine (PlayerPrefs); this brings it back for the next Play.
         [MenuItem("BeatCatch/Beat Melee/Show Tutorial Again")]
@@ -470,7 +470,7 @@ namespace BeatCatch.EditorTools
             return player.AddComponent<BeatCharacter>();
         }
 
-        // Swaps only the player's body in the scene; monsters, road and controller settings stay as they are.
+        // Swaps only the player's body in the scene; monsters, island and controller settings stay as they are.
         [MenuItem("BeatCatch/Beat Melee/Replace Player")]
         public static void ReplacePlayer()
         {

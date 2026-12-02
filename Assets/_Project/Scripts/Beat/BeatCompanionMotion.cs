@@ -93,7 +93,7 @@ namespace BeatCatch.Beat
             if (state == State.Wandering)
             {
                 Vector3 next = Vector3.MoveTowards(position, wanderTo, WanderMps * dt);
-                timer -= dt;   // a spot it cannot reach (off the road) is given up on
+                timer -= dt;   // a spot it cannot reach (in a wall or a tree) is given up on
                 if (Gap(next, wanderTo) < 0.05f || timer <= 0f) { state = State.Rest; timer = IdlePause(); }
                 return next;
             }

@@ -84,10 +84,8 @@ namespace BeatCatch.Beat
             return (int)Math.Round(baseDamage * mult, MidpointRounding.AwayFromZero);
         }
 
-        // The run ends the road: once enough monsters are captured the party walks to a finish line.
+        // The run ends at the portal: once enough monsters are captured the party walks there.
         public static bool ShouldStartFinishRun(int monstersCaptured, int required) => monstersCaptured >= required;
-
-        public static bool HasCrossedFinish(float playerX, float finishX) => playerX >= finishX;
 
         // Whether a body at `p` has come within `radiusM` of `target` on the ground (heights do not count).
         public static bool HasReached(Vector3 p, Vector3 target, float radiusM)

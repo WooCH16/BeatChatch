@@ -31,7 +31,7 @@ namespace BeatCatch.Beat
             if (finishRun || !monster.BattleStarted) { retreat.Reset(); return; }
             int beat = (int)Math.Floor((now - config.OffsetSec) / config.BeatSec);
             if (!retreat.Scheduled) retreat.Begin(beat);
-            // Past the engage range the push pauses, so a player who stops giving commands does not drift off the road.
+            // Past the engage range the push pauses, so a player who stops giving commands does not drift away from the fight.
             // The push sits on the monster's hit beats, so it also waits while the tutorial holds the monster's attacks.
             else retreat.TickSchedule(beat, blocked: Groggy || ballActive || MonsterDistance >= engageRangeM || monster.AttacksHeld);
             // Never past the shot range: a player standing still must keep shooting.

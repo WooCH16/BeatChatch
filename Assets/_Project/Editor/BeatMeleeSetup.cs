@@ -40,26 +40,55 @@ namespace BeatCatch.EditorTools
         // Animator override of the shared character controller (same states and parameters, its own clips).
         private const string AnimalFolder = "Assets/ThirdParty/Ultimate Animated Animals - July 2021/glTF/";
         private const string AnimalCtrlFolder = "Assets/_Project/Animations/Controllers/Animals";
-        // Shared-controller clip -> animal clip. Attack 1 (headbutt) is the companion's swing and shot, attack 2 (kick)
-        // is the wild monster's slam.
-        private static readonly (string from, string to)[] AnimalClipMap =
-        {
-            ("idle", "Idle"),
-            ("walk", "Walk"),
-            (PlayerAttackClip, "Attack_Headbutt"),
-            ("holding-right-shoot", "Attack_Headbutt"),
-            (MonsterSlamClip, "Attack_Kick"),
-            (ChargeClip, "Gallop"),   // no charge clip in the pack: the gallop stands in for it
-            ("fall", "Idle_HitReact1"),
-            ("die", "Death"),
-        };
-        private const string AnimalSlamClip = "Attack_Kick";
-        // The dogs, the wolf and the fox have one attack clip (a bite) in place of the headbutt and the kick.
-        private const string LoneAttackClip = "Attack";
+        // The rest are made in Blender (BeatChatch-art): one GLB each, with its own clips and attacks.
+        private const string BlenderFolder = "Assets/_Project/Art/Animals/";
 
-        private static (string from, string to)[] AnimalClips(bool lone) =>
-            lone ? AnimalClipMap.Select(m => m.to is "Attack_Headbutt" or "Attack_Kick" ? (m.from, LoneAttackClip) : m).ToArray()
-                 : AnimalClipMap;
+        // The clips of one animal model, by the role they play. The companion's swing and shot use `Swing`, the wild
+        // monster's slam uses `Slam`, and its blow lands `Blow` seconds into that clip. A charge uses `Run` (neither
+        // pack has a charge clip).
+        private readonly struct AnimalModel
+        {
+            public readonly string Path, Idle, Walk, Run, Hit, Die, Swing, Slam;
+            public readonly float Blow;
+
+            public AnimalModel(string path, string idle, string walk, string run, string hit, string die, string swing, string slam, float blow)
+            {
+                Path = path; Idle = idle; Walk = walk; Run = run; Hit = hit; Die = die; Swing = swing; Slam = slam; Blow = blow;
+            }
+
+            // Strike times are read from each Blender animation's strike frame.
+            public static AnimalModel Blender(string file, string swing, string slam, float blow) =>
+                new(BlenderFolder + file + ".glb", "idle", "walk", "run", "hit", "die", swing, slam, blow);
+
+            // Attack 1 (headbutt) is the companion's swing and shot, attack 2 (kick) the wild monster's slam; both clips
+            // are timed for BeatMonster.SlamLeadSec.
+            public static AnimalModel Quaternius(string animal) =>
+                new(AnimalFolder + animal + ".gltf", "Idle", "Walk", "Gallop", "Idle_HitReact1", "Death",
+                    "Attack_Headbutt", "Attack_Kick", BeatMonster.SlamLeadSec);
+        }
+
+        private static AnimalModel ModelOf(string animal) => animal switch
+        {
+            "Wolf" => AnimalModel.Blender("wolf", "bite", "bite", 0.38f),
+            "Boar" => AnimalModel.Blender("boar", "gore", "gore", 0.50f),
+            "SpiritDeer" => AnimalModel.Blender("deer", "gore", "stomp", 0.36f),
+            "Bear" => AnimalModel.Blender("bear", "swipe", "slam", 0.93f),
+            "Rabbit" => AnimalModel.Blender("rabbit", "punch", "punch", 0.34f),
+            _ => AnimalModel.Quaternius(animal),
+        };
+
+        // Shared-controller clip -> animal clip.
+        private static (string from, string to)[] AnimalClips(AnimalModel m) => new[]
+        {
+            ("idle", m.Idle),
+            ("walk", m.Walk),
+            (PlayerAttackClip, m.Swing),
+            ("holding-right-shoot", m.Swing),
+            (MonsterSlamClip, m.Slam),
+            (ChargeClip, m.Run),
+            ("fall", m.Hit),
+            ("die", m.Die),
+        };
         // The shared controller's Charge state (a charging monster); Kenney's sprint fills it for the base controller.
         private const string ChargeClip = "sprint";
         private const string SlashPng = "Assets/ThirdParty/Kenney/slash01.png";
@@ -218,66 +247,62 @@ namespace BeatCatch.EditorTools
                     desc = "들판을 지키는 커다란 황소. 고개를 숙이고 돌진해 뿔로 들이받는다.",
                     habitat = "바람이 센 고원의 목초지",
                     traits = "원형 공격 다음에 일자로 돌진하고, 그다음 부채꼴로 공격한다\n돌진은 아주 빨라서 방어하거나 미리 옆으로 피해야 한다",
-                    hp = 150, reach = 7.8f, fan = 9.6f, chp = 90, creach = 3.2f, cswing = 4, cdmg = 5, crr = 8f, crd = 3, lone = false },
+                    hp = 150, reach = 7.8f, fan = 9.6f, chp = 90, creach = 3.2f, cswing = 4, cdmg = 5, crr = 8f, crd = 3 },
                 new { animal = "Deer", file = "SkeletonMinion", id = "deer", name = "날쌘 사슴", len = 4.2f, charge = false,
                     desc = "숲 가장자리를 무리 지어 다니는 사슴. 몸이 가볍고 뒷발차기가 매섭다.",
                     habitat = "안개 낀 숲 가장자리",
                     traits = "몸이 가장 가볍다\n공격 사거리가 짧다",
-                    hp = 150, reach = 5.5f, fan = 7f, chp = 80, creach = 2.6f, cswing = 2, cdmg = 5, crr = 7f, crd = 3, lone = false },
+                    hp = 150, reach = 5.5f, fan = 7f, chp = 80, creach = 2.6f, cswing = 2, cdmg = 5, crr = 7f, crd = 3 },
                 new { animal = "Stag", file = "SkeletonMage", id = "stag", name = "숲의 수사슴", len = 4.8f, charge = false,
                     desc = "커다란 뿔을 가진 숲의 우두머리 수사슴. 뿔을 휘둘러 넓게 쓸어낸다.",
                     habitat = "고목이 늘어선 깊은 숲",
                     traits = "뿔이 커서 부채꼴 사거리가 가장 길다\n동료가 되면 멀리서도 공격한다",
-                    hp = 150, reach = 6.5f, fan = 11f, chp = 80, creach = 4.5f, cswing = 4, cdmg = 5, crr = 10f, crd = 5, lone = false },
+                    hp = 150, reach = 6.5f, fan = 11f, chp = 80, creach = 4.5f, cswing = 4, cdmg = 5, crr = 10f, crd = 5 },
                 new { animal = "Alpaca", file = "SkeletonRogue", id = "alpaca", name = "고집쟁이 알파카", len = 4.0f, charge = false,
                     desc = "털이 복슬복슬한 알파카. 얌전해 보이지만 화나면 박치기와 발차기를 가리지 않는다.",
                     habitat = "높은 산의 돌밭",
                     traits = "몸집이 작고 재빠르다\n원형 공격 반경이 좁다",
-                    hp = 150, reach = 6f, fan = 8f, chp = 80, creach = 2.8f, cswing = 2, cdmg = 5, crr = 8f, crd = 3, lone = false },
+                    hp = 150, reach = 6f, fan = 8f, chp = 80, creach = 2.8f, cswing = 2, cdmg = 5, crr = 8f, crd = 3 },
                 new { animal = "Horse", file = "Ogre", id = "horse", name = "야생마", len = 5.2f, charge = false,
                     desc = "길들여지지 않은 야생마. 앞발을 들어 땅을 내리찍으면 주변이 흔들린다.",
                     habitat = "강을 따라 펼쳐진 넓은 초원",
                     traits = "몸이 가장 길다\n충격파 반경이 넓다",
-                    hp = 150, reach = 7f, fan = 9f, chp = 90, creach = 3.8f, cswing = 4, cdmg = 5, crr = 7f, crd = 3, lone = false },
-                // The rest of the pack. A fight takes the next animal in this order, so new ones go last.
-                new { animal = "Cow", file = "", id = "cow", name = "느긋한 젖소", len = 4.8f, charge = false,
-                    desc = "들판에서 풀을 뜯는 젖소. 느려 보이지만 한 번 걷어차면 주변이 크게 흔들린다.",
-                    habitat = "시냇물이 흐르는 낮은 초지",
-                    traits = "원형 공격 반경이 넓다\n동료가 되면 체력이 든든하다",
-                    hp = 150, reach = 7.2f, fan = 8.6f, chp = 110, creach = 3f, cswing = 4, cdmg = 5, crr = 7f, crd = 3, lone = false },
-                new { animal = "Donkey", file = "", id = "donkey", name = "고집 센 당나귀", len = 4.4f, charge = false,
-                    desc = "짐을 나르던 당나귀. 고집을 부리기 시작하면 뒷발차기가 연달아 날아온다.",
-                    habitat = "돌담이 이어진 언덕길",
-                    traits = "공격 사거리가 짧다\n동료가 되면 자주 공격한다",
-                    hp = 150, reach = 5.8f, fan = 7.4f, chp = 80, creach = 2.7f, cswing = 2, cdmg = 5, crr = 7f, crd = 3, lone = false },
-                new { animal = "Fox", file = "", id = "fox", name = "재빠른 여우", len = 3f, charge = false,
-                    desc = "숲을 누비는 여우. 눈 깜짝할 새 달려들어 물어뜯고는 다시 물러난다.",
-                    habitat = "덤불이 우거진 숲 가장자리",
-                    traits = "몸집이 가장 작고 재빠르다\n공격 범위가 좁다",
-                    hp = 150, reach = 4.8f, fan = 6.5f, chp = 60, creach = 2.4f, cswing = 2, cdmg = 5, crr = 9f, crd = 3, lone = true },
-                new { animal = "Wolf", file = "", id = "wolf", name = "굶주린 늑대", len = 4.2f, charge = true,
-                    desc = "무리에서 떨어진 외로운 늑대. 몸을 낮췄다가 곧장 달려든다.",
-                    habitat = "눈이 쌓인 깊은 숲",
+                    hp = 150, reach = 7f, fan = 9f, chp = 90, creach = 3.8f, cswing = 4, cdmg = 5, crr = 7f, crd = 3 },
+                // Made in Blender. A fight takes the next animal in this order, so new ones go last.
+                new { animal = "Wolf", file = "", id = "wolf", name = "방랑 늑대", len = 3.6f, charge = false,
+                    desc = "가죽 갑옷과 안장 가방을 두른 푸른 늑대. 등의 가시를 곤두세우고 매섭게 물어뜯는다.",
+                    habitat = "달빛이 비치는 숲길",
+                    traits = "몸이 날렵하고 물어뜯는 속도가 빠르다\n동료가 되면 자주 공격한다",
+                    hp = 150, reach = 6.2f, fan = 8.4f, chp = 80, creach = 3f, cswing = 3, cdmg = 5, crr = 8f, crd = 3 },
+                new { animal = "Boar", file = "", id = "boar", name = "가시 멧돼지", len = 3.4f, charge = true,
+                    desc = "등에 가시가 돋고 머리에 투구를 쓴 멧돼지. 엄니를 낮추고 곧장 들이받는다.",
+                    habitat = "가시덤불이 우거진 골짜기",
                     traits = "원형 공격 다음에 일자로 돌진하고, 그다음 부채꼴로 공격한다\n돌진이 빨라서 방어하거나 옆으로 피해야 한다",
-                    hp = 150, reach = 6.4f, fan = 8.4f, chp = 80, creach = 3f, cswing = 3, cdmg = 5, crr = 8f, crd = 3, lone = true },
-                new { animal = "Husky", file = "", id = "husky", name = "썰매개 허스키", len = 3.8f, charge = false,
-                    desc = "추운 곳에서 자란 허스키. 지치지 않고 끈질기게 물고 늘어진다.",
-                    habitat = "얼어붙은 호숫가",
-                    traits = "공격 사거리가 보통이다\n동료가 되면 공격 간격이 짧다",
-                    hp = 150, reach = 5.8f, fan = 7.8f, chp = 80, creach = 2.8f, cswing = 2, cdmg = 5, crr = 8f, crd = 3, lone = true },
-                new { animal = "ShibaInu", file = "", id = "shiba", name = "용감한 시바견", len = 3.2f, charge = false,
-                    desc = "작지만 겁이 없는 시바견. 낯선 상대에게도 먼저 짖으며 달려든다.",
-                    habitat = "마을 가까운 풀밭",
-                    traits = "몸집이 작다\n동료가 되면 멀리서도 공격한다",
-                    hp = 150, reach = 5f, fan = 7f, chp = 70, creach = 2.6f, cswing = 3, cdmg = 5, crr = 9f, crd = 4, lone = true },
+                    hp = 150, reach = 6f, fan = 8f, chp = 90, creach = 2.8f, cswing = 3, cdmg = 5, crr = 7f, crd = 3 },
+                new { animal = "SpiritDeer", file = "", id = "spiritdeer", name = "숲의 정령 사슴", len = 2.6f, charge = false,
+                    desc = "수정이 박힌 가지뿔과 덩굴 목걸이를 가진 정령 사슴. 땅을 구르면 숲이 함께 흔들린다.",
+                    habitat = "이끼 낀 고목의 숲",
+                    traits = "가지뿔이 커서 부채꼴 사거리가 길다\n동료가 되면 멀리서도 공격한다",
+                    hp = 150, reach = 5.8f, fan = 10.5f, chp = 80, creach = 3.6f, cswing = 4, cdmg = 5, crr = 10f, crd = 4 },
+                new { animal = "Bear", file = "", id = "bear", name = "철갑 곰", len = 2.6f, charge = false,
+                    desc = "어깨와 가슴에 철갑을 두른 곰. 두 앞발을 높이 들어 내리찍는다.",
+                    habitat = "폐허가 된 산길",
+                    traits = "몸이 단단하고 공격 반경이 넓다\n내리찍기가 느려서 타이밍이 잘 보인다\n동료가 되면 체력이 가장 든든하다",
+                    hp = 150, reach = 7.4f, fan = 8.8f, chp = 120, creach = 3.2f, cswing = 4, cdmg = 5, crr = 7f, crd = 3 },
+                new { animal = "Rabbit", file = "", id = "rabbit", name = "탐험가 토끼", len = 1.3f, charge = false,
+                    desc = "고글을 쓰고 배낭을 멘 토끼. 작아도 주먹 한 방이 매섭다.",
+                    habitat = "캠프 가까운 풀밭",
+                    traits = "몸집이 가장 작고 재빠르다\n공격 범위가 가장 좁다",
+                    hp = 150, reach = 4.4f, fan = 6.2f, chp = 60, creach = 2.2f, cswing = 2, cdmg = 5, crr = 9f, crd = 3 },
             };
             var result = new MonsterAsset[rows.Length];
             for (int i = 0; i < rows.Length; i++)
             {
                 var r = rows[i];
-                string gltf = AnimalFolder + r.animal + ".gltf";
+                var model = ModelOf(r.animal);
+                string gltf = model.Path;
                 SetGlbAnimationMethod(gltf);
-                string ctrlPath = BuildAnimalOverride(r.animal, gltf, r.lone);
+                string ctrlPath = BuildAnimalOverride(r.animal, gltf, model);
                 // The def asset keeps its GUID (scene and save data point at it); an old skeleton file is renamed.
                 string path = $"{MonsterDefFolder}/{r.animal}.asset";
                 string oldPath = $"{MonsterDefFolder}/{r.file}.asset";
@@ -307,7 +332,8 @@ namespace BeatCatch.EditorTools
                 so.FindProperty("reachM").floatValue = r.reach;
                 so.FindProperty("fanRangeM").floatValue = r.fan;
                 so.FindProperty("bodyRadiusM").floatValue = body;
-                so.FindProperty("slamClip").stringValue = r.lone ? LoneAttackClip : AnimalSlamClip;
+                so.FindProperty("slamClip").stringValue = model.Slam;
+                so.FindProperty("slamHitSec").floatValue = model.Blow;
                 so.FindProperty("canCharge").boolValue = r.charge;
                 so.FindProperty("companionHp").intValue = r.chp;
                 so.FindProperty("companionReachM").floatValue = r.creach;
@@ -324,11 +350,11 @@ namespace BeatCatch.EditorTools
             return result;
         }
 
-        private static string BuildAnimalOverride(string animal, string gltf, bool lone)
+        private static string BuildAnimalOverride(string animal, string gltf, AnimalModel model)
         {
             if (!AssetDatabase.IsValidFolder(AnimalCtrlFolder))
                 AssetDatabase.CreateFolder("Assets/_Project/Animations/Controllers", "Animals");
-            return BuildOverride($"{AnimalCtrlFolder}/{animal}.overrideController", gltf, AnimalClips(lone));
+            return BuildOverride($"{AnimalCtrlFolder}/{animal}.overrideController", gltf, AnimalClips(model));
         }
 
         // An override of the shared character controller with a model's own clips (states, triggers and WalkDir stay shared).

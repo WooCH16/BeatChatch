@@ -36,11 +36,16 @@
 
 - 폴더: `Assets/ThirdParty/Ultimate Animated Animals - July 2021/` (저장소에는 `glTF/`와 `License.txt`만 들어 있고, Blends·FBX·OBJ와 미리보기 파일은 git에서 제외)
 - 출처: Quaternius (https://quaternius.com), 사용자가 직접 내려받음
-- 사용: Bull = 황소, Deer = 사슴, Stag = 수사슴, Alpaca = 알파카, Horse = 말, Cow = 젖소, Donkey = 당나귀, Fox = 여우, Wolf = 늑대, Husky = 허스키, ShibaInu = 시바견 (야생 몬스터이자 포획 뒤 동료). 팩에 있는 Horse_White는 말의 색만 다른 모델이라 쓰지 않았다.
-- 개과(여우·늑대·허스키·시바견)는 공격 동작이 `Attack` 하나뿐이라 근접 공격·사격·내려치기에 모두 이 동작을 쓴다.
+- 사용: Bull = 황소, Deer = 사슴, Stag = 수사슴, Alpaca = 알파카, Horse = 말 (야생 몬스터이자 포획 뒤 동료). 팩의 나머지 동물(젖소, 당나귀, 여우, 늑대, 허스키, 시바견, 흰 말)은 쓰지 않는다.
 - 라이선스: CC0-1.0
 
 > LowPoly Models by @Quaternius. License: CC0 1.0 Universal (CC0 1.0) Public Domain Dedication, https://creativecommons.org/publicdomain/zero/1.0/
+
+## 1-2. 몬스터 모델 (Blender 직접 제작)
+
+- 파일: `Assets/_Project/Art/Animals/` 의 `wolf.glb`(방랑 늑대), `boar.glb`(가시 멧돼지), `deer.glb`(숲의 정령 사슴), `bear.glb`(철갑 곰), `rabbit.glb`(탐험가 토끼)
+- 출처: 사용자가 Blender로 직접 만든 모델(뼈대와 동작 포함). 제3자 에셋이 아니며 CC0 라이선스 대상이 아닙니다. 원본 `.blend`와 제작 스크립트는 저장소 밖 `Documents\BeatChatch-art`에 있습니다(이슈 #10).
+- 사용: 야생 몬스터이자 포획 뒤 동료. 동물마다 공격 동작이 달라 공용 컨트롤러의 근접 공격·사격은 `swing`, 내려치기는 `slam` 동작으로 덮어쓰고(wolf bite/bite, boar gore/gore, deer gore/stomp, bear swipe/slam, rabbit punch/punch), 타격 시점은 각 동작의 타격 프레임에 맞춘다(`BeatMonsterDef.SlamHitSec`).
 
 ## 1-2. 메인 화면 그림
 

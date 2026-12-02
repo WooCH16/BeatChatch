@@ -107,7 +107,7 @@ namespace BeatCatch.Beat
                 }
                 else if (!charging && (!facingLocked || now < hitTime - cfg.AttackLockSec)) FaceTowards(aim);
                 if (now >= hitTime - cfg.AttackLockSec) facingLocked = true;
-                if (!slamPlayed && now >= hitTime - (charge ? ChargeLeadSec : SlamLeadSec))
+                if (!slamPlayed && now >= hitTime - (charge ? ChargeLeadSec : def.SlamHitSec))
                 {
                     slamPlayed = true;
                     if (charge) StartCharge(now);

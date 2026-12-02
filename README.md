@@ -7,7 +7,7 @@
 ## 게임 흐름
 
 1. 메인 화면에서 **게임 시작**을 누릅니다. 알파카와 말을 데리고 시작합니다.
-2. 길을 따라 걸어가 야생 몬스터(황소, 사슴, 수사슴, 알파카, 말, 젖소, 당나귀, 여우, 늑대, 허스키, 시바견 11종)를 차례로 만납니다.
+2. 길을 따라 걸어가 야생 몬스터(황소, 사슴, 수사슴, 알파카, 말, 방랑 늑대, 가시 멧돼지, 숲의 정령 사슴, 철갑 곰, 탐험가 토끼 10종)를 차례로 만납니다.
 3. 주인공은 사거리 안에서 자동으로 사격하고, 북소리에 맞춘 명령으로 동물을 움직입니다.
 4. 몬스터 체력을 0으로 만들면 **그로기**가 됩니다. 이때 포획 볼을 던집니다.
 5. 잡은 새 종은 동료가 되어 함께 싸우고, 도감에 기록됩니다.
@@ -83,7 +83,8 @@ git clone -b NewGameDev https://github.com/WooCH16/BeatChatch.git
 
 - 플레이어(궁수): 캐릭터 시트를 바탕으로 Blender에서 직접 제작
 - 소품·이펙트: [Kenney](https://kenney.nl) (CC0)
-- 몬스터: [Quaternius](https://quaternius.com) Ultimate Animated Animals (CC0)
+- 몬스터 5종(황소, 사슴, 수사슴, 알파카, 말): [Quaternius](https://quaternius.com) Ultimate Animated Animals (CC0)
+- 몬스터 5종(방랑 늑대, 가시 멧돼지, 숲의 정령 사슴, 철갑 곰, 탐험가 토끼): Blender에서 직접 제작 (`Assets/_Project/Art/Animals/`)
 - 메인 화면 그림: Antigravity(Gemini)로 생성
 - 글꼴: Noto Sans CJK KR ([고지](Assets/_Project/Resources/Demo/FONT-NOTICE.txt), [라이선스](Assets/_Project/Resources/Demo/FONT-LICENSE.txt))
 

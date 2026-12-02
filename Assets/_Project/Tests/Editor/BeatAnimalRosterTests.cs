@@ -8,14 +8,22 @@ using UnityEngine.SceneManagement;
 
 namespace BeatCatch.Tests.Editor
 {
-    // Every animal of the pack is in the battle scene and can fight, be captured and fight beside the player.
+    // Every animal is in the battle scene and can fight, be captured and fight beside the player: the five Quaternius
+    // ones and the five made in Blender.
     public sealed class BeatAnimalRosterTests
     {
         private const string FieldScene = "Assets/_Project/Scenes/Field/FieldScene.unity";
 
-        // The first five were there before; the rest follow in this order (a fight takes the next animal in the roster).
+        // The first five were there before; the Blender ones follow in this order (a fight takes the next animal in the roster).
         private static readonly string[] Expected =
-            { "bull", "deer", "stag", "alpaca", "horse", "cow", "donkey", "fox", "wolf", "husky", "shiba" };
+            { "bull", "deer", "stag", "alpaca", "horse", "wolf", "boar", "spiritdeer", "bear", "rabbit" };
+
+        // Seconds into the slam clip where the blow lands (read from each Blender animation's strike frame); the Quaternius
+        // clips are all timed for BeatMonster.SlamLeadSec.
+        private static readonly System.Collections.Generic.Dictionary<string, float> BlowAt = new()
+        {
+            { "wolf", 0.38f }, { "boar", 0.50f }, { "spiritdeer", 0.36f }, { "bear", 0.93f }, { "rabbit", 0.34f },
+        };
 
         private Scene scene;
         private bool opened;
@@ -81,12 +89,21 @@ namespace BeatCatch.Tests.Editor
                 var clips = animator.runtimeAnimatorController.animationClips;
                 Assert.IsTrue(clips.All(c => c != null), def.Id + ": a state has no clip");
                 var names = clips.Select(c => c.name).ToList();
-                foreach (var need in new[] { "Idle", "Walk", "Death", "Idle_HitReact1", "Gallop" })
-                    CollectionAssert.Contains(names, need, def.Id);
+                // The pack names them Idle, Walk, Death, Idle_HitReact1, Gallop; the Blender animals idle, walk, die, hit, run.
+                foreach (var need in new[] { new[] { "Idle", "idle" }, new[] { "Walk", "walk" }, new[] { "Death", "die" },
+                             new[] { "Idle_HitReact1", "hit" }, new[] { "Gallop", "run" } })
+                    Assert.IsTrue(names.Any(n => need.Contains(n)), $"{def.Id}: none of {string.Join("/", need)} in {string.Join(",", names)}");
                 CollectionAssert.Contains(names, def.SlamClip, def.Id + ": slam clip");
                 var slam = clips.First(c => c.name == def.SlamClip);
-                Assert.Greater(slam.length, BeatMonster.SlamLeadSec, def.Id + ": the hit frame must fall inside the clip");
+                Assert.Greater(slam.length, def.SlamHitSec, def.Id + ": the hit frame must fall inside the clip");
             }
+        }
+
+        [Test]
+        public void SlamHit_IsWhereEachAnimalsBlowLands()
+        {
+            foreach (var (def, _, _) in Roster())
+                Assert.AreEqual(BlowAt.TryGetValue(def.Id, out float at) ? at : BeatMonster.SlamLeadSec, def.SlamHitSec, 1e-4f, def.Id);
         }
 
         [Test]

@@ -23,6 +23,7 @@ MonoBehaviour:
   fanRangeM: 7
   bodyRadiusM: 1.8899999
   slamClip: Attack_Kick
+  slamHitSec: 0.3
   canCharge: 0
   chargeLengthM: 10
   chargeWidthM: 3

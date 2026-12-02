@@ -20,6 +20,7 @@ namespace BeatCatch.Beat
         [SerializeField] private float fanRangeM = 9.6f;
         [SerializeField] private float bodyRadiusM = 2.2f;
         [SerializeField] private string slamClip = "Melee_2H_Attack_Chop"; // attack clip whose hit frame resolves the slam
+        [SerializeField] private float slamHitSec = BeatMonster.SlamLeadSec; // where in that clip the blow lands
 
         // A charger adds a straight-lane charge to its rotation: circle, charge, fan.
         [Header("Charge")]
@@ -57,5 +58,7 @@ namespace BeatCatch.Beat
         public float FanRangeM => fanRangeM;
         public float BodyRadiusM => bodyRadiusM;
         public string SlamClip => slamClip;
+        // Seconds into the slam clip where the blow lands: the clip starts this long before the hit beat.
+        public float SlamHitSec => slamHitSec;
     }
 }

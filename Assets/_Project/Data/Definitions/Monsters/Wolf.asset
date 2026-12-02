@@ -13,17 +13,18 @@ MonoBehaviour:
   m_Name: Wolf
   m_EditorClassIdentifier: Assembly-CSharp::BeatCatch.Beat.BeatMonsterDef
   id: wolf
-  displayName: "\uAD76\uC8FC\uB9B0 \uB291\uB300"
-  description: "\uBB34\uB9AC\uC5D0\uC11C \uB5A8\uC5B4\uC9C4 \uC678\uB85C\uC6B4 \uB291\uB300. \uBAB8\uC744 \uB0AE\uCDC4\uB2E4\uAC00 \uACE7\uC7A5 \uB2EC\uB824\uB4E0\uB2E4."
-  habitat: "\uB208\uC774 \uC313\uC778 \uAE4A\uC740 \uC232"
-  traits: "\uC6D0\uD615 \uACF5\uACA9 \uB2E4\uC74C\uC5D0 \uC77C\uC790\uB85C \uB3CC\uC9C4\uD558\uACE0, \uADF8\uB2E4\uC74C \uBD80\uCC44\uAF34\uB85C \uACF5\uACA9\uD55C\uB2E4\n\uB3CC\uC9C4\uC774 \uBE68\uB77C\uC11C \uBC29\uC5B4\uD558\uAC70\uB098 \uC606\uC73C\uB85C \uD53C\uD574\uC57C \uD55C\uB2E4"
+  displayName: "\uBC29\uB791 \uB291\uB300"
+  description: "\uAC00\uC8FD \uAC11\uC637\uACFC \uC548\uC7A5 \uAC00\uBC29\uC744 \uB450\uB978 \uD478\uB978 \uB291\uB300. \uB4F1\uC758 \uAC00\uC2DC\uB97C \uACE4\uB450\uC138\uC6B0\uACE0 \uB9E4\uC12D\uAC8C \uBB3C\uC5B4\uB72F\uB294\uB2E4."
+  habitat: "\uB2EC\uBE5B\uC774 \uBE44\uCE58\uB294 \uC232\uAE38"
+  traits: "\uBAB8\uC774 \uB0A0\uB835\uD558\uACE0 \uBB3C\uC5B4\uB72F\uB294 \uC18D\uB3C4\uAC00 \uBE60\uB974\uB2E4\n\uB3D9\uB8CC\uAC00 \uB418\uBA74 \uC790\uC8FC \uACF5\uACA9\uD55C\uB2E4"
   maxHp: 150
-  scale: 0.75965375
-  reachM: 6.4
+  scale: 1.1408623
+  reachM: 6.2
   fanRangeM: 8.4
-  bodyRadiusM: 1.8899999
-  slamClip: Attack
-  canCharge: 1
+  bodyRadiusM: 1.6199999
+  slamClip: bite
+  slamHitSec: 0.38
+  canCharge: 0
   chargeLengthM: 10
   chargeWidthM: 3
   companionHp: 80

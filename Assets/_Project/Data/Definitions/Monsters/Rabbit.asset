@@ -10,24 +10,25 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 02839675dd21f984a8dc1818eb543073, type: 3}
-  m_Name: Fox
+  m_Name: Rabbit
   m_EditorClassIdentifier: Assembly-CSharp::BeatCatch.Beat.BeatMonsterDef
-  id: fox
-  displayName: "\uC7AC\uBE60\uB978 \uC5EC\uC6B0"
-  description: "\uC232\uC744 \uB204\uBE44\uB294 \uC5EC\uC6B0. \uB208 \uAE5C\uC9DD\uD560 \uC0C8 \uB2EC\uB824\uB4E4\uC5B4 \uBB3C\uC5B4\uB72F\uACE0\uB294 \uB2E4\uC2DC \uBB3C\uB7EC\uB09C\uB2E4."
-  habitat: "\uB364\uBD88\uC774 \uC6B0\uAC70\uC9C4 \uC232 \uAC00\uC7A5\uC790\uB9AC"
-  traits: "\uBAB8\uC9D1\uC774 \uAC00\uC7A5 \uC791\uACE0 \uC7AC\uBE60\uB974\uB2E4\n\uACF5\uACA9 \uBC94\uC704\uAC00 \uC881\uB2E4"
+  id: rabbit
+  displayName: "\uD0D0\uD5D8\uAC00 \uD1A0\uB07C"
+  description: "\uACE0\uAE00\uC744 \uC4F0\uACE0 \uBC30\uB0AD\uC744 \uBA58 \uD1A0\uB07C. \uC791\uC544\uB3C4 \uC8FC\uBA39 \uD55C \uBC29\uC774 \uB9E4\uC12D\uB2E4."
+  habitat: "\uCEA0\uD504 \uAC00\uAE4C\uC6B4 \uD480\uBC2D"
+  traits: "\uBAB8\uC9D1\uC774 \uAC00\uC7A5 \uC791\uACE0 \uC7AC\uBE60\uB974\uB2E4\n\uACF5\uACA9 \uBC94\uC704\uAC00 \uAC00\uC7A5 \uC881\uB2E4"
   maxHp: 150
-  scale: 0.51061773
-  reachM: 4.8
-  fanRangeM: 6.5
-  bodyRadiusM: 1.3499999
-  slamClip: Attack
+  scale: 1.5258168
+  reachM: 4.4
+  fanRangeM: 6.2
+  bodyRadiusM: 0.585
+  slamClip: punch
+  slamHitSec: 0.34
   canCharge: 0
   chargeLengthM: 10
   chargeWidthM: 3
   companionHp: 60
-  companionReachM: 2.4
+  companionReachM: 2.2
   companionSwingBeats: 2
   companionDamage: 5
   companionRangedReachM: 9

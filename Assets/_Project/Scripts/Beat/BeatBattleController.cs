@@ -166,7 +166,7 @@ namespace BeatCatch.Beat
             foreach (var s in roster)
             {
                 s.Body.AnimEvent += OnMonsterAnimEvent;
-                s.Body.AddHitEvent(s.Def.SlamClip, BeatMonster.SlamLeadSec, "monsterHit");
+                s.Body.AddHitEvent(s.Def.SlamClip, s.Def.SlamHitSec, "monsterHit");
                 s.Ai.Init(config, s.Def, s.Body, effects);
             }
             InitTerrain();

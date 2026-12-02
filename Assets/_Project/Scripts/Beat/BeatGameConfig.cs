@@ -14,12 +14,15 @@ namespace BeatCatch.Beat
 
         [Header("Player")]
         [SerializeField] private int playerHp = 100;
-        [SerializeField] private int monsterDamage = 10;   // what one monster slam takes from the player or a companion
         [SerializeField] private float playerSpeed = 6f;
         [SerializeField] private float attackRangeM = 3.6f;            // melee reach of the player
         [SerializeField] private float rangedAttackRangeM = 9f;        // how far the player can shoot
 
         [Header("Monster")]
+        // What one monster blow takes from the player or a companion, by attack (fan, wide circle, fan, charge).
+        [SerializeField] private int fanDamage = 10;
+        [SerializeField] private int circleDamage = 30;
+        [SerializeField] private int chargeDamage = 20;
         [SerializeField] private int monsterHp = 150;
         [SerializeField] private float fanHalfAngleDeg = 40f;
         [SerializeField] private float attackLockSec = 0.2f;   // fan / charge stop aiming at the player this long before the blow
@@ -41,7 +44,12 @@ namespace BeatCatch.Beat
         public float OffsetSec => offsetMs / 1000f;
 
         public int PlayerHp => playerHp;
-        public int MonsterDamage => monsterDamage;
+        public int DamageOf(BeatMonster.AttackKind kind) => kind switch
+        {
+            BeatMonster.AttackKind.Fan => fanDamage,
+            BeatMonster.AttackKind.Circle => circleDamage,
+            _ => chargeDamage,
+        };
         public float PlayerSpeed => playerSpeed;
         public float AttackRangeM => attackRangeM;
         public float RangedAttackRangeM => rangedAttackRangeM;

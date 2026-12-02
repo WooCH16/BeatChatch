@@ -31,6 +31,16 @@ namespace BeatCatch.Tests.Editor
             Assert.GreaterOrEqual(cfg.HpBarRangeM, cfg.RangedAttackRangeM);
         }
 
+        // What a monster's blow takes depends on the attack: the fan is the light one, the wide circle the heavy one.
+        [Test]
+        public void Asset_MonsterDamage_DependsOnTheAttack()
+        {
+            var cfg = Load();
+            Assert.AreEqual(10, cfg.DamageOf(BeatMonster.AttackKind.Fan));
+            Assert.AreEqual(30, cfg.DamageOf(BeatMonster.AttackKind.Circle));
+            Assert.AreEqual(20, cfg.DamageOf(BeatMonster.AttackKind.Charge));
+        }
+
         [Test]
         public void Asset_JudgeWindowStaysInsideHalfABeat()
         {

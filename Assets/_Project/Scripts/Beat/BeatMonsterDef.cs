@@ -22,12 +22,10 @@ namespace BeatCatch.Beat
         [SerializeField] private string slamClip = "Melee_2H_Attack_Chop"; // attack clip whose hit frame resolves the slam
         [SerializeField] private float slamHitSec = BeatMonster.SlamLeadSec; // where in that clip the blow lands
 
-        // A charger adds a straight-lane charge to its rotation: circle, charge, fan.
+        // Every monster charges as the fourth attack of its rotation (fan, circle, fan, charge).
         [Header("Charge")]
-        [SerializeField] private bool canCharge;
         [SerializeField] private float chargeLengthM = 10f;
         [SerializeField] private float chargeWidthM = 3f;
-        public bool CanCharge => canCharge;
         public float ChargeLengthM => chargeLengthM;
         public float ChargeWidthM => chargeWidthM;
 

@@ -24,7 +24,6 @@ MonoBehaviour:
   bodyRadiusM: 1.53
   slamClip: gore
   slamHitSec: 0.5
-  canCharge: 1
   chargeLengthM: 10
   chargeWidthM: 3
   companionHp: 90

@@ -237,27 +237,27 @@ namespace BeatCatch.EditorTools
             var rows = new[]
             {
                 // All made in Blender. The roster order is the order of their HP: a weaker animal comes before a stronger one.
-                new { animal = "Rabbit", file = "", id = "rabbit", name = "탐험가 토끼", len = 1.3f, charge = false,
+                new { animal = "Rabbit", file = "", id = "rabbit", name = "탐험가 토끼", len = 1.3f,
                     desc = "고글을 쓰고 배낭을 멘 토끼. 작아도 주먹 한 방이 매섭다.",
                     habitat = "캠프 가까운 풀밭",
                     traits = "몸집이 가장 작고 재빠르다\n공격 범위가 가장 좁다",
                     hp = 30, reach = 4.4f, fan = 6.2f, chp = 60, creach = 2.2f, cswing = 2, cdmg = 5, crr = 9f, crd = 3 },
-                new { animal = "Boar", file = "", id = "boar", name = "가시 멧돼지", len = 3.4f, charge = true,
+                new { animal = "Boar", file = "", id = "boar", name = "가시 멧돼지", len = 3.4f,
                     desc = "등에 가시가 돋고 머리에 투구를 쓴 멧돼지. 엄니를 낮추고 곧장 들이받는다.",
                     habitat = "가시덤불이 우거진 골짜기",
                     traits = "원형 공격 다음에 일자로 돌진하고, 그다음 부채꼴로 공격한다\n돌진이 빨라서 방어하거나 옆으로 피해야 한다",
                     hp = 50, reach = 6f, fan = 8f, chp = 90, creach = 2.8f, cswing = 3, cdmg = 5, crr = 7f, crd = 3 },
-                new { animal = "SpiritDeer", file = "", id = "spiritdeer", name = "숲의 정령 사슴", len = 2.6f, charge = false,
+                new { animal = "SpiritDeer", file = "", id = "spiritdeer", name = "숲의 정령 사슴", len = 2.6f,
                     desc = "수정이 박힌 가지뿔과 덩굴 목걸이를 가진 정령 사슴. 땅을 구르면 숲이 함께 흔들린다.",
                     habitat = "이끼 낀 고목의 숲",
                     traits = "가지뿔이 커서 부채꼴 사거리가 길다\n동료가 되면 멀리서도 공격한다",
                     hp = 80, reach = 5.8f, fan = 10.5f, chp = 80, creach = 3.6f, cswing = 4, cdmg = 5, crr = 10f, crd = 4 },
-                new { animal = "Wolf", file = "", id = "wolf", name = "방랑 늑대", len = 3.6f, charge = false,
+                new { animal = "Wolf", file = "", id = "wolf", name = "방랑 늑대", len = 3.6f,
                     desc = "가죽 갑옷과 안장 가방을 두른 푸른 늑대. 등의 가시를 곤두세우고 매섭게 물어뜯는다.",
                     habitat = "달빛이 비치는 숲길",
                     traits = "몸이 날렵하고 물어뜯는 속도가 빠르다\n동료가 되면 자주 공격한다",
                     hp = 120, reach = 6.2f, fan = 8.4f, chp = 80, creach = 3f, cswing = 3, cdmg = 5, crr = 8f, crd = 3 },
-                new { animal = "Bear", file = "", id = "bear", name = "철갑 곰", len = 2.6f, charge = false,
+                new { animal = "Bear", file = "", id = "bear", name = "철갑 곰", len = 2.6f,
                     desc = "어깨와 가슴에 철갑을 두른 곰. 두 앞발을 높이 들어 내리찍는다.",
                     habitat = "폐허가 된 산길",
                     traits = "몸이 단단하고 공격 반경이 넓다\n내리찍기가 느려서 타이밍이 잘 보인다\n동료가 되면 체력이 가장 든든하다",
@@ -301,7 +301,6 @@ namespace BeatCatch.EditorTools
                 so.FindProperty("fanRangeM").floatValue = r.fan;
                 so.FindProperty("bodyRadiusM").floatValue = body;                so.FindProperty("slamClip").stringValue = model.Slam;
                 so.FindProperty("slamHitSec").floatValue = model.Blow;
-                so.FindProperty("canCharge").boolValue = r.charge;
                 so.FindProperty("companionHp").intValue = r.chp;
                 so.FindProperty("companionReachM").floatValue = r.creach;
                 so.FindProperty("companionSwingBeats").intValue = r.cswing;

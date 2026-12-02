@@ -21,7 +21,8 @@ namespace BeatCatch.Beat
         private BeatEffects effects;
         private bool battleStarted;
         private bool attacking;
-        private AttackKind nextKind = AttackKind.Circle;
+        private int attackCount;   // attacks begun this fight; the next one is AttackAt(attackCount)
+        private AttackKind nextKind => AttackAt(attackCount);
         private AttackKind currentKind;
         private double attackStart;
         private double hitTime;
@@ -82,7 +83,7 @@ namespace BeatCatch.Beat
             attacking = false;
             charging = false;
             returning = false;
-            nextKind = AttackKind.Circle;
+            attackCount = 0;
             nextAttackAt = 1;
             facingLocked = false;
             lastTick = -1;
@@ -153,13 +154,10 @@ namespace BeatCatch.Beat
         // The slam animation starts this long before the hit so its hit frame lands on the hit beat.
         public const float SlamLeadSec = 0.3f;
 
-        // Circle and fan alternate; a charger charges between them (circle, charge, fan).
-        public static AttackKind NextAttackKind(AttackKind current, bool canCharge) => current switch
-        {
-            AttackKind.Circle => canCharge ? AttackKind.Charge : AttackKind.Fan,
-            AttackKind.Charge => AttackKind.Fan,
-            _ => AttackKind.Circle,
-        };
+        // Every monster's attacks run in this rotation: fan, wide circle, fan, charge, and round again.
+        private static readonly AttackKind[] Rotation = { AttackKind.Fan, AttackKind.Circle, AttackKind.Fan, AttackKind.Charge };
+
+        public static AttackKind AttackAt(int index) => Rotation[index % Rotation.Length];
 
         // Who the monster goes for: the nearest standing animal within `rangeM` (so they fall first), else the player.
         // An animal too far to attack must not keep the monster from the player.
@@ -225,7 +223,7 @@ namespace BeatCatch.Beat
             attackStart = now;
             hitTime = cfg.OffsetSec + BeatLogic.MonsterHitBeat(startBeatIdx) * cfg.BeatSec;
             currentKind = nextKind;
-            nextKind = NextAttackKind(nextKind, def.CanCharge);
+            attackCount++;
             fanDir = Flat(playerPos - transform.position).normalized;
             chargeOrigin = transform.position;   // where the monster stands for this attack (and a charge starts from)
             chargeLen = currentKind == AttackKind.Charge ? MeasureLane() : 0f;

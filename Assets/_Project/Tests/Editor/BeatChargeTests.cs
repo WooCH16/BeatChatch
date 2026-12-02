@@ -4,22 +4,33 @@ using UnityEngine;
 
 namespace BeatCatch.Tests.Editor
 {
-    // The bull's charge: a third attack in its rotation, hitting everything in a straight lane toward the player.
+    // Every monster's attacks run in one rotation of four: fan, wide circle, fan, charge. The charge hits everything in
+    // a straight lane toward the player.
     public sealed class BeatChargeTests
     {
         [Test]
-        public void NextAttackKind_Charger_CyclesCircleChargeFan()
+        public void AttackAt_RepeatsFanCircleFanCharge()
         {
-            Assert.AreEqual(BeatMonster.AttackKind.Charge, BeatMonster.NextAttackKind(BeatMonster.AttackKind.Circle, canCharge: true));
-            Assert.AreEqual(BeatMonster.AttackKind.Fan, BeatMonster.NextAttackKind(BeatMonster.AttackKind.Charge, canCharge: true));
-            Assert.AreEqual(BeatMonster.AttackKind.Circle, BeatMonster.NextAttackKind(BeatMonster.AttackKind.Fan, canCharge: true));
+            var expected = new[] { BeatMonster.AttackKind.Fan, BeatMonster.AttackKind.Circle, BeatMonster.AttackKind.Fan, BeatMonster.AttackKind.Charge };
+            for (int i = 0; i < 12; i++)
+                Assert.AreEqual(expected[i % 4], BeatMonster.AttackAt(i), "attack " + i);
         }
 
         [Test]
-        public void NextAttackKind_OthersStillAlternateCircleAndFan()
+        public void AMonster_FollowsTheRotation_AndAFreshFightStartsItOver()
         {
-            Assert.AreEqual(BeatMonster.AttackKind.Fan, BeatMonster.NextAttackKind(BeatMonster.AttackKind.Circle, canCharge: false));
-            Assert.AreEqual(BeatMonster.AttackKind.Circle, BeatMonster.NextAttackKind(BeatMonster.AttackKind.Fan, canCharge: false));
+            var m = Charger(null);
+            var seen = new System.Collections.Generic.List<BeatMonster.AttackKind>();
+            for (int i = 0; i < 5; i++) { m.BeginAttack(0.0, PlayerAt, 0); seen.Add(m.CurrentKind); }
+            CollectionAssert.AreEqual(new[]
+            {
+                BeatMonster.AttackKind.Fan, BeatMonster.AttackKind.Circle, BeatMonster.AttackKind.Fan,
+                BeatMonster.AttackKind.Charge, BeatMonster.AttackKind.Fan,
+            }, seen);
+
+            m.ResetFight();
+            m.BeginAttack(0.0, PlayerAt, 0);
+            Assert.AreEqual(BeatMonster.AttackKind.Fan, m.CurrentKind);
         }
 
         // Lane from the origin along +X, 10 m long and 3 m wide (1.5 m either side).
@@ -67,7 +78,6 @@ namespace BeatCatch.Tests.Editor
             var cfg = ScriptableObject.CreateInstance<BeatGameConfig>();
             var def = ScriptableObject.CreateInstance<BeatMonsterDef>();
             var so = new UnityEditor.SerializedObject(def);
-            so.FindProperty("canCharge").boolValue = true;
             so.FindProperty("chargeLengthM").floatValue = 10f;
             so.FindProperty("chargeWidthM").floatValue = 3f;
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -83,12 +93,11 @@ namespace BeatCatch.Tests.Editor
             return monster;
         }
 
-        // Circle first, then the charge; the player stands 8 m along +x.
+        // Fan, circle, fan, then the charge; the player stands 8 m along +x.
         private static readonly Vector3 PlayerAt = new Vector3(8f, 0f, 0f);
         private static void BeginTheCharge(BeatMonster m)
         {
-            m.BeginAttack(0.0, PlayerAt, 0);
-            m.BeginAttack(0.0, PlayerAt, 0);
+            for (int i = 0; i < 4; i++) m.BeginAttack(0.0, PlayerAt, 0);
             Assert.AreEqual(BeatMonster.AttackKind.Charge, m.CurrentKind);
         }
 

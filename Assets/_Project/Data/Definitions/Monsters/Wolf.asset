@@ -24,7 +24,6 @@ MonoBehaviour:
   bodyRadiusM: 1.6199999
   slamClip: bite
   slamHitSec: 0.38
-  canCharge: 0
   chargeLengthM: 10
   chargeWidthM: 3
   companionHp: 80

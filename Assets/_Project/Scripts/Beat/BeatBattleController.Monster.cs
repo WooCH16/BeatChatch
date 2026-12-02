@@ -53,7 +53,7 @@ namespace BeatCatch.Beat
                 retreat.Push(BeatRetreat.StepM);   // the blow still shoves the guarding player back half a cell
                 return;
             }
-            PlayerHp = Mathf.Max(0, PlayerHp - config.MonsterDamage);
+            PlayerHp = Mathf.Max(0, PlayerHp - config.DamageOf(monster.CurrentKind));
             playerHitTaken = now;
             // Playing Hit mid-swing would cut the Attack clip before its hit event and lose the command's damage.
             if (now >= attackUntil) playerBody.Play("Hit");

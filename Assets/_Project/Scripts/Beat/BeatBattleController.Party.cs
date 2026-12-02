@@ -194,7 +194,7 @@ namespace BeatCatch.Beat
                 u.Body.Flinch(monster.ShoveDir(u.Position), BlockedFlinchM);
                 return;
             }
-            u.Hp = Mathf.Max(0, u.Hp - config.MonsterDamage);
+            u.Hp = Mathf.Max(0, u.Hp - config.DamageOf(monster.CurrentKind));
             Vector3 dir = monster.ShoveDir(u.Position);
             u.Body.Flinch(dir, HitFlinchM);
             u.Body.transform.position = Walk(u.Position, u.Position + dir * 0.8f, u.Body.BodyRadiusM);

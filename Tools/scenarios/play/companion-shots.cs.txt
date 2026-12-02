@@ -1,0 +1,66 @@
+int idx = @@idx@@;   // roster index of any monster to fight (the five companions shoot at it for 14 s)
+var kb = UnityEngine.InputSystem.Keyboard.current; var ms = UnityEngine.InputSystem.Mouse.current;
+UnityEngine.InputSystem.InputSystem.EnableDevice(kb); UnityEngine.InputSystem.InputSystem.EnableDevice(ms);
+var st = UnityEngine.InputSystem.InputSystem.settings;
+st.backgroundBehavior = UnityEngine.InputSystem.InputSettings.BackgroundBehavior.IgnoreFocus;
+st.editorInputBehaviorInPlayMode = UnityEngine.InputSystem.InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+var game = UnityEngine.Object.FindFirstObjectByType<BeatCatch.Beat.BeatBattleController>();
+var bf = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+var T = typeof(BeatCatch.Beat.BeatBattleController);
+var playerT = (UnityEngine.Transform)T.GetField("playerT", bf).GetValue(game);
+var monsterF = T.GetField("monster", bf);
+var hpF = T.GetField("<MonsterHp>k__BackingField", bf); var phF = T.GetField("<PlayerHp>k__BackingField", bf);
+var roster = (System.Array)T.GetField("roster", bf).GetValue(game);
+var add = T.GetMethod("AddCompanion", bf);
+var compsF = T.GetField("companions", bf);
+var runner = T.GetField("runner", bf).GetValue(game);
+var modeF = runner.GetType().GetField("<Mode>k__BackingField", bf);
+var camF = (BeatCatch.Beat.BeatFollowCamera)T.GetField("followCam", bf).GetValue(game);
+var bodyP = roster.GetValue(0).GetType().GetProperty("Body");
+var body = (BeatCatch.Beat.BeatCharacter)bodyP.GetValue(roster.GetValue(idx));
+var comps = new System.Collections.Generic.List<BeatCatch.Beat.BeatCompanion>();
+bool[] wasPending = null; var errs = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<float>>();
+int phase = 0, frame = 0; double t0 = UnityEngine.Time.unscaledTimeAsDouble;
+System.Action h = null;
+h = () => {
+  try {
+  if (!UnityEngine.Application.isPlaying || game == null) { UnityEngine.InputSystem.InputSystem.onBeforeUpdate -= h; return; }
+  double t = UnityEngine.Time.unscaledTimeAsDouble - t0; frame++;
+  var m = (BeatCatch.Beat.BeatMonster)monsterF.GetValue(game);
+  switch (phase) {
+  case 0:
+    if (frame == 3) UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.Enter));
+    if (frame == 6) UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+    if (frame > 20 && game.Started) {
+      for (int i = 0; i < roster.Length; i++) add.Invoke(game, new object[] { roster.GetValue(i) });
+      foreach (BeatCatch.Beat.BeatCompanion c in (System.Collections.IEnumerable)compsF.GetValue(game)) comps.Add(c);
+      wasPending = new bool[comps.Count];
+      var p = body.transform.position; playerT.position = new UnityEngine.Vector3(p.x, playerT.position.y, p.z - 6f); camF.Face(p - playerT.position);
+      phase = 1; t0 = UnityEngine.Time.unscaledTimeAsDouble;
+    }
+    break;
+  case 1: {
+    if (!m.BattleStarted) m.StartBattle();
+    modeF.SetValue(runner, (BeatCatch.Beat.CommandKind?)BeatCatch.Beat.CommandKind.Ranged);
+    hpF.SetValue(game, game.MonsterMaxHp); phF.SetValue(game, 100);
+    for (int i = 0; i < comps.Count; i++) {
+      var u = comps[i]; u.Hp = u.MaxHp;
+      var anim = u.Body.GetComponent<UnityEngine.Animator>();
+      var info = anim.GetCurrentAnimatorStateInfo(0); var ci = anim.GetCurrentAnimatorClipInfo(0);
+      float clipT = info.normalizedTime * (ci.Length > 0 ? ci[0].clip.length : 0f);
+      bool pending = u.HitAt >= 0 && u.HitRanged;
+      if (!pending && wasPending[i]) { if (!errs.ContainsKey(u.Def.Id)) errs[u.Def.Id] = new System.Collections.Generic.List<float>(); errs[u.Def.Id].Add(clipT - u.Def.CompanionShotHitSec); }
+      wasPending[i] = pending;
+    }
+    if (t > 14) {
+      // pass: all five animals shot at least once, and each one's median error against its release frame is under 50 ms
+      var parts = new System.Collections.Generic.List<string>(); bool ok = errs.Count == comps.Count;
+      foreach (var kv in errs) { kv.Value.Sort(); float med = kv.Value[kv.Value.Count / 2]; if (System.Math.Abs(med) > 0.05f) ok = false; parts.Add($"{kv.Key} n={kv.Value.Count} median={med:F3}"); }
+      UnityEngine.Debug.Log("SHOTS " + (ok ? "PASS" : "FAIL") + " animals=" + errs.Count + "/" + comps.Count + " | " + string.Join(" | ", parts));
+      UnityEngine.InputSystem.InputSystem.onBeforeUpdate -= h;
+    }
+  } break; }
+  } catch (System.Exception e) { UnityEngine.Debug.Log("SHOTS FAIL error " + e.Message); UnityEngine.InputSystem.InputSystem.onBeforeUpdate -= h; }
+};
+UnityEngine.InputSystem.InputSystem.onBeforeUpdate += h;
+return "armed";

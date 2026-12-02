@@ -75,23 +75,53 @@ namespace BeatCatch.Beat
             return inside ? clear[i] : 0f;
         }
 
+        // Whether a body of `radius` centred at `p` overlaps no blocked cell. Judged at the point itself (the distance to each
+        // blocked cell's square), not at its cell's centre: with cells smaller than the body, a centre-only test lets a body
+        // stand on only the cells that touch corner to corner along a slanted wall, and so freeze against it.
         public bool CanStand(Vector3 p, float radius)
         {
-            int i = CellOf(p.x, p.z, out bool inside);
-            return inside && open[i] && clear[i] >= radius;
+            int ix = Mathf.FloorToInt((p.x - originX) / cell), iz = Mathf.FloorToInt((p.z - originZ) / cell);
+            if (ix < 0 || iz < 0 || ix >= cols || iz >= rows || !open[iz * cols + ix]) return false;
+            int span = Mathf.CeilToInt(radius / cell);
+            float r2 = radius * radius;
+            for (int z = iz - span; z <= iz + span; z++)
+                for (int x = ix - span; x <= ix + span; x++)
+                {
+                    if (x >= 0 && z >= 0 && x < cols && z < rows && open[z * cols + x]) continue;
+                    float minX = originX + x * cell, minZ = originZ + z * cell;
+                    float dx = Mathf.Max(minX - p.x, 0f, p.x - (minX + cell)), dz = Mathf.Max(minZ - p.z, 0f, p.z - (minZ + cell));
+                    if (dx * dx + dz * dz < r2) return false;
+                }
+            return true;
         }
 
-        // One walking step; the height stays. A step that cannot be taken is tried along x, then along z, so a body
-        // heading at a wall at an angle slides along it. One that cannot stand where it is moves to where it can first.
+        // Turned from the heading by these angles (each shortened by the cosine, so the body gives up speed as it turns off its
+        // way): the slides tried, besides along x and along z, when a step straight on cannot be taken.
+        private static readonly float[] SlideAngles = { 30f, -30f, 60f, -60f };
+
+        // One walking step; the height stays. A step that cannot be taken slides: of the moves along x, along z and turned
+        // off the heading by up to 60 degrees, the one that goes furthest the way the body was heading, so a body heading at
+        // a wall at any angle goes along it. One that cannot stand where it is moves to where it can first.
         public Vector3 Step(Vector3 from, Vector3 to, float radius)
         {
             if (!CanStand(from, radius)) from = PushOut(from, radius);
             var full = new Vector3(to.x, from.y, to.z);
             if (CanStand(full, radius)) return full;
-            var alongX = new Vector3(to.x, from.y, from.z);
-            if (CanStand(alongX, radius)) return alongX;
-            var alongZ = new Vector3(from.x, from.y, to.z);
-            return CanStand(alongZ, radius) ? alongZ : from;
+
+            var move = new Vector3(to.x - from.x, 0f, to.z - from.z);
+            Vector3 best = from;
+            float bestAhead = 1e-6f;   // a slide that goes nowhere the body was heading is no slide
+            void Try(Vector3 offset)
+            {
+                var candidate = from + offset;
+                float ahead = Vector3.Dot(offset, move);
+                if (ahead > bestAhead && CanStand(candidate, radius)) { best = candidate; bestAhead = ahead; }
+            }
+            Try(new Vector3(move.x, 0f, 0f));
+            Try(new Vector3(0f, 0f, move.z));
+            foreach (float angle in SlideAngles)
+                Try(Quaternion.Euler(0f, angle, 0f) * move * Mathf.Cos(angle * Mathf.Deg2Rad));
+            return best;
         }
 
         // The nearest place `p` can stand, looking only at cells within `maxSearchM` that connect to it through open cells
@@ -128,7 +158,7 @@ namespace BeatCatch.Beat
             {
                 int i = queue.Dequeue();
                 float d = Vector2.Distance(CenterOf(i), here);
-                if (clear[i] >= radius && d < foundDist) { foundDist = d; found = i; }
+                if (d < foundDist && Fits(i, radius)) { foundDist = d; found = i; }
                 int x = i % cols, z = i / cols;
                 Spread(x - 1, z); Spread(x + 1, z); Spread(x, z - 1); Spread(x, z + 1);
             }
@@ -193,7 +223,13 @@ namespace BeatCatch.Beat
             return false;
         }
 
-        private bool Fits(int i, float radius) => i >= 0 && open[i] && clear[i] >= radius;
+        // Whether a body of `radius` can stand at the centre of cell `i` (the same test CanStand makes anywhere else).
+        private bool Fits(int i, float radius)
+        {
+            if (i < 0 || !open[i]) return false;
+            Vector2 c = CenterOf(i);
+            return CanStand(new Vector3(c.x, 0f, c.y), radius);
+        }
 
         // Distance from each open cell to the nearest blocked one (the edge of the grid counts as blocked), exact
         // Euclidean, by the two-pass squared distance transform.

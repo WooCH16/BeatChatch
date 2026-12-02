@@ -43,6 +43,56 @@ namespace BeatCatch.Tests.Editor
             Assert.IsTrue(grid.CanStand(new Vector3(9.5f, 0f, 5f), 0.2f));
         }
 
+        // Standing is judged at the point, not at its cell's centre: with 0.5 m cells a 0.4 m body can stand 0.45 m from a wall.
+        [Test]
+        public void CanStand_IsJudgedAtThePoint_NotAtTheCellCentre()
+        {
+            var grid = Wall();
+            Assert.IsTrue(grid.CanStand(new Vector3(9.55f, 0f, 5f), 0.4f), "0.45 m from the wall");
+            Assert.IsFalse(grid.CanStand(new Vector3(9.7f, 0f, 5f), 0.4f), "0.3 m from the wall");
+        }
+
+        // Walls that are not along the grid are staircases of cells. A body that can step somewhere not far off its heading must
+        // not freeze (the first Play-mode walk to the first monster froze for 23 s at a river bank like these).
+        [TestCase(1.0f, 1.0f)]    // 45 degrees
+        [TestCase(0.75f, 1.0f)]   // about 37 degrees
+        [TestCase(0.4f, 1.0f)]    // about 22 degrees
+        public void Step_NeverFreezesWhileASlideWithinSixtyDegreesExists(float run, float rise)
+        {
+            // A band 1.5 m wide along (run, rise) through the middle, with the start on one side.
+            var n = new Vector2(-rise, run).normalized;
+            var grid = Make((x, z) => Mathf.Abs((x - 10f) * n.x + (z - 10f) * n.y) < 0.75f, new Vector3(3f, 0f, 15f));
+            const float Len = 0.1f, Radius = 0.4f;
+            int frozen = 0, tried = 0;
+            Vector3 firstFrozen = default;
+            float firstAngle = 0f;
+            for (float x = 1f; x < 19f; x += 0.17f)
+                for (float z = 1f; z < 19f; z += 0.17f)
+                {
+                    var from = new Vector3(x, 0f, z);
+                    if (!grid.CanStand(from, Radius)) continue;
+                    for (int h = 0; h < 16; h++)
+                    {
+                        float a = h * 22.5f * Mathf.Deg2Rad;
+                        var dir = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                        bool canMove = false;
+                        foreach (float off in new[] { 0f, 30f, -30f, 60f, -60f })
+                        {
+                            var cand = from + Quaternion.Euler(0f, off, 0f) * dir * (Len * Mathf.Cos(off * Mathf.Deg2Rad));
+                            if (grid.CanStand(cand, Radius)) { canMove = true; break; }
+                        }
+                        if (!canMove) continue;
+                        tried++;
+                        if (grid.Step(from, from + dir * Len, Radius) == from)
+                        {
+                            if (frozen++ == 0) { firstFrozen = from; firstAngle = h * 22.5f; }
+                        }
+                    }
+                }
+            Assert.Greater(tried, 10000);
+            Assert.AreEqual(0, frozen, $"{frozen} of {tried} pushes froze where a slide existed; first at {firstFrozen} heading {firstAngle} degrees");
+        }
+
         [Test]
         public void Step_HeadOnIntoAWall_Stops()
         {

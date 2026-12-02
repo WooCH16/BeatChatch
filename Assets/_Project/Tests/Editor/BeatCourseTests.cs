@@ -26,6 +26,40 @@ namespace BeatCatch.Tests.Editor
             Assert.AreNotSame(sites, sorted);
         }
 
+        // Several monsters stand in the field at once; the one the player is nearest is the one on the field.
+        private static readonly Vector3[] Spots = { new(0f, 0f, 20f), new(0f, 0f, 40f), new(0f, 0f, 60f) };
+        private static readonly bool[] NoneGone = { false, false, false };
+
+        [Test]
+        public void NearestIndex_PicksTheNearest_ByFlatDistance()
+        {
+            var spots = new[] { new Vector3(0f, 50f, 20f), new Vector3(0f, 0f, 15f) };   // the first is higher but flat-farther
+            Assert.AreEqual(1, BeatCourse.NearestIndex(Vector3.zero, spots, new[] { false, false }, -1, 0f));
+        }
+
+        [Test]
+        public void NearestIndex_SkipsTheGone_AndIsMinusOneWhenNoneIsLeft()
+        {
+            Assert.AreEqual(1, BeatCourse.NearestIndex(Vector3.zero, Spots, new[] { true, false, false }, -1, 0f));
+            Assert.AreEqual(-1, BeatCourse.NearestIndex(Vector3.zero, Spots, new[] { true, true, true }, -1, 0f));
+        }
+
+        [Test]
+        public void NearestIndex_KeepsTheCurrentOne_UntilAnotherIsClearlyNearer()
+        {
+            var spots = new[] { new Vector3(0f, 0f, 10f), new Vector3(0f, 0f, 9.5f) };
+            var none = new[] { false, false };
+            Assert.AreEqual(0, BeatCourse.NearestIndex(Vector3.zero, spots, none, 0, 1f), "only 0.5 m nearer: no switch");
+            Assert.AreEqual(1, BeatCourse.NearestIndex(Vector3.zero, spots, none, 0, 0.25f), "0.5 m nearer is more than 0.25 m");
+        }
+
+        [Test]
+        public void NearestIndex_LeavesAGoneCurrentOne_NoMatterTheMargin()
+        {
+            var spots = new[] { new Vector3(0f, 0f, 1f), new Vector3(0f, 0f, 30f) };
+            Assert.AreEqual(1, BeatCourse.NearestIndex(Vector3.zero, spots, new[] { true, false }, 0, 100f));
+        }
+
         [Test]
         public void SiteIndex_WrapsAroundTheList()
         {

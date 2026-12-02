@@ -22,6 +22,23 @@ namespace BeatCatch.Beat
             return encounter % siteCount;
         }
 
+        // Which of several monsters standing in the field is the one on it: the nearest to `from` (flat distance) that is not
+        // gone, or -1 when none is left. `current` keeps the lead unless another is more than `stickyM` nearer, so two at about
+        // the same distance do not trade places as the player moves; a current one that is gone keeps nothing.
+        public static int NearestIndex(Vector3 from, IReadOnlyList<Vector3> spots, IReadOnlyList<bool> gone, int current, float stickyM)
+        {
+            int best = -1;
+            float bestDist = float.PositiveInfinity;
+            for (int i = 0; i < spots.Count; i++)
+            {
+                if (gone[i]) continue;
+                float d = BeatMonster.DistFlat(from, spots[i]);
+                if (d < bestDist) { bestDist = d; best = i; }
+            }
+            if (best < 0 || current < 0 || current >= spots.Count || gone[current] || best == current) return best;
+            return BeatMonster.DistFlat(from, spots[current]) - bestDist > stickyM ? best : current;
+        }
+
         // Which way `to` lies from `from` as the camera sees it (`forward` is where it looks): one of eight arrows, or a dot
         // when the two are on top of each other. Heights do not count.
         public static string Arrow(Vector3 from, Vector3 to, Vector3 forward)

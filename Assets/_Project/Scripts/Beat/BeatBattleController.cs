@@ -16,8 +16,13 @@ namespace BeatCatch.Beat
 
         [SerializeField] private BeatGameConfig config;
         [SerializeField] private BeatCharacter playerBody;
+        // The animals standing in the arena, weakest first. They all wait at their own sites at once; the one nearest the
+        // player is the monster on the field (monsterBody, monster, monsterT) until a fight has been opened with it.
         [SerializeField] private MonsterSlot[] roster;
-        private int fightCount;
+        private bool[] gone;          // captured: no longer in the arena
+        private Vector3[] spots;      // where the animals stand now (scratch for NearestMonster)
+        private int currentIndex;
+        private const float SwitchMarginM = 1f;   // another animal must be this much nearer before the field switches to it
         private BeatCharacter monsterBody;
         [SerializeField] private BeatMonster monster;
         [SerializeField] private BeatEffects effects;
@@ -32,21 +37,20 @@ namespace BeatCatch.Beat
         // A waiting monster starts fighting once the player walks this close.
         [SerializeField] private float engageRangeM = 9f;
         [SerializeField] private float companionScale = 0.35f;
-        // The animals every run starts with (ids of roster species).
-        [SerializeField] private string[] starterIds = { "alpaca", "horse" };
+        // The animals every run starts with (ids of roster species): none, every companion is a capture.
+        [SerializeField] private string[] starterIds = Array.Empty<string>();
         private const float MaxCompanionJitterSec = 0.2f;   // each companion lags the beat by up to this much
         // The run: capture this many monsters, then walk to the portal to clear it.
-        [SerializeField] private int monstersBeforeFinish = 2;
+        [SerializeField] private int monstersBeforeFinish = 5;
         private int monstersCaptured;
         private bool finishRun;
 
-        // The island's places, written by BeatMeleeSetup (Build Island) from the map's Spawn_* markers: where the player
-        // starts, where the monsters wait (nearest to the start first; the n-th fight is at the n-th, then round again)
-        // and where the run ends.
+        // The places of the field, written by BeatMeleeSetup (Build Island) from the map's Spawn_* markers: where the player
+        // starts, where the animals wait (the n-th animal of the roster at the n-th site, then round again) and where the
+        // run ends.
         [SerializeField] private Vector3 playerStart;
         [SerializeField] private Vector3 portal;
         [SerializeField] private Vector3[] encounterSites = Array.Empty<Vector3>();
-        private int encounterIndex;
 
         // WASD walking speed (the field keeps its old name so the scene value survives); Shift runs.
         [SerializeField] private float advanceSpeedMps = 2.9f;
@@ -178,6 +182,10 @@ namespace BeatCatch.Beat
                 var body = s.Body;
                 s.Ai.SetLaneProbe((origin, dir, max) => WalkGrid.OpenLength(origin, dir, max, body.BodyRadiusM));
             }
+            gone = new bool[roster.Length];
+            spots = new Vector3[roster.Length];
+            if (encounterSites.Length < roster.Length)
+                Debug.LogWarning($"Beat: {roster.Length} animals but only {encounterSites.Length} sites; some will share a site.", this);
             SelectMonster(0);
             hud.Init(this);
             ResetFight();
@@ -243,6 +251,7 @@ namespace BeatCatch.Beat
             TickMove(dt);
             TickRetreat(now, dt);
             if (finishRun && BeatLogic.HasReached(playerT.position, portal, BeatCourse.PortalReachM)) { EnterWin(now); return; }
+            if (!finishRun && !monster.BattleStarted && !Groggy) FocusNearestMonster();
             if (input.Fire) TryOpenFire(now);
             if (monster.BattleStarted) tutorial.BattleStarted();
             HandleCommandKeys(key, keyInputTime, now);

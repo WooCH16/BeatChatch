@@ -104,9 +104,17 @@ namespace BeatCatch.Tests.Editor
         [Test]
         public void SitesFitTheBiggestBody()
         {
-            Assert.GreaterOrEqual(biggestBody, 2.3f, "the roster's largest body");
+            Assert.GreaterOrEqual(biggestBody, 1.5f, "the roster's largest body (the wolf)");
             for (int i = 0; i < sites.Length; i++)
                 Assert.IsTrue(grid.CanStand(sites[i], biggestBody), $"site {i} {sites[i]}: clearance {grid.Clearance(sites[i].x, sites[i].z):0.00} m, needs {biggestBody:0.0}");
+        }
+
+        // Every animal stands in the field at once, so each needs a site of its own.
+        [Test]
+        public void EveryAnimalHasASiteOfItsOwn()
+        {
+            var roster = controller.FindProperty("roster");
+            Assert.GreaterOrEqual(sites.Length, roster.arraySize, "fewer sites than animals: some would stand on top of each other");
         }
 
         [Test]

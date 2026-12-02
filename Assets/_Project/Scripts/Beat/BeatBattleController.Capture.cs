@@ -53,8 +53,9 @@ namespace BeatCatch.Beat
                 ShowToast(joined ? $"포획 성공! {CurrentDef.DisplayName} 동료 합류" : $"포획 성공! {CurrentDef.DisplayName} 도감 등록", now);
                 monster.CancelAttack();
                 monstersCaptured++;
+                gone[currentIndex] = true;   // out of the arena (its object is switched off when the next one is put on the field)
                 if (BeatLogic.ShouldStartFinishRun(monstersCaptured, monstersBeforeFinish)) BeginFinishRun(now);
-                else NextWildMonster();
+                else NextWildMonster(now);
                 return;
             }
             // Still groggy: the monster stays down and the player can throw again after the cooldown.
@@ -63,8 +64,7 @@ namespace BeatCatch.Beat
             ShowToast("포획 실패! 다시 던지세요", now);
         }
 
-        // The last capture ends the hunt: no more wild monsters, and the (hidden) monster body stands at the portal so the
-        // follow camera, facing and W all point to it.
+        // The last capture ends the hunt: no more wild monsters, and the (hidden) monster body stands at the portal.
         private void BeginFinishRun(double now)
         {
             finishRun = true;

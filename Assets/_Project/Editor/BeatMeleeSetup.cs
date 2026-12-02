@@ -36,16 +36,15 @@ namespace BeatCatch.EditorTools
         private const string PlayerAttackClip = "attack-melee-right";
         private const string MonsterSlamClip = "attack-melee-left";
 
-        // Wild monsters: Quaternius "Ultimate Animated Animals" (CC0). Each animal has its own clip set, so it gets an
-        // Animator override of the shared character controller (same states and parameters, its own clips).
-        private const string AnimalFolder = "Assets/ThirdParty/Ultimate Animated Animals - July 2021/glTF/";
+        // The animals (wild monsters and, once captured, companions) are made in Blender (BeatChatch-art): one GLB each,
+        // with its own clips and attacks. Each gets an Animator override of the shared character controller (same states
+        // and parameters, its own clips).
         private const string AnimalCtrlFolder = "Assets/_Project/Animations/Controllers/Animals";
-        // The rest are made in Blender (BeatChatch-art): one GLB each, with its own clips and attacks.
         private const string BlenderFolder = "Assets/_Project/Art/Animals/";
 
         // The clips of one animal model, by the role they play. The companion's swing and shot use `Swing`, the wild
-        // monster's slam uses `Slam`, and its blow lands `Blow` seconds into that clip. A charge uses `Run` (neither
-        // pack has a charge clip).
+        // monster's slam uses `Slam`, and its blow lands `Blow` seconds into that clip. A charge uses `Run` (the models
+        // have no charge clip).
         private readonly struct AnimalModel
         {
             public readonly string Path, Idle, Walk, Run, Hit, Die, Swing, Slam;
@@ -59,12 +58,6 @@ namespace BeatCatch.EditorTools
             // Strike times are read from each Blender animation's strike frame.
             public static AnimalModel Blender(string file, string swing, string slam, float blow) =>
                 new(BlenderFolder + file + ".glb", "idle", "walk", "run", "hit", "die", swing, slam, blow);
-
-            // Attack 1 (headbutt) is the companion's swing and shot, attack 2 (kick) the wild monster's slam; both clips
-            // are timed for BeatMonster.SlamLeadSec.
-            public static AnimalModel Quaternius(string animal) =>
-                new(AnimalFolder + animal + ".gltf", "Idle", "Walk", "Gallop", "Idle_HitReact1", "Death",
-                    "Attack_Headbutt", "Attack_Kick", BeatMonster.SlamLeadSec);
         }
 
         private static AnimalModel ModelOf(string animal) => animal switch
@@ -74,7 +67,7 @@ namespace BeatCatch.EditorTools
             "SpiritDeer" => AnimalModel.Blender("deer", "gore", "stomp", 0.36f),
             "Bear" => AnimalModel.Blender("bear", "swipe", "slam", 0.93f),
             "Rabbit" => AnimalModel.Blender("rabbit", "punch", "punch", 0.34f),
-            _ => AnimalModel.Quaternius(animal),
+            _ => throw new System.ArgumentException("No Blender model for " + animal, nameof(animal)),
         };
 
         // Shared-controller clip -> animal clip.
@@ -243,57 +236,32 @@ namespace BeatCatch.EditorTools
             // how close the player can stand); the body radius follows from it.
             var rows = new[]
             {
-                new { animal = "Bull", file = "SkeletonWarrior", id = "bull", name = "성난 황소", len = 5.0f, charge = true,
-                    desc = "들판을 지키는 커다란 황소. 고개를 숙이고 돌진해 뿔로 들이받는다.",
-                    habitat = "바람이 센 고원의 목초지",
-                    traits = "원형 공격 다음에 일자로 돌진하고, 그다음 부채꼴로 공격한다\n돌진은 아주 빨라서 방어하거나 미리 옆으로 피해야 한다",
-                    hp = 150, reach = 7.8f, fan = 9.6f, chp = 90, creach = 3.2f, cswing = 4, cdmg = 5, crr = 8f, crd = 3 },
-                new { animal = "Deer", file = "SkeletonMinion", id = "deer", name = "날쌘 사슴", len = 4.2f, charge = false,
-                    desc = "숲 가장자리를 무리 지어 다니는 사슴. 몸이 가볍고 뒷발차기가 매섭다.",
-                    habitat = "안개 낀 숲 가장자리",
-                    traits = "몸이 가장 가볍다\n공격 사거리가 짧다",
-                    hp = 150, reach = 5.5f, fan = 7f, chp = 80, creach = 2.6f, cswing = 2, cdmg = 5, crr = 7f, crd = 3 },
-                new { animal = "Stag", file = "SkeletonMage", id = "stag", name = "숲의 수사슴", len = 4.8f, charge = false,
-                    desc = "커다란 뿔을 가진 숲의 우두머리 수사슴. 뿔을 휘둘러 넓게 쓸어낸다.",
-                    habitat = "고목이 늘어선 깊은 숲",
-                    traits = "뿔이 커서 부채꼴 사거리가 가장 길다\n동료가 되면 멀리서도 공격한다",
-                    hp = 150, reach = 6.5f, fan = 11f, chp = 80, creach = 4.5f, cswing = 4, cdmg = 5, crr = 10f, crd = 5 },
-                new { animal = "Alpaca", file = "SkeletonRogue", id = "alpaca", name = "고집쟁이 알파카", len = 4.0f, charge = false,
-                    desc = "털이 복슬복슬한 알파카. 얌전해 보이지만 화나면 박치기와 발차기를 가리지 않는다.",
-                    habitat = "높은 산의 돌밭",
-                    traits = "몸집이 작고 재빠르다\n원형 공격 반경이 좁다",
-                    hp = 150, reach = 6f, fan = 8f, chp = 80, creach = 2.8f, cswing = 2, cdmg = 5, crr = 8f, crd = 3 },
-                new { animal = "Horse", file = "Ogre", id = "horse", name = "야생마", len = 5.2f, charge = false,
-                    desc = "길들여지지 않은 야생마. 앞발을 들어 땅을 내리찍으면 주변이 흔들린다.",
-                    habitat = "강을 따라 펼쳐진 넓은 초원",
-                    traits = "몸이 가장 길다\n충격파 반경이 넓다",
-                    hp = 150, reach = 7f, fan = 9f, chp = 90, creach = 3.8f, cswing = 4, cdmg = 5, crr = 7f, crd = 3 },
-                // Made in Blender. A fight takes the next animal in this order, so new ones go last.
-                new { animal = "Wolf", file = "", id = "wolf", name = "방랑 늑대", len = 3.6f, charge = false,
-                    desc = "가죽 갑옷과 안장 가방을 두른 푸른 늑대. 등의 가시를 곤두세우고 매섭게 물어뜯는다.",
-                    habitat = "달빛이 비치는 숲길",
-                    traits = "몸이 날렵하고 물어뜯는 속도가 빠르다\n동료가 되면 자주 공격한다",
-                    hp = 150, reach = 6.2f, fan = 8.4f, chp = 80, creach = 3f, cswing = 3, cdmg = 5, crr = 8f, crd = 3 },
-                new { animal = "Boar", file = "", id = "boar", name = "가시 멧돼지", len = 3.4f, charge = true,
-                    desc = "등에 가시가 돋고 머리에 투구를 쓴 멧돼지. 엄니를 낮추고 곧장 들이받는다.",
-                    habitat = "가시덤불이 우거진 골짜기",
-                    traits = "원형 공격 다음에 일자로 돌진하고, 그다음 부채꼴로 공격한다\n돌진이 빨라서 방어하거나 옆으로 피해야 한다",
-                    hp = 150, reach = 6f, fan = 8f, chp = 90, creach = 2.8f, cswing = 3, cdmg = 5, crr = 7f, crd = 3 },
-                new { animal = "SpiritDeer", file = "", id = "spiritdeer", name = "숲의 정령 사슴", len = 2.6f, charge = false,
-                    desc = "수정이 박힌 가지뿔과 덩굴 목걸이를 가진 정령 사슴. 땅을 구르면 숲이 함께 흔들린다.",
-                    habitat = "이끼 낀 고목의 숲",
-                    traits = "가지뿔이 커서 부채꼴 사거리가 길다\n동료가 되면 멀리서도 공격한다",
-                    hp = 150, reach = 5.8f, fan = 10.5f, chp = 80, creach = 3.6f, cswing = 4, cdmg = 5, crr = 10f, crd = 4 },
-                new { animal = "Bear", file = "", id = "bear", name = "철갑 곰", len = 2.6f, charge = false,
-                    desc = "어깨와 가슴에 철갑을 두른 곰. 두 앞발을 높이 들어 내리찍는다.",
-                    habitat = "폐허가 된 산길",
-                    traits = "몸이 단단하고 공격 반경이 넓다\n내리찍기가 느려서 타이밍이 잘 보인다\n동료가 되면 체력이 가장 든든하다",
-                    hp = 150, reach = 7.4f, fan = 8.8f, chp = 120, creach = 3.2f, cswing = 4, cdmg = 5, crr = 7f, crd = 3 },
+                // All made in Blender. The roster order is the order of their HP: a weaker animal comes before a stronger one.
                 new { animal = "Rabbit", file = "", id = "rabbit", name = "탐험가 토끼", len = 1.3f, charge = false,
                     desc = "고글을 쓰고 배낭을 멘 토끼. 작아도 주먹 한 방이 매섭다.",
                     habitat = "캠프 가까운 풀밭",
                     traits = "몸집이 가장 작고 재빠르다\n공격 범위가 가장 좁다",
-                    hp = 150, reach = 4.4f, fan = 6.2f, chp = 60, creach = 2.2f, cswing = 2, cdmg = 5, crr = 9f, crd = 3 },
+                    hp = 30, reach = 4.4f, fan = 6.2f, chp = 60, creach = 2.2f, cswing = 2, cdmg = 5, crr = 9f, crd = 3 },
+                new { animal = "Boar", file = "", id = "boar", name = "가시 멧돼지", len = 3.4f, charge = true,
+                    desc = "등에 가시가 돋고 머리에 투구를 쓴 멧돼지. 엄니를 낮추고 곧장 들이받는다.",
+                    habitat = "가시덤불이 우거진 골짜기",
+                    traits = "원형 공격 다음에 일자로 돌진하고, 그다음 부채꼴로 공격한다\n돌진이 빨라서 방어하거나 옆으로 피해야 한다",
+                    hp = 50, reach = 6f, fan = 8f, chp = 90, creach = 2.8f, cswing = 3, cdmg = 5, crr = 7f, crd = 3 },
+                new { animal = "SpiritDeer", file = "", id = "spiritdeer", name = "숲의 정령 사슴", len = 2.6f, charge = false,
+                    desc = "수정이 박힌 가지뿔과 덩굴 목걸이를 가진 정령 사슴. 땅을 구르면 숲이 함께 흔들린다.",
+                    habitat = "이끼 낀 고목의 숲",
+                    traits = "가지뿔이 커서 부채꼴 사거리가 길다\n동료가 되면 멀리서도 공격한다",
+                    hp = 80, reach = 5.8f, fan = 10.5f, chp = 80, creach = 3.6f, cswing = 4, cdmg = 5, crr = 10f, crd = 4 },
+                new { animal = "Wolf", file = "", id = "wolf", name = "방랑 늑대", len = 3.6f, charge = false,
+                    desc = "가죽 갑옷과 안장 가방을 두른 푸른 늑대. 등의 가시를 곤두세우고 매섭게 물어뜯는다.",
+                    habitat = "달빛이 비치는 숲길",
+                    traits = "몸이 날렵하고 물어뜯는 속도가 빠르다\n동료가 되면 자주 공격한다",
+                    hp = 120, reach = 6.2f, fan = 8.4f, chp = 80, creach = 3f, cswing = 3, cdmg = 5, crr = 8f, crd = 3 },
+                new { animal = "Bear", file = "", id = "bear", name = "철갑 곰", len = 2.6f, charge = false,
+                    desc = "어깨와 가슴에 철갑을 두른 곰. 두 앞발을 높이 들어 내리찍는다.",
+                    habitat = "폐허가 된 산길",
+                    traits = "몸이 단단하고 공격 반경이 넓다\n내리찍기가 느려서 타이밍이 잘 보인다\n동료가 되면 체력이 가장 든든하다",
+                    hp = 180, reach = 7.4f, fan = 8.8f, chp = 120, creach = 3.2f, cswing = 4, cdmg = 5, crr = 7f, crd = 3 },
             };
             var result = new MonsterAsset[rows.Length];
             for (int i = 0; i < rows.Length; i++)
@@ -451,6 +419,9 @@ namespace BeatCatch.EditorTools
                 e.FindPropertyRelative("body").objectReferenceValue = go.AddComponent<BeatCharacter>();
                 e.FindPropertyRelative("ai").objectReferenceValue = go.AddComponent<BeatMonster>();
             }
+            // The run starts with no companions and ends once every animal has been captured.
+            so.FindProperty("starterIds").arraySize = 0;
+            so.FindProperty("monstersBeforeFinish").intValue = defs.Length;
             so.ApplyModifiedPropertiesWithoutUndo();
             ApplyColliders(ctrl);
             EditorSceneManager.MarkSceneDirty(scene);

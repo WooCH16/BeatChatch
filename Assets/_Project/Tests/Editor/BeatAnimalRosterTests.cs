@@ -8,18 +8,15 @@ using UnityEngine.SceneManagement;
 
 namespace BeatCatch.Tests.Editor
 {
-    // Every animal is in the battle scene and can fight, be captured and fight beside the player: the five Quaternius
-    // ones and the five made in Blender.
+    // Every animal is in the battle scene and can fight, be captured and fight beside the player: the five made in Blender.
     public sealed class BeatAnimalRosterTests
     {
         private const string FieldScene = "Assets/_Project/Scenes/Field/FieldScene.unity";
 
-        // The first five were there before; the Blender ones follow in this order (a fight takes the next animal in the roster).
-        private static readonly string[] Expected =
-            { "bull", "deer", "stag", "alpaca", "horse", "wolf", "boar", "spiritdeer", "bear", "rabbit" };
+        // Only the five made in Blender, weakest first: the roster order is the order of their HP.
+        private static readonly string[] Expected = { "rabbit", "boar", "spiritdeer", "wolf", "bear" };
 
-        // Seconds into the slam clip where the blow lands (read from each Blender animation's strike frame); the Quaternius
-        // clips are all timed for BeatMonster.SlamLeadSec.
+        // Seconds into the slam clip where the blow lands (read from each Blender animation's strike frame).
         private static readonly System.Collections.Generic.Dictionary<string, float> BlowAt = new()
         {
             { "wolf", 0.38f }, { "boar", 0.50f }, { "spiritdeer", 0.36f }, { "bear", 0.93f }, { "rabbit", 0.34f },
@@ -117,16 +114,28 @@ namespace BeatCatch.Tests.Editor
             }
         }
 
+        // The stronger the animal, the more HP: rabbit, boar, deer, wolf, bear.
         [Test]
-        public void Starters_AreAmongTheAnimals()
+        public void Hp_RisesAlongTheRoster_EachAnimalMoreThanTheLast()
         {
-            var ids = Roster().Select(r => r.def.Id).ToList();
-            var starters = controller.FindProperty("starterIds");
-            for (int i = 0; i < starters.arraySize; i++)
-                CollectionAssert.Contains(ids, starters.GetArrayElementAtIndex(i).stringValue);
+            var hp = Roster().Select(r => r.def.MaxHp).ToArray();
+            for (int i = 1; i < hp.Length; i++)
+                Assert.Greater(hp[i], hp[i - 1], $"{Expected[i]} ({hp[i]}) must have more HP than {Expected[i - 1]} ({hp[i - 1]})");
         }
 
-        // The dex lists one row per animal; with eleven of them the rows must squeeze to fit, not run off the screen.
+        [Test]
+        public void TheRunStartsWithNoCompanions()
+        {
+            Assert.AreEqual(0, controller.FindProperty("starterIds").arraySize);
+        }
+
+        [Test]
+        public void TheRunEndsOnceEveryAnimalIsCaptured()
+        {
+            Assert.AreEqual(Expected.Length, controller.FindProperty("monstersBeforeFinish").intValue);
+        }
+
+        // The dex lists one row per animal; with many of them the rows must squeeze to fit, not run off the screen.
         [Test]
         public void DexRows_KeepTheirPitch_WhenTheyFit_AndShrinkWhenTheyDoNot()
         {

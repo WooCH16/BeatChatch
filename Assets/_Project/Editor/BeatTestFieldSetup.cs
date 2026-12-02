@@ -6,22 +6,27 @@ using UnityEngine;
 namespace BeatCatch.EditorTools
 {
     // A plain flat field for checking the run's logic (walking, meeting monsters, the portal) without the island's rivers,
-    // trees and slopes getting in the way. It is the battle scene with the island swapped for one flat slab and three
-    // monster sites in a row; everything else (player, party, monsters, HUD, camera) is the same objects.
+    // trees and slopes getting in the way. It is the battle scene with the island swapped for one flat slab and the five
+    // animals standing in a row, weakest to strongest from left to right; everything else (player, party, monsters, HUD,
+    // camera) is the same objects. Build All / Rebuild Monsters on the field scene first: this copies it.
     public static class BeatTestFieldSetup
     {
         private const string FieldScene = "Assets/_Project/Scenes/Field/FieldScene.unity";
         public const string TestScene = "Assets/_Project/Scenes/Test/BeatTestField.unity";
 
-        // Flat ground: 160 x 160 m, top at y = 0. The player starts at the origin facing +Z; monsters wait 20, 45 and 70 m
-        // ahead of it (nearest first, as on the island); the portal is 30 m behind the start.
+        // Flat ground: 160 x 160 m, top at y = 0. The player starts at the origin facing +Z. The n-th animal of the roster
+        // (rabbit, boar, deer, wolf, bear) waits at the n-th site: all five in a row 22 m ahead, 12 m apart, so each can be
+        // walked up to and fought in any order. The portal is 30 m behind the start.
         public static readonly Vector3 Start = Vector3.zero, Portal = new(0f, 0f, -30f);
-        public static readonly Vector3[] Sites = { new(0f, 0f, 20f), new(12f, 0f, 45f), new(-12f, 0f, 70f) };
+        public static readonly Vector3[] Sites =
+            { new(-24f, 0f, 22f), new(-12f, 0f, 22f), new(0f, 0f, 22f), new(12f, 0f, 22f), new(24f, 0f, 22f) };
 
         [MenuItem("BeatCatch/Beat Melee/Build Test Field")]
         public static void Build()
         {
             if (!AssetDatabase.IsValidFolder("Assets/_Project/Scenes/Test")) AssetDatabase.CreateFolder("Assets/_Project/Scenes", "Test");
+            // Rebuilt from the field scene each time, so it follows that scene's roster and settings.
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(TestScene) != null) AssetDatabase.DeleteAsset(TestScene);
             if (!AssetDatabase.CopyAsset(FieldScene, TestScene)) throw new System.Exception("Could not copy " + FieldScene + " to " + TestScene);
             var scene = EditorSceneManager.OpenScene(TestScene, OpenSceneMode.Single);
 

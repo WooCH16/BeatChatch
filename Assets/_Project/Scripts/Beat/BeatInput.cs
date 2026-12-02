@@ -20,6 +20,9 @@ namespace BeatCatch.Beat
         // Skips the first-fight tutorial: Enter, or the gamepad's left shoulder (south is the ↓ command). Built here
         // rather than in GameInputActions so it works without regenerating the wrapper; it can move there later.
         private readonly InputAction skipTutorial = new("SkipTutorial", InputActionType.Button);
+        // Left click or the gamepad's right trigger: the shot that opens a fight (the capture ball is Throw, E). Built here
+        // like skipTutorial.
+        private readonly InputAction fire = new("Fire", InputActionType.Button);
 
         public BeatInput()
         {
@@ -34,10 +37,12 @@ namespace BeatCatch.Beat
             }
             skipTutorial.AddBinding("<Keyboard>/enter");
             skipTutorial.AddBinding("<Gamepad>/leftShoulder");
+            fire.AddBinding("<Mouse>/leftButton");
+            fire.AddBinding("<Gamepad>/rightTrigger");
         }
 
-        public void Enable() { actions.Beat.Enable(); skipTutorial.Enable(); }
-        public void Disable() { actions.Beat.Disable(); skipTutorial.Disable(); }
+        public void Enable() { actions.Beat.Enable(); skipTutorial.Enable(); fire.Enable(); }
+        public void Disable() { actions.Beat.Disable(); skipTutorial.Disable(); fire.Disable(); }
 
         // The command key (0..3 = left, up, right, down) pressed since the last EndFrame, or -1; `inputTime` is its
         // event time on the InputState clock.
@@ -52,6 +57,7 @@ namespace BeatCatch.Beat
         public void EndFrame() => pendingKey = -1;
 
         public bool Throw => actions.Beat.Throw.WasPressedThisFrame();
+        public bool Fire => fire.WasPressedThisFrame();
         public bool Pause => actions.Beat.Pause.WasPressedThisFrame();
         public bool Dex => actions.Beat.Dex.WasPressedThisFrame();
         public bool Title => actions.Beat.Title.WasPressedThisFrame();
@@ -71,6 +77,7 @@ namespace BeatCatch.Beat
             for (int i = 0; i < commands.Length; i++) commands[i].performed -= handlers[i];
             actions.Dispose();
             skipTutorial.Dispose();
+            fire.Dispose();
         }
     }
 }

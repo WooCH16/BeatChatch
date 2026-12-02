@@ -109,9 +109,9 @@ namespace BeatCatch.Tests.Editor
         }
 
         [Test]
-        public void Text_SaysThePlayerShootsByItself_AndTheAnimalsFollowCommands()
+        public void Text_SaysAClickOpensTheFight_AndTheAnimalsFollowCommands()
         {
-            StringAssert.Contains("자동", AtStep(BeatTutorial.Step.Approach).Text);
+            StringAssert.Contains("좌클릭", AtStep(BeatTutorial.Step.Approach).Text);
             StringAssert.Contains("동물", AtStep(BeatTutorial.Step.Melee).Text);
             StringAssert.Contains("동물", AtStep(BeatTutorial.Step.Ranged).Text);
         }

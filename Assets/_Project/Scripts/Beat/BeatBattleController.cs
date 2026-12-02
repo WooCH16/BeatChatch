@@ -243,7 +243,7 @@ namespace BeatCatch.Beat
             TickMove(dt);
             TickRetreat(now, dt);
             if (finishRun && BeatLogic.HasReached(playerT.position, portal, BeatCourse.PortalReachM)) { EnterWin(now); return; }
-            if (!finishRun && !monster.BattleStarted && !Groggy && MonsterDistance <= engageRangeM) monster.StartBattle();
+            if (input.Fire) TryOpenFire(now);
             if (monster.BattleStarted) tutorial.BattleStarted();
             HandleCommandKeys(key, keyInputTime, now);
             metronome.Fever = Fever;

@@ -361,7 +361,7 @@ namespace BeatCatch.Input
                 {
                     ""name"": """",
                     ""id"": ""5c9d3eb8-979e-49e6-86ff-b9762610b1d6"",
-                    ""path"": ""<Mouse>/leftButton"",
+                    ""path"": ""<Keyboard>/e"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""KeyboardMouse"",
@@ -372,7 +372,7 @@ namespace BeatCatch.Input
                 {
                     ""name"": """",
                     ""id"": ""ef032d8f-e34b-4120-af97-d453b54b5230"",
-                    ""path"": ""<Gamepad>/rightTrigger"",
+                    ""path"": ""<Gamepad>/rightShoulder"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": ""Gamepad"",

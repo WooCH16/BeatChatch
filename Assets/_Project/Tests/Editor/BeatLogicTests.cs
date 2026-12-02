@@ -8,6 +8,16 @@ namespace BeatCatch.Tests.Editor
     {
         private const double Tol = 1e-9;
 
+        // A click opens the fight only on a monster that is still unprovoked, alive and standing, within shooting range.
+        [TestCase(false, false, false, 5f, 9f, ExpectedResult = true)]
+        [TestCase(false, false, false, 9f, 9f, ExpectedResult = true, TestName = "CanOpenFire_AtExactlyTheRange")]
+        [TestCase(false, false, false, 9.1f, 9f, ExpectedResult = false, TestName = "CanOpenFire_JustOutOfRange")]
+        [TestCase(true, false, false, 5f, 9f, ExpectedResult = false, TestName = "CanOpenFire_FightAlreadyStarted")]
+        [TestCase(false, true, false, 5f, 9f, ExpectedResult = false, TestName = "CanOpenFire_MonsterIsDown_ClickThrowsTheBallInstead")]
+        [TestCase(false, false, true, 5f, 9f, ExpectedResult = false, TestName = "CanOpenFire_HuntIsOver_OnlyThePortalIsLeft")]
+        public bool CanOpenFire(bool battleStarted, bool groggy, bool finishRun, float distance, float range) =>
+            BeatLogic.CanOpenFire(battleStarted, groggy, finishRun, distance, range);
+
         [Test]
         public void BeatSec_100Bpm_IsPointSixSeconds()
         {

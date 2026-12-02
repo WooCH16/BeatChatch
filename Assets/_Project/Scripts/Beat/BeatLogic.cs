@@ -143,6 +143,10 @@ namespace BeatCatch.Beat
 
         public static bool PlayerShoots(CommandKind? mode) => mode != CommandKind.Defend;
 
+        // A click opens the fight on a monster that is still unprovoked, alive and standing, once it is within shooting range.
+        public static bool CanOpenFire(bool battleStarted, bool groggy, bool finishRun, float distanceM, float rangeM) =>
+            !battleStarted && !groggy && !finishRun && distanceM <= rangeM;
+
         // Where the animals stand: guarding holds the spot, a melee order closes in, anything else stays by the player.
         public static CompanionStance StanceFor(CommandKind? mode, bool canFight) =>
             mode == CommandKind.Defend ? CompanionStance.Hold

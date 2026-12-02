@@ -90,7 +90,7 @@ namespace BeatCatch.Beat
             if (c.Groggy)
             {
                 GUI.Label(new Rect(0, Screen.height / 2f - 70, Screen.width, 36), "그로기 상태! 포획하세요!", big);
-                GUI.Label(new Rect(0, Screen.height / 2f - 34, Screen.width, 24), "좌클릭: 포획 볼 던지기", center);
+                GUI.Label(new Rect(0, Screen.height / 2f - 34, Screen.width, 24), "E: 포획 볼 던지기", center);
             }
 
             // Toast, centred near the top.
@@ -286,7 +286,7 @@ namespace BeatCatch.Beat
             GUI.color = Color.white;
             GUI.Label(new Rect(0, strip.y + 4, screen.width, strip.height - 8),
                 "북이 4박 울리면, 같은 박자로 방향키 4개를 이어서 입력  ·  ←↑→↓ 근접 공격 · ↑↑→→ 원거리 공격 · →→↓↓ 방어\n" +
-                "WASD 이동 (보는 방향 기준)   마우스 시점   Shift 달리기   그로기 때 좌클릭 포획 볼\n" +
+                "WASD 이동 (보는 방향 기준)   마우스 시점   Shift 달리기   좌클릭 사격(싸움 시작)   그로기 때 E 포획 볼\n" +
                 "ESC 도감   P 일시 정지   Tab 시작 화면   Enter/Space 시작   마우스 카메라", smallCenter);
         }
 

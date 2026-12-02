@@ -44,9 +44,29 @@ namespace BeatCatch.Beat
         {
             // The schedule runs every frame, so becoming able to shoot between beats waits for the next slot.
             if (!BeatLogic.SwingDue(now, ref swingBeat, config.BeatSec, config.OffsetSec, PlayerShotHitSec)) return;
+            // Before the fight is opened (by a click, TryOpenFire) the player does not shoot.
+            if (!monster.BattleStarted) return;
             if (!BeatLogic.PlayerShoots(mode) || Groggy || ballActive || MonsterHp <= 0) return;
             if (MonsterDistance > config.RangedAttackRangeM) return;
+            Shoot(now);
+        }
+
+        // A click on a monster that has not noticed the player yet: one shot, and the fight begins. Too far away, it only
+        // says so.
+        private void TryOpenFire(double now)
+        {
+            if (monster.BattleStarted || Groggy || finishRun) return;   // the fight is on, the monster is down (E throws) or the hunt is over
+            if (!BeatLogic.CanOpenFire(monster.BattleStarted, Groggy, finishRun, MonsterDistance, config.RangedAttackRangeM))
+            {
+                ShowToast("더 가까이 가세요", now);
+                return;
+            }
             monster.StartBattle();
+            Shoot(now);
+        }
+
+        private void Shoot(double now)
+        {
             playerBody.Play("Shoot");
             shotPending = true;
             attackUntil = now + PlayerShotHitSec + 0.15;   // a hit reaction must not cut the draw before the release

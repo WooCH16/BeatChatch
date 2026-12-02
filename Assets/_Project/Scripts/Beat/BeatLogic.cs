@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace BeatCatch.Beat
 {
@@ -87,6 +88,13 @@ namespace BeatCatch.Beat
         public static bool ShouldStartFinishRun(int monstersCaptured, int required) => monstersCaptured >= required;
 
         public static bool HasCrossedFinish(float playerX, float finishX) => playerX >= finishX;
+
+        // Whether a body at `p` has come within `radiusM` of `target` on the ground (heights do not count).
+        public static bool HasReached(Vector3 p, Vector3 target, float radiusM)
+        {
+            float dx = p.x - target.x, dz = p.z - target.z;
+            return dx * dx + dz * dz <= radiusM * radiusM;
+        }
 
         // A companion swings every `interval` beats starting at `scheduledBeat`: the first scheduled beat after `currentBeat`.
         // Missed slots are skipped, so a late frame never makes it swing twice.

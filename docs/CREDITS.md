@@ -36,7 +36,8 @@
 
 - 폴더: `Assets/ThirdParty/Ultimate Animated Animals - July 2021/` (저장소에는 `glTF/`와 `License.txt`만 들어 있고, Blends·FBX·OBJ와 미리보기 파일은 git에서 제외)
 - 출처: Quaternius (https://quaternius.com), 사용자가 직접 내려받음
-- 사용: Bull = 황소, Deer = 사슴, Stag = 수사슴, Alpaca = 알파카, Horse = 말 (야생 몬스터이자 포획 뒤 동료)
+- 사용: Bull = 황소, Deer = 사슴, Stag = 수사슴, Alpaca = 알파카, Horse = 말, Cow = 젖소, Donkey = 당나귀, Fox = 여우, Wolf = 늑대, Husky = 허스키, ShibaInu = 시바견 (야생 몬스터이자 포획 뒤 동료). 팩에 있는 Horse_White는 말의 색만 다른 모델이라 쓰지 않았다.
+- 개과(여우·늑대·허스키·시바견)는 공격 동작이 `Attack` 하나뿐이라 근접 공격·사격·내려치기에 모두 이 동작을 쓴다.
 - 라이선스: CC0-1.0
 
 > LowPoly Models by @Quaternius. License: CC0 1.0 Universal (CC0 1.0) Public Domain Dedication, https://creativecommons.org/publicdomain/zero/1.0/

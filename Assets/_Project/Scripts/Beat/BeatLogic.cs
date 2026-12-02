@@ -118,6 +118,10 @@ namespace BeatCatch.Beat
         // ---------- Auto fire and the animals (docs/superpowers/specs/2026-12-01-starter-animals-design.md) ----------
 
         public const int PlayerShotDamage = 3;       // the player's shot, whatever the party's mode
+
+        // The dex lists one row per animal: 44 px apart when they fit in `availableHeight`, closer when they do not.
+        public static float DexRowPitch(int count, float availableHeight) =>
+            System.Math.Min(44f, availableHeight / System.Math.Max(1, count));
         private const double MaxSwingLateSec = 0.1;  // a slot found later than this is skipped, not fired off the beat
 
         // True when the swing for `swingBeat` should start now (`leadSec` before its beat). The schedule always moves

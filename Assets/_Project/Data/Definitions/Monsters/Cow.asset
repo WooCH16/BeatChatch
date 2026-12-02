@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02839675dd21f984a8dc1818eb543073, type: 3}
+  m_Name: Cow
+  m_EditorClassIdentifier: Assembly-CSharp::BeatCatch.Beat.BeatMonsterDef
+  id: cow
+  displayName: "\uB290\uAE0B\uD55C \uC816\uC18C"
+  description: "\uB4E4\uD310\uC5D0\uC11C \uD480\uC744 \uB72F\uB294 \uC816\uC18C. \uB290\uB824 \uBCF4\uC774\uC9C0\uB9CC \uD55C \uBC88 \uAC77\uC5B4\uCC28\uBA74 \uC8FC\uBCC0\uC774 \uD06C\uAC8C \uD754\uB4E4\uB9B0\uB2E4."
+  habitat: "\uC2DC\uB0C7\uBB3C\uC774 \uD750\uB974\uB294 \uB0AE\uC740 \uCD08\uC9C0"
+  traits: "\uC6D0\uD615 \uACF5\uACA9 \uBC18\uACBD\uC774 \uB113\uB2E4\n\uB3D9\uB8CC\uAC00 \uB418\uBA74 \uCCB4\uB825\uC774 \uB4E0\uB4E0\uD558\uB2E4"
+  maxHp: 150
+  scale: 0.522905
+  reachM: 7.2
+  fanRangeM: 8.6
+  bodyRadiusM: 2.16
+  slamClip: Attack_Kick
+  canCharge: 0
+  chargeLengthM: 10
+  chargeWidthM: 3
+  companionHp: 110
+  companionReachM: 3
+  companionSwingBeats: 4
+  companionDamage: 5
+  companionRangedReachM: 7
+  companionRangedDamage: 3

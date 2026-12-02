@@ -190,11 +190,12 @@ namespace BeatCatch.Beat
 
             // Left: entry list.
             float listW = 200;
+            float pitch = BeatLogic.DexRowPitch(defs.Count, h - 44f);   // the rows squeeze to fit when there are many
             for (int i = 0; i < defs.Count; i++)
             {
                 bool known = BeatPokedex.IsCaptured(defs[i].Id);
                 string label = (known ? "" : "??? ") + (known ? defs[i].DisplayName : "미확인");
-                if (GUI.Button(new Rect(x0, y0 + 44 + i * 44, listW, 36), $"{i + 1:00}  {label}")) dexSelected = i;
+                if (GUI.Button(new Rect(x0, y0 + 44 + i * pitch, listW, pitch - 8f), $"{i + 1:00}  {label}")) dexSelected = i;
             }
 
             // Right: details of the selected entry.

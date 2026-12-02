@@ -15,7 +15,7 @@ namespace BeatCatch.Beat
             Destroy(go.GetComponent<BeatMonster>());
             go.name = "Companion_" + def.Id;
             go.SetActive(true);
-            go.transform.localScale = Vector3.one * BeatLogic.CompanionScale(def.Scale, def.HeightM, companionScale, PlayerHeightM);
+            go.transform.localScale = Vector3.one * def.Scale * companionScale;
             go.transform.SetPositionAndRotation(FormationSlot(companions.Count), playerT.rotation);
             var body = go.GetComponent<BeatCharacter>();
             body.ShowRenderers(true);

@@ -299,9 +299,7 @@ namespace BeatCatch.EditorTools
                 so.FindProperty("scale").floatValue = scale;
                 so.FindProperty("reachM").floatValue = r.reach;
                 so.FindProperty("fanRangeM").floatValue = r.fan;
-                so.FindProperty("bodyRadiusM").floatValue = body;
-                so.FindProperty("heightM").floatValue = b.size.y * scale;
-                so.FindProperty("slamClip").stringValue = model.Slam;
+                so.FindProperty("bodyRadiusM").floatValue = body;                so.FindProperty("slamClip").stringValue = model.Slam;
                 so.FindProperty("slamHitSec").floatValue = model.Blow;
                 so.FindProperty("canCharge").boolValue = r.charge;
                 so.FindProperty("companionHp").intValue = r.chp;
@@ -426,7 +424,7 @@ namespace BeatCatch.EditorTools
             starters.arraySize = 1;
             starters.GetArrayElementAtIndex(0).stringValue = "rabbit";
             so.FindProperty("monstersBeforeFinish").intValue = defs.Length;
-            so.FindProperty("companionScale").floatValue = 0.6f;   // a captured animal is drawn at 60% of its wild size (capped at the player's height)
+            so.FindProperty("companionScale").floatValue = 0.6f;   // a captured animal is drawn at 60% of its wild size
             so.ApplyModifiedPropertiesWithoutUndo();
             ApplyColliders(ctrl);
             EditorSceneManager.MarkSceneDirty(scene);

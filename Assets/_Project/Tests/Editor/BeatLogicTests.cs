@@ -18,23 +18,6 @@ namespace BeatCatch.Tests.Editor
         public bool CanOpenFire(bool battleStarted, bool groggy, bool finishRun, float distance, float range) =>
             BeatLogic.CanOpenFire(battleStarted, groggy, finishRun, distance, range);
 
-        // A captured animal is its wild size times `factor`, but never taller than `maxHeightM` (the player's height).
-        [Test]
-        public void CompanionScale_IsTheFactorTimesTheWildScale_WhenItIsShortEnough()
-        {
-            // A 1.72 m wild boar at scale 1.47: x0.55 is 0.95 m, well under 1.8 m.
-            Assert.That(BeatLogic.CompanionScale(1.47f, 1.72f, 0.55f, 1.8f), Is.EqualTo(1.47f * 0.55f).Within(1e-5f));
-        }
-
-        [Test]
-        public void CompanionScale_IsCappedSoTheCompanionIsNoTallerThanTheLimit()
-        {
-            // A 4.08 m wild deer at scale 1.28: x0.55 would be 2.24 m, so it is cut to 1.8 m.
-            float scale = BeatLogic.CompanionScale(1.28f, 4.08f, 0.55f, 1.8f);
-            Assert.That(4.08f * (scale / 1.28f), Is.EqualTo(1.8f).Within(1e-4f));
-            Assert.Less(scale, 1.28f * 0.55f);
-        }
-
         [Test]
         public void BeatSec_100Bpm_IsPointSixSeconds()
         {

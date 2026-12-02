@@ -143,15 +143,6 @@ namespace BeatCatch.Beat
 
         public static bool PlayerShoots(CommandKind? mode) => mode != CommandKind.Defend;
 
-        // The scale a captured animal is drawn at: its wild scale times `factor`, cut down so it is never taller than
-        // `maxHeightM`. `wildHeightM` is how tall the wild body stands at `wildScale` (0 = unknown: no cut).
-        public static float CompanionScale(float wildScale, float wildHeightM, float factor, float maxHeightM)
-        {
-            float scale = wildScale * factor;
-            if (wildHeightM <= 0f) return scale;
-            return Mathf.Min(scale, maxHeightM * wildScale / wildHeightM);
-        }
-
         // A click opens the fight on a monster that is still unprovoked, alive and standing, once it is within shooting range.
         public static bool CanOpenFire(bool battleStarted, bool groggy, bool finishRun, float distanceM, float rangeM) =>
             !battleStarted && !groggy && !finishRun && distanceM <= rangeM;

@@ -19,7 +19,6 @@ namespace BeatCatch.Beat
         [SerializeField] private float reachM = 7.8f;
         [SerializeField] private float fanRangeM = 9.6f;
         [SerializeField] private float bodyRadiusM = 2.2f;
-        [SerializeField] private float heightM;   // how tall the wild body stands at `scale`; written by the setup from the model
         [SerializeField] private string slamClip = "Melee_2H_Attack_Chop"; // attack clip whose hit frame resolves the slam
         [SerializeField] private float slamHitSec = BeatMonster.SlamLeadSec; // where in that clip the blow lands
 
@@ -58,7 +57,6 @@ namespace BeatCatch.Beat
         public float ReachM => reachM;
         public float FanRangeM => fanRangeM;
         public float BodyRadiusM => bodyRadiusM;
-        public float HeightM => heightM;
         public string SlamClip => slamClip;
         // Seconds into the slam clip where the blow lands: the clip starts this long before the hit beat.
         public float SlamHitSec => slamHitSec;

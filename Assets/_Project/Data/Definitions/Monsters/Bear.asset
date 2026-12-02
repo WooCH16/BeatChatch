@@ -22,7 +22,6 @@ MonoBehaviour:
   reachM: 7.4
   fanRangeM: 8.8
   bodyRadiusM: 1.17
-  heightM: 3.293202
   slamClip: slam
   slamHitSec: 0.93
   canCharge: 0

@@ -36,9 +36,8 @@ namespace BeatCatch.Beat
         [SerializeField] private float monsterFallbackSec = 0.2f;
         // A waiting monster starts fighting once the player walks this close.
         [SerializeField] private float engageRangeM = 9f;
-        // A captured animal is drawn at this fraction of its wild size, but never taller than the player.
+        // A captured animal is drawn at this fraction of its wild size (the deer and bear still end up taller than the player).
         [SerializeField] private float companionScale = 0.6f;
-        public const float PlayerHeightM = 1.92f;
         // The animals every run starts with (ids of roster species): the rabbit, so the tutorial has an animal to command.
         [SerializeField] private string[] starterIds = { "rabbit" };
         private const float MaxCompanionJitterSec = 0.2f;   // each companion lags the beat by up to this much

@@ -17,7 +17,7 @@ namespace BeatCatch.Beat
                 bool run = input.Run;
                 Vector3 step = BeatMove.Step(move, monsterT.position - playerT.position, run, advanceSpeedMps, runSpeedMps, dt);
                 Vector3 before = playerT.position;
-                playerT.position = ClampToRoad(playerT.position + step);
+                playerT.position = Walk(before, before + step, playerBody.BodyRadiusM);
                 tutorial.Moved(BeatMonster.DistFlat(playerT.position, before));
                 playerBody.SetMoving(true, BeatMove.IsBackward(move), BeatMove.WalkAnimSpeed(run ? runSpeedMps : advanceSpeedMps));
             }
@@ -39,7 +39,7 @@ namespace BeatCatch.Beat
             if (d <= 0f) return;
             Vector3 away = BeatMonster.Flat(playerT.position - monster.Home);
             away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.back;
-            playerT.position = ClampToRoad(playerT.position + away * d);
+            playerT.position = Walk(playerT.position, playerT.position + away * d, playerBody.BodyRadiusM);
             playerBody.SetMoving(true, backward: true, BeatMove.WalkAnimSpeed(RetreatSpeedMps));
         }
 

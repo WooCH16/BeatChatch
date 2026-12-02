@@ -97,6 +97,34 @@ namespace BeatCatch.Tests.Editor
         private static Transform Bone(GameObject go, string name) =>
             go.GetComponentsInChildren<Transform>().First(t => t.name == name);
 
+        // When she dies she lies on the ground along her whole length, not hovering above it on the tip of her ponytail.
+        [Test]
+        public void DeathClip_LiesOnTheGround() => WithArcher((go, _) =>
+        {
+            var die = Clip("die");
+            die.SampleAnimation(go, die.length);
+            var skin = go.GetComponentsInChildren<SkinnedMeshRenderer>().OrderByDescending(r => r.sharedMesh.vertexCount).First();
+            var baked = new Mesh();
+            skin.BakeMesh(baked, false);
+            var weights = skin.sharedMesh.boneWeights;
+            var verts = baked.vertices;
+            Assert.AreEqual(weights.Length, verts.Length);
+            var matrix = Matrix4x4.TRS(skin.transform.position, skin.transform.rotation, Vector3.one);
+            var lowest = new Dictionary<string, float>();
+            for (int i = 0; i < verts.Length; i++)
+            {
+                string part = skin.bones[weights[i].boneIndex0].name;
+                float y = matrix.MultiplyPoint3x4(verts[i]).y;
+                lowest[part] = lowest.TryGetValue(part, out var low) ? Mathf.Min(low, y) : y;
+            }
+            Object.DestroyImmediate(baked);
+            lowest.Remove("ponytail");
+            float floor = lowest.Values.Min();
+            Assert.AreEqual(0f, floor, 0.02f, "her body rests on the ground (the model is at ground level)");
+            foreach (var part in new[] { "head", "chest", "spine", "hips", "thigh.L", "thigh.R", "shin.L", "shin.R", "foot.L", "foot.R" })
+                Assert.Less(lowest[part] - floor, 0.10f, $"{part} hovers {lowest[part] - floor:F2} m above the ground");
+        });
+
         // A foot on the floor must move back as fast as the body walks forward, or it slides.
         [Test]
         public void WalkClip_PlantedFootMovesAtTheWalkSpeed() => WithArcher((go, _) =>

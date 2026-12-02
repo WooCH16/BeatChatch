@@ -77,6 +77,7 @@ git clone -b NewGameDev https://github.com/WooCH16/BeatChatch.git
 - **테스트:** Window → General → Test Runner → EditMode
 - **직접 확인:** [스모크 테스트 시나리오](docs/smoke-test-beat-melee.md)
 - **튜토리얼 다시 보기:** 메뉴 BeatCatch → Beat Melee → Show Tutorial Again
+- **콜라이더 다시 설정:** 길이나 캐릭터를 직접 바꿨다면 메뉴 BeatCatch → Beat Melee → Set Up Colliders (바닥·바위·나무·캐릭터 콜라이더. Build Road 등 설정 메뉴는 자동으로 합니다)
 
 ## 크레딧
 

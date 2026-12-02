@@ -169,6 +169,7 @@ namespace BeatCatch.Beat
                 s.Body.AddHitEvent(s.Def.SlamClip, BeatMonster.SlamLeadSec, "monsterHit");
                 s.Ai.Init(config, s.Def, s.Body, effects);
             }
+            InitTerrain();
             SelectMonster(0);
             hud.Init(this);
             ResetFight();
@@ -249,7 +250,7 @@ namespace BeatCatch.Beat
             bool charge = monster.CurrentKind == BeatMonster.AttackKind.Charge;
             if (monster.Attacking && now >= monster.HitTime + (charge ? 0f : monsterFallbackSec)) ResolveMonsterSlam(now);
             // A groggy monster stays down: it neither walks nor attacks until it is captured.
-            if (!ballActive && !Groggy && !finishRun) monster.Tick(now, playerT.position, MonsterPrey());
+            if (!ballActive && !Groggy && !finishRun) TickMonster(now);
         }
 
         private void LateUpdate()
@@ -275,6 +276,7 @@ namespace BeatCatch.Beat
 
             // A charging (or returning) monster runs straight through the player (the blow is the hit check, not a shove).
             if (!finishRun && !monster.PassesThrough) SeparatePlayerFromMonster();
+            SettleAll(GroundFollowMps * dt);
             // Every frame, so the facing follows the monster that is active now, including while groggy or outside Play.
             FacePlayerTowardsMonster();
 

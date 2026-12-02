@@ -94,6 +94,7 @@ namespace BeatCatch.Beat
             monsterBody.ShowRenderers(true);
             monster.ResetFight();
             playerBody.SetMoving(false);
+            SettleAll(float.PositiveInfinity);
         }
 
         // Brings in the next roster monster after a capture; the player keeps HP and position.
@@ -112,6 +113,7 @@ namespace BeatCatch.Beat
             monsterBody.ShowRenderers(true);
             ReviveParty();
             monsterT.SetPositionAndRotation(new Vector3(playerT.position.x + encounterSpacingM, 0f, ArenaCenter.z), Quaternion.Euler(0f, -90f, 0f));
+            Settle(monsterBody, float.PositiveInfinity);
         }
 
         // Only the chosen monster is active in the arena.

@@ -389,6 +389,7 @@ namespace BeatCatch.EditorTools
                 e.FindPropertyRelative("ai").objectReferenceValue = go.AddComponent<BeatMonster>();
             }
             so.ApplyModifiedPropertiesWithoutUndo();
+            ApplyColliders(ctrl);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             Debug.Log($"BeatMeleeSetup: {defs.Length} monsters rebuilt.");
@@ -422,6 +423,7 @@ namespace BeatCatch.EditorTools
             body.transform.SetSiblingIndex(order);
             playerBody.objectReferenceValue = body;
             so.ApplyModifiedPropertiesWithoutUndo();
+            ApplyColliders(ctrl);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             Debug.Log("BeatMeleeSetup: player replaced.");
@@ -479,6 +481,7 @@ namespace BeatCatch.EditorTools
             ctrl.SetReferences(
                 AssetDatabase.LoadAssetAtPath<BeatGameConfig>(ConfigAsset),
                 pBody, slots, fx, metro, mainCam);
+            ApplyColliders(ctrl);
 
             EditorUtility.SetDirty(root);
             EditorSceneManager.MarkSceneDirty(scene);
@@ -489,7 +492,7 @@ namespace BeatCatch.EditorTools
         private const float RoadStartX = -20f;    // some road behind the player spawn at x = 0
         private const float PastFinishM = 12f;    // a little road after the finish line
         private static readonly float RoadLengthM = BeatBattleController.DefaultFinishX - RoadStartX + PastFinishM;   // runs along +X
-        private const float FloorTopY = 0.02f;    // top of the path tiles (the characters stand at y = 0)
+        private const float FloorTopY = 0.02f;    // top of the tiles (the dirt strip itself is sunk below it)
         private const float ClearLaneHalfWidthM = 2.0f;   // no props this close to the road centre
         private const int FloorTilesAcross = 3;            // path tile in the middle, grass tiles beside it
         private const float PropEdgeMarginM = 1.0f;       // keep props this far inside the tile edge (clear of the wall)
@@ -587,12 +590,89 @@ namespace BeatCatch.EditorTools
                 so.FindProperty("roadHalfWidthM").floatValue = floorWidth / 2f - wallThick - 0.5f;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 Debug.Log($"BeatMeleeSetup: walkable floor x {RoadStartX + 1f:0.0}..{RoadStartX + placed - 1f:0.0}, z +-{floorWidth / 2f - wallThick - 0.5f:0.0}.");
+                ApplyColliders(ctrl);
             }
             else Debug.LogWarning("BeatMeleeSetup: no BeatBattleController in the scene; the walkable floor was not set.");
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             Debug.Log("BeatMeleeSetup: road built.");
+        }
+
+        private const float RockRadiusM = 1.3f;   // a rock is 1.15 wide at the ground and 1.47 at its widest
+        private const float TrunkRadiusM = 0.3f;  // a tree blocks with its trunk; its crown is overhead
+
+        [MenuItem("BeatCatch/Beat Melee/Set Up Colliders")]
+        public static void SetUpColliders()
+        {
+            var scene = EditorSceneManager.OpenScene(FieldScene, OpenSceneMode.Single);
+            var ctrl = Object.FindAnyObjectByType<BeatBattleController>();
+            if (ctrl == null) throw new System.Exception("No BeatBattleController in " + FieldScene);
+            ApplyColliders(ctrl);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
+        // Ground colliders on the floor tiles, obstacle capsules on rocks and trees (grass tufts stay passable), a body
+        // capsule on every character, and the controller's references to the road ones. Re-runnable.
+        private static void ApplyColliders(BeatBattleController ctrl)
+        {
+            var ground = new System.Collections.Generic.List<Object>();
+            var obstacles = new System.Collections.Generic.List<Object>();
+            var road = GameObject.Find("Road");
+            if (road != null)
+                foreach (Transform piece in road.transform)
+                {
+                    if (piece.name.StartsWith("ground_"))
+                        foreach (var filter in piece.GetComponentsInChildren<MeshFilter>())
+                        {
+                            if (!filter.TryGetComponent<MeshCollider>(out var mesh)) mesh = filter.gameObject.AddComponent<MeshCollider>();
+                            mesh.sharedMesh = filter.sharedMesh;
+                            ground.Add(mesh);
+                        }
+                    else if (piece.name.StartsWith("rock_"))
+                        obstacles.Add(Capsule(piece.gameObject, RockRadiusM, 2f, piece.lossyScale.x));
+                    else if (piece.name.StartsWith("tree_"))
+                        obstacles.Add(Capsule(piece.gameObject, TrunkRadiusM, 3f, piece.lossyScale.x));
+                }
+
+            var so = new SerializedObject(ctrl);
+            SetReferenceArray(so.FindProperty("groundColliders"), ground);
+            SetReferenceArray(so.FindProperty("obstacleColliders"), obstacles);
+
+            var config = (BeatGameConfig)so.FindProperty("config").objectReferenceValue;
+            var player = so.FindProperty("playerBody").objectReferenceValue as BeatCharacter;
+            if (player != null) Capsule(player.gameObject, config.PlayerBodyRadiusM, 1.8f, 1f);
+            var roster = so.FindProperty("roster");
+            for (int i = 0; i < roster.arraySize; i++)
+            {
+                var slot = roster.GetArrayElementAtIndex(i);
+                var def = slot.FindPropertyRelative("def").objectReferenceValue as BeatMonsterDef;
+                var body = slot.FindPropertyRelative("body").objectReferenceValue as BeatCharacter;
+                // The body is scaled to the monster's size when the fight starts.
+                if (def != null && body != null) Capsule(body.gameObject, def.BodyRadiusM, def.BodyRadiusM * 2f, def.Scale);
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log($"BeatMeleeSetup: colliders set up ({ground.Count} ground, {obstacles.Count} obstacles).");
+        }
+
+        // A standing capsule `radius` x `height` metres on an object drawn at `scale`, foot at its pivot. A trigger: the
+        // movement code reads it, physics does not push anything.
+        private static CapsuleCollider Capsule(GameObject go, float radius, float height, float scale)
+        {
+            if (!go.TryGetComponent<CapsuleCollider>(out var capsule)) capsule = go.AddComponent<CapsuleCollider>();
+            capsule.isTrigger = true;
+            capsule.direction = 1;
+            capsule.radius = radius / scale;
+            capsule.height = height / scale;
+            capsule.center = new Vector3(0f, height / 2f / scale, 0f);
+            return capsule;
+        }
+
+        private static void SetReferenceArray(SerializedProperty array, System.Collections.Generic.List<Object> items)
+        {
+            array.arraySize = items.Count;
+            for (int i = 0; i < items.Count; i++) array.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
         }
 
         // Finish line: a chequered strip across the road and a red gate over it, sized with the monsters

@@ -19,6 +19,7 @@ namespace BeatCatch.Beat
             go.transform.SetPositionAndRotation(FormationSlot(companions.Count), playerT.rotation);
             var body = go.GetComponent<BeatCharacter>();
             body.ShowRenderers(true);
+            Settle(body, float.PositiveInfinity);
             companions.Add(new BeatCompanion(body, def, UnityEngine.Random.Range(0f, MaxCompanionJitterSec)));
         }
 
@@ -104,16 +105,21 @@ namespace BeatCatch.Beat
                     wanted = BeatCompanion.WithinReach(wanted, u.Def.CompanionReachM, CurrentDef.BodyRadiusM + 0.4f);
                     Vector3 spot = u.EngageSpot(monster.Home, monster.Home + wanted);
                     double nextStart = config.OffsetSec + u.NextSwingBeat * config.BeatSec - lead;
-                    target = spot + BeatMonster.Flat(spot - monster.Home).normalized
-                        * BeatCompanionMotion.BackOffM(now, u.SwingUntil, nextStart);
+                    target = Clear(spot + BeatMonster.Flat(spot - monster.Home).normalized
+                        * BeatCompanionMotion.BackOffM(now, u.SwingUntil, nextStart), u.Body.BodyRadiusM);
+                    target.y = t.position.y;
                     toSpot = BeatMonster.DistFlat(t.position, target);
-                    if (!holds) t.position = ClampToRoad(Vector3.MoveTowards(t.position, target, config.PlayerSpeed * 1.2f * dt));
+                    if (!holds) t.position = Walk(t.position,
+                        Vector3.MoveTowards(t.position, target, config.PlayerSpeed * 1.2f * dt), u.Body.BodyRadiusM);
                 }
                 else
                 {
                     u.LeaveEngage();
-                    target = ClampToRoad(target);   // by the fence the outer slot is off the road and could never be reached
-                    if (!holds) t.position = ClampToRoad(u.Motion.Step(t.position, target, dt, playerT.position));
+                    // By the fence or a rock the slot may be somewhere nothing can stand, so it could never be reached.
+                    target = Clear(ClampToRoad(target), u.Body.BodyRadiusM);
+                    target.y = t.position.y;
+                    var playerAt = new Vector3(playerT.position.x, t.position.y, playerT.position.z);
+                    if (!holds) t.position = Walk(t.position, u.Motion.Step(t.position, target, dt, playerAt), u.Body.BodyRadiusM);
                 }
                 slot++;
 
@@ -191,7 +197,7 @@ namespace BeatCatch.Beat
             u.Hp = Mathf.Max(0, u.Hp - config.MonsterDamage);
             Vector3 dir = monster.ShoveDir(u.Position);
             u.Body.Flinch(dir, HitFlinchM);
-            u.Body.transform.position = ClampToRoad(u.Position + dir * 0.8f);
+            u.Body.transform.position = Walk(u.Position, u.Position + dir * 0.8f, u.Body.BodyRadiusM);
             if (u.Down)
             {
                 u.HitAt = -1;

@@ -21,6 +21,12 @@ namespace BeatCatch.Beat
 
         public Animator Animator { get { EnsureInit(); return animator; } }
 
+        // How wide the body is for walking round things: its capsule (set up by the scene tools), scaled as drawn but
+        // without the beat pop, or touching a rock would jolt it on every beat.
+        public float BodyRadiusM => TryGetComponent<CapsuleCollider>(out var capsule)
+            ? capsule.radius * Mathf.Abs(pulseLeft > 0f ? pulseBase.x : transform.localScale.x)
+            : 0f;
+
         // The battle controller may run its Awake before this component's Awake (different GameObjects),
         // so every public entry point initialises lazily.
         private void EnsureInit()

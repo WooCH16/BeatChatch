@@ -36,7 +36,9 @@ namespace BeatCatch.Beat
         [SerializeField] private float monsterFallbackSec = 0.2f;
         // A waiting monster starts fighting once the player walks this close.
         [SerializeField] private float engageRangeM = 9f;
-        [SerializeField] private float companionScale = 0.35f;
+        // A captured animal is drawn at this fraction of its wild size, but never taller than the player.
+        [SerializeField] private float companionScale = 0.6f;
+        public const float PlayerHeightM = 1.92f;
         // The animals every run starts with (ids of roster species): the rabbit, so the tutorial has an animal to command.
         [SerializeField] private string[] starterIds = { "rabbit" };
         private const float MaxCompanionJitterSec = 0.2f;   // each companion lags the beat by up to this much
@@ -304,7 +306,9 @@ namespace BeatCatch.Beat
         private void UpdateCamera(Vector2 look)
         {
             if (battleCamera == null) return;
-            followCam.Apply(battleCamera.transform, playerT.position, look, MouseSens);
+            // Once a fight is open (through the groggy moment, until the capture) the view stays on the monster.
+            Vector3? lockOn = Started && monster != null && monster.BattleStarted ? monsterT.position : null;
+            followCam.Apply(battleCamera.transform, playerT.position, look, MouseSens, lockOn);
         }
 
         // Hit feel: the player's blow landing shakes the camera this long (companions' blows do not shake it).

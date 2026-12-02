@@ -45,6 +45,38 @@ namespace BeatCatch.Tests.Editor
             Assert.AreEqual(0.6f * Mathf.Rad2Deg, Vector3.Angle(follow.Forward, Vector3.right), 0.01f);
         }
 
+        // Once a fight is open the camera just looks at the monster: the mouse no longer turns it sideways.
+        [Test]
+        public void LockOn_LooksAtTheTarget_AndIgnoresSidewaysLook()
+        {
+            var follow = new BeatFollowCamera();
+            var target = new Vector3(20f, 0f, 20f);
+            follow.Apply(cam, Vector3.zero, new Vector2(500f, 0f), 1f, target);
+            Assert.AreEqual(0f, Vector3.Angle(follow.Forward, new Vector3(1f, 0f, 1f)), 0.01f);
+
+            follow.Apply(cam, new Vector3(10f, 0f, 0f), new Vector2(-300f, 0f), 1f, target);   // the player moved; still on the monster
+            Assert.AreEqual(0f, Vector3.Angle(follow.Forward, target - new Vector3(10f, 0f, 0f)), 0.01f);
+        }
+
+        [Test]
+        public void LockOn_StillLetsTheLookInputRaiseTheCamera()
+        {
+            var follow = new BeatFollowCamera();
+            follow.Apply(cam, Vector3.zero, new Vector2(0f, -100f), 1f, new Vector3(0f, 0f, 10f));
+            Assert.Greater(follow.Height, 3.2f);
+        }
+
+        [Test]
+        public void AfterTheLockEnds_TheHeadingStaysWhereItWasAndTheMouseTurnsItAgain()
+        {
+            var follow = new BeatFollowCamera();
+            follow.Apply(cam, Vector3.zero, Vector2.zero, 1f, Vector3.right * 10f);
+            follow.Apply(cam, Vector3.zero, Vector2.zero, 1f);
+            Assert.AreEqual(0f, Vector3.Angle(follow.Forward, Vector3.right), 0.01f);
+            follow.Apply(cam, Vector3.zero, new Vector2(100f, 0f), 1f);
+            Assert.AreEqual(0.6f * Mathf.Rad2Deg, Vector3.Angle(follow.Forward, Vector3.right), 0.01f);
+        }
+
         [Test]
         public void LookDown_RaisesTheCamera_WithinItsLimits()
         {

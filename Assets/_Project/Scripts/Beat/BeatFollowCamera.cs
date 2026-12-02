@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace BeatCatch.Beat
 {
-    // Free third-person camera behind the player, along its own heading; only look input (or Face) turns it, and it
-    // raises with look-down. It does not follow any monster.
+    // Third-person camera behind the player, along its own heading; look input (or Face) turns it and look-down raises
+    // it. Given a lock-on point (a fight is open) it looks at that point instead and ignores sideways look.
     public sealed class BeatFollowCamera
     {
         private double shakeUntil = -1;
@@ -21,9 +21,10 @@ namespace BeatCatch.Beat
             if (flat.sqrMagnitude > 0.0001f) Yaw = Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg;
         }
 
-        public void Apply(Transform cam, Vector3 player, Vector2 lookDelta, float sens)
+        public void Apply(Transform cam, Vector3 player, Vector2 lookDelta, float sens, Vector3? lockOn = null)
         {
-            Yaw += lookDelta.x * 0.006f * sens * Mathf.Rad2Deg;
+            if (lockOn.HasValue) Face(lockOn.Value - player);
+            else Yaw += lookDelta.x * 0.006f * sens * Mathf.Rad2Deg;
             Height = Mathf.Clamp(Height - lookDelta.y * 0.02f * sens, 0.8f, 8f);
             Vector3 f = Forward;
             cam.position = player - f * 6f + Vector3.up * Height;

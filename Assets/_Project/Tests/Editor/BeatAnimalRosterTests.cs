@@ -123,6 +123,21 @@ namespace BeatCatch.Tests.Editor
                 Assert.Greater(hp[i], hp[i - 1], $"{Expected[i]} ({hp[i]}) must have more HP than {Expected[i - 1]} ({hp[i - 1]})");
         }
 
+        // A captured animal is drawn at a size that follows the player's: not tiny, and no taller than the player.
+        [Test]
+        public void Companions_AreAboutAsBigAsThePlayerAllows()
+        {
+            float factor = controller.FindProperty("companionScale").floatValue;
+            foreach (var (def, _, _) in Roster())
+            {
+                Assert.Greater(def.HeightM, 0f, def.Id + ": its wild height is written by the setup");
+                float scale = BeatLogic.CompanionScale(def.Scale, def.HeightM, factor, BeatBattleController.PlayerHeightM);
+                float height = def.HeightM * scale / def.Scale;
+                Assert.LessOrEqual(height, BeatBattleController.PlayerHeightM + 1e-3f, def.Id + ": taller than the player");
+                Assert.GreaterOrEqual(height, BeatBattleController.PlayerHeightM * 0.5f, def.Id + ": still tiny next to the player");
+            }
+        }
+
         // The tutorial needs an animal to command, so the rabbit is the one companion every run starts with.
         [Test]
         public void TheRunStartsWithTheRabbitAsItsOnlyCompanion()

@@ -40,7 +40,7 @@ h = () => {
     if (m.Attacking && !wasAttacking) { attacks++; seen.Clear(); seq.Add("#" + attacks + " " + m.CurrentKind); }
     if (!m.Attacking && wasAttacking) { seq[seq.Count - 1] += " clips[" + string.Join(",", seen.Where(n => n != "idle")) + "]"; }
     wasAttacking = m.Attacking;
-    if (t > 100 || (attacks >= want && !m.Attacking && !wasAttacking)) { UnityEngine.Debug.Log("MOVE " + body.name + " | " + string.Join(" | ", seq)); UnityEngine.InputSystem.InputSystem.onBeforeUpdate -= h; }
+    if (t > 100 || (attacks >= want && !m.Attacking && !wasAttacking)) { UnityEngine.Debug.Log("MOVE [" + UnityEngine.SceneManagement.SceneManager.GetActiveScene().name + "] " + body.name + " | " + string.Join(" | ", seq)); UnityEngine.InputSystem.InputSystem.onBeforeUpdate -= h; }
     } break;
   }
 };

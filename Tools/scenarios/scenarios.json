@@ -5,7 +5,7 @@
       "harness": "Tools/scenarios/play/attack-rotation.cs.txt",
       "params": { "idx": "{idx}", "want": "{want}" },
       "log_tag": "MOVE",
-      "expect": "{expect}",
+      "expect": "MOVE \\[BeatTestField\\] .*{expect}",
       "notes": "Play in BeatTestField. Each monster repeats its own attacks in order and plays the matching Blender clip.",
       "watches": [
         "Assets/_Project/Scripts/Beat/BeatMonster.cs",
@@ -26,7 +26,7 @@
       ],
       "each": [
         { "name": "rabbit", "asset": "Rabbit", "glb": "rabbit", "idx": 0, "want": 1,
-          "expect": "#1 Fan clips\\[punch\\]" },
+          "expect": "#1 Fan clips\\[stomp\\]" },
         { "name": "boar", "asset": "Boar", "glb": "boar", "idx": 1, "want": 3,
           "expect": "#1 Fan clips\\[gore\\].*#2 Charge clips\\[run\\].*#3 Fan clips\\[gore\\]" },
         { "name": "spiritdeer", "asset": "SpiritDeer", "glb": "deer", "idx": 2, "want": 3,
@@ -42,7 +42,7 @@
       "harness": "Tools/scenarios/play/charge-stay.cs.txt",
       "params": { "idx": 1 },
       "log_tag": "STAY",
-      "expect": "STAY .*moved 0\\.000",
+      "expect": "STAY \\[BeatTestField\\] .*moved 0\\.000",
       "notes": "Boar charges, then stays where the dash ended for 3 s.",
       "watches": [
         "Assets/_Project/Scripts/Beat/BeatMonster.cs",
@@ -62,7 +62,7 @@
       "harness": "Tools/scenarios/play/chase.cs.txt",
       "params": { "idx": 1 },
       "log_tag": "CHASE",
-      "expect": "CHASE t0\\.0 d9\\.00.*d3\\.50.*ATTACK-BEGIN \\w+ d3\\.50",
+      "expect": "CHASE \\[BeatTestField\\] t0\\.0 d9\\.00.*d3\\.50.*ATTACK-BEGIN \\w+ d3\\.50",
       "notes": "All companions down: the boar walks from 9 m to 3.5 m, stops, then attacks from there.",
       "watches": [
         "Assets/_Project/Scripts/Beat/BeatMonster.cs",
@@ -84,7 +84,7 @@
       "harness": "Tools/scenarios/play/companion-shots.cs.txt",
       "params": { "idx": 2 },
       "log_tag": "SHOTS",
-      "expect": "SHOTS PASS",
+      "expect": "SHOTS PASS \\[BeatTestField\\]",
       "notes": "Five companions in ranged mode: the shot resolves at each ranged clip's release frame (median within 50 ms).",
       "watches": [
         "Assets/_Project/Scripts/Beat/BeatMonsterDef.cs",

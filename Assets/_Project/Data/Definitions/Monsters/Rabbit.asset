@@ -23,8 +23,8 @@ MonoBehaviour:
   fanRangeM: 6.2
   bodyRadiusM: 0.585
   attacks: 01000000i
-  fanClip: punch
-  fanHitSec: 0.34
+  fanClip: stomp
+  fanHitSec: 0.5
   circleClip: 
   circleHitSec: 0.3
   chargeLengthM: 10

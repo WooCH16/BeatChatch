@@ -24,7 +24,7 @@ MonoBehaviour:
   bodyRadiusM: 1.53
   attacks: 0100000002000000i
   fanClip: gore
-  fanHitSec: 0.5
+  fanHitSec: 0.46666667
   circleClip: 
   circleHitSec: 0.3
   chargeLengthM: 10

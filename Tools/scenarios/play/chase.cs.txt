@@ -40,7 +40,7 @@ h = () => {
     if (t - lastLog > 0.5) { lastLog = t; log.Add($"t{t - phaseT:F1} d{dist:F2}" + (m.Attacking ? " A:" + m.CurrentKind : "")); }
     if (m.Attacking && !wasAttacking) log.Add($"ATTACK-BEGIN {m.CurrentKind} d{dist:F2}");
     wasAttacking = m.Attacking;
-    if (t - phaseT > 14) { UnityEngine.Debug.Log("CHASE " + string.Join(" | ", log)); UnityEngine.InputSystem.InputSystem.onBeforeUpdate -= h; }
+    if (t - phaseT > 14) { UnityEngine.Debug.Log("CHASE [" + UnityEngine.SceneManagement.SceneManager.GetActiveScene().name + "] " + string.Join(" | ", log)); UnityEngine.InputSystem.InputSystem.onBeforeUpdate -= h; }
     } break;
   }
 };

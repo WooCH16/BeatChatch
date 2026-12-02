@@ -40,7 +40,7 @@ h = () => {
     wasCharging = m.Charging;
     if (sawStart && !m.Charging && endT > 0 && !logged && t - endT > 3.0) {
       logged = true;
-      UnityEngine.Debug.Log($"STAY chargeStart {startPos} endOfDash {endPos} 3s later {mp} moved {(mp - endPos).magnitude:F3} attacking {m.Attacking}");
+      UnityEngine.Debug.Log($"STAY [{UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}] chargeStart {startPos} endOfDash {endPos} 3s later {mp} moved {(mp - endPos).magnitude:F3} attacking {m.Attacking}");
       UnityEngine.InputSystem.InputSystem.onBeforeUpdate -= h;
     }
     if (t > 100) { UnityEngine.Debug.Log("STAY timeout"); UnityEngine.InputSystem.InputSystem.onBeforeUpdate -= h; }

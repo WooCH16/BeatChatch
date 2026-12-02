@@ -60,22 +60,22 @@ namespace BeatCatch.EditorTools
                 ShotRelease = shotRelease; Fan = fan; FanBlow = fanBlow; Circle = circle; CircleBlow = circleBlow;
             }
 
-            // Strike times were read from each Blender animation's strike frame (the bear's swipe and the wolf's howl are
-            // estimated: the swipe from the hand's furthest reach, the howl from the head's highest point).
-            // `shotRelease` is the release frame of the ranged clip at 30 fps, as written in the Blender scripts.
-            public static AnimalModel Blender(string file, string melee, string shot, float shotReleaseFrame, string fan, float fanBlow,
-                string circle, float circleBlow) =>
-                new(BlenderFolder + file + ".glb", "idle", "walk", "run", "hit", "die", melee, shot, shotReleaseFrame / 30f, fan, fanBlow,
-                    circle, circleBlow);
+            // The release and blow frames are the ones the Blender scripts write on each clip (release_frame / hit_frame,
+            // 30 fps). Only the wolf's howl has none: its blow is a time (1.50 s, the head's highest point). The deer's stomp
+            // also strikes a second time at frame 30, which the game does not use.
+            public static AnimalModel Blender(string file, string melee, string shot, float shotReleaseFrame, string fan, float fanBlowFrame,
+                string circle, float circleBlowSec) =>
+                new(BlenderFolder + file + ".glb", "idle", "walk", "run", "hit", "die", melee, shot, shotReleaseFrame / 30f, fan,
+                    fanBlowFrame / 30f, circle, circleBlowSec);
         }
 
         private static AnimalModel ModelOf(string animal) => animal switch
         {
-            "Wolf" => AnimalModel.Blender("wolf", "bite", "howl_blast", 15, "bite", 0.38f, "howl", 1.50f),
-            "Boar" => AnimalModel.Blender("boar", "gore", "dirt_fling", 17, "gore", 0.50f, null, 0f),
-            "SpiritDeer" => AnimalModel.Blender("deer", "gore", "antler_bolt", 16, null, 0f, "stomp", 0.36f),
-            "Bear" => AnimalModel.Blender("bear", "swipe", "boulder_throw", 32, "swipe", 0.60f, "slam", 0.93f),
-            "Rabbit" => AnimalModel.Blender("rabbit", "punch", "throw", 10, "punch", 0.34f, null, 0f),
+            "Wolf" => AnimalModel.Blender("wolf", "bite", "howl_blast", 15, "bite", 13, "howl", 1.50f),
+            "Boar" => AnimalModel.Blender("boar", "gore", "dirt_fling", 17, "gore", 14, null, 0f),
+            "SpiritDeer" => AnimalModel.Blender("deer", "gore", "antler_bolt", 16, null, 0, "stomp", 16 / 30f),
+            "Bear" => AnimalModel.Blender("bear", "swipe", "boulder_throw", 32, "swipe", 17, "slam", 27 / 30f),
+            "Rabbit" => AnimalModel.Blender("rabbit", "stomp", "throw", 10, "stomp", 15, null, 0f),
             _ => throw new System.ArgumentException("No Blender model for " + animal, nameof(animal)),
         };
 

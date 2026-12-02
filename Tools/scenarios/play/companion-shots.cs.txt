@@ -56,7 +56,7 @@ h = () => {
       // pass: all five animals shot at least once, and each one's median error against its release frame is under 50 ms
       var parts = new System.Collections.Generic.List<string>(); bool ok = errs.Count == comps.Count;
       foreach (var kv in errs) { kv.Value.Sort(); float med = kv.Value[kv.Value.Count / 2]; if (System.Math.Abs(med) > 0.05f) ok = false; parts.Add($"{kv.Key} n={kv.Value.Count} median={med:F3}"); }
-      UnityEngine.Debug.Log("SHOTS " + (ok ? "PASS" : "FAIL") + " animals=" + errs.Count + "/" + comps.Count + " | " + string.Join(" | ", parts));
+      UnityEngine.Debug.Log("SHOTS " + (ok ? "PASS" : "FAIL") + " [" + UnityEngine.SceneManagement.SceneManager.GetActiveScene().name + "] animals=" + errs.Count + "/" + comps.Count + " | " + string.Join(" | ", parts));
       UnityEngine.InputSystem.InputSystem.onBeforeUpdate -= h;
     }
   } break; }

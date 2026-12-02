@@ -27,25 +27,25 @@ namespace BeatCatch.Tests.Editor
             { "bear", new[] { BeatMonster.AttackKind.Fan, BeatMonster.AttackKind.Circle } },
         };
 
-        // The Blender clip each fan and circle attack plays, and the second in it where the blow lands. The first five
-        // blows were read from the animations' strike frames; the bear's swipe and the wolf's howl are estimates (the
-        // swipe from the hand's furthest reach, the howl from the head's highest point).
+        // The Blender clip each fan and circle attack plays, and the second in it where the blow lands: the clip's
+        // hit_frame at 30 fps, as the Blender scripts write it. Only the wolf's howl has no hit_frame (an estimate, from
+        // the head's highest point). The deer's stomp has a second hoof strike at frame 30 that the game does not use.
         private static readonly System.Collections.Generic.Dictionary<(string id, BeatMonster.AttackKind kind), (string clip, float at)> Blows = new()
         {
-            { ("rabbit", BeatMonster.AttackKind.Fan), ("punch", 0.34f) },
-            { ("boar", BeatMonster.AttackKind.Fan), ("gore", 0.50f) },
-            { ("spiritdeer", BeatMonster.AttackKind.Circle), ("stomp", 0.36f) },
-            { ("wolf", BeatMonster.AttackKind.Fan), ("bite", 0.38f) },
+            { ("rabbit", BeatMonster.AttackKind.Fan), ("stomp", 15 / 30f) },
+            { ("boar", BeatMonster.AttackKind.Fan), ("gore", 14 / 30f) },
+            { ("spiritdeer", BeatMonster.AttackKind.Circle), ("stomp", 16 / 30f) },
+            { ("wolf", BeatMonster.AttackKind.Fan), ("bite", 13 / 30f) },
             { ("wolf", BeatMonster.AttackKind.Circle), ("howl", 1.50f) },
-            { ("bear", BeatMonster.AttackKind.Fan), ("swipe", 0.60f) },
-            { ("bear", BeatMonster.AttackKind.Circle), ("slam", 0.93f) },
+            { ("bear", BeatMonster.AttackKind.Fan), ("swipe", 17 / 30f) },
+            { ("bear", BeatMonster.AttackKind.Circle), ("slam", 27 / 30f) },
         };
 
         // A captured animal fights with its own motions: the clip of its melee swing and of its ranged attack (the
         // throw, fling, bolt, blast and boulder made in Blender for the companions).
         private static readonly System.Collections.Generic.Dictionary<string, (string melee, string shot)> CompanionMoves = new()
         {
-            { "rabbit", ("punch", "throw") }, { "boar", ("gore", "dirt_fling") }, { "spiritdeer", ("gore", "antler_bolt") },
+            { "rabbit", ("stomp", "throw") }, { "boar", ("gore", "dirt_fling") }, { "spiritdeer", ("gore", "antler_bolt") },
             { "wolf", ("bite", "howl_blast") }, { "bear", ("swipe", "boulder_throw") },
         };
 

@@ -6,8 +6,8 @@
 
 ## 게임 흐름
 
-1. 메인 화면에서 **게임 시작**을 누릅니다. 알파카와 말을 데리고 시작합니다.
-2. 길을 따라 걸어가 야생 몬스터(황소, 사슴, 수사슴, 알파카, 말, 방랑 늑대, 가시 멧돼지, 숲의 정령 사슴, 철갑 곰, 탐험가 토끼 10종)를 차례로 만납니다.
+1. 메인 화면에서 **게임 시작**을 누릅니다. 섬의 야영지에서 토끼 한 마리를 데리고 시작합니다.
+2. 섬을 자유롭게 걸어 다니며 곳곳에 서 있는 야생 몬스터(토끼, 멧돼지, 숲의 정령 사슴, 늑대, 곰 5종)를 만납니다. 몬스터마다 맵에 정해 둔 자리에서 기다립니다. 5마리를 포획하면 왼쪽 위 화살표와 "포털까지 N m"를 따라 포털로 걸어가고, 포털 3 m 안에 들어서면 클리어입니다.
 3. 주인공은 사거리 안에서 자동으로 사격하고, 북소리에 맞춘 명령으로 동물을 움직입니다.
 4. 몬스터 체력을 0으로 만들면 **그로기**가 됩니다. 이때 포획 볼을 던집니다.
 5. 잡은 새 종은 동료가 되어 함께 싸우고, 도감에 기록됩니다.
@@ -77,14 +77,16 @@ git clone -b NewGameDev https://github.com/WooCH16/BeatChatch.git
 - **테스트:** Window → General → Test Runner → EditMode
 - **직접 확인:** [스모크 테스트 시나리오](docs/smoke-test-beat-melee.md)
 - **튜토리얼 다시 보기:** 메뉴 BeatCatch → Beat Melee → Show Tutorial Again
-- **콜라이더 다시 설정:** 길이나 캐릭터를 직접 바꿨다면 메뉴 BeatCatch → Beat Melee → Set Up Colliders (바닥·바위·나무·캐릭터 콜라이더. Build Road 등 설정 메뉴는 자동으로 합니다)
+- **섬 맵 다시 만들기:** 맵 파일(`Assets/_Project/Art/Map/map_final.glb`)을 바꿨다면 메뉴 BeatCatch → Beat Melee → Build Island. 걸을 수 있는 칸 격자는 Play를 시작할 때 코드가 굽습니다(약 0.1초).
+- **콜라이더 다시 설정:** 캐릭터를 직접 바꿨다면 메뉴 BeatCatch → Beat Melee → Set Up Colliders
+- **로직 확인용 평지:** 이동·조우·포획·포털 확인은 메뉴 BeatCatch → Beat Melee → Build Test Field가 만드는 평지 장면(`BeatTestField`)에서 합니다.
 
 ## 크레딧
 
 - 플레이어(궁수): 캐릭터 시트를 바탕으로 Blender에서 직접 제작
-- 소품·이펙트: [Kenney](https://kenney.nl) (CC0)
-- 몬스터 5종(황소, 사슴, 수사슴, 알파카, 말): [Quaternius](https://quaternius.com) Ultimate Animated Animals (CC0)
-- 몬스터 5종(방랑 늑대, 가시 멧돼지, 숲의 정령 사슴, 철갑 곰, 탐험가 토끼): Blender에서 직접 제작 (`Assets/_Project/Art/Animals/`)
+- 섬 맵(`Assets/_Project/Art/Map/map_final.glb`): Blender에서 직접 제작, 텍스처는 [Poly Haven](https://polyhaven.com) (CC0)
+- 이펙트: [Kenney](https://kenney.nl) (CC0)
+- 몬스터·동료 5종(토끼, 멧돼지, 숲의 정령 사슴, 늑대, 곰): Blender에서 직접 제작 (`Assets/_Project/Art/Animals/`)
 - 메인 화면 그림: Antigravity(Gemini)로 생성
 - 글꼴: Noto Sans CJK KR ([고지](Assets/_Project/Resources/Demo/FONT-NOTICE.txt), [라이선스](Assets/_Project/Resources/Demo/FONT-LICENSE.txt))
 

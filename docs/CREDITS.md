@@ -62,9 +62,16 @@
 
 > "Spark 01" by Kenney (Kenney, https://kenney.nl/assets/particle-pack), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: credit added to the PNG text.
 
-## 3-1. 전진 맵 소품·벽 (Kenney Nature Kit)
+## 3-0. 섬 맵
+
+- 파일: `Assets/_Project/Art/Map/map_final.glb`
+- 출처: 사용자가 Blender에서 직접 만든 맵(지형, 다리, 야영지, 숲, 포털). 제3자 에셋이 아니며 CC0 라이선스 대상이 아닙니다.
+- 텍스처: 모두 Poly Haven (CC0 1.0, https://polyhaven.com/license)에서 받았습니다. 목록(이름·작가·페이지)은 맵 작업 폴더의 `map_build\textures\SOURCES.md`와 `map_build\final_pass\textures\SOURCES.md`를 따릅니다: Leafy Grass, Dirt Floor, Forest Ground 04, Rock Face 03, Cliff Side, Bark Brown 02, Old Stone Wall, Weathered Brown Planks, Dark Planks, Reed Roof 04, Forest Leaves 02.
+
+## 3-1. 이전 길 맵 소품·벽 (Kenney Nature Kit, 현재 쓰지 않음)
 
 - 폴더: `Assets/ThirdParty/Kenney/NatureKit/`
+- 섬 맵으로 바뀐 뒤로 씬·프리팹·에셋 어디에서도 참조하지 않습니다(GUID 검사). 파일만 남아 있어 출처를 그대로 둡니다.
 - 제공: Patch (https://patch.gg)에서 받은 `web` 버전
 
 > "Ground path straight" by Kenney (Kenney, https://kenney.nl/assets/nature-kit), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: re-packed GLB, pivot moved to the bottom centre, credit added to the file, scaled ×2.5 to real-world size (calibrated on the camp bed (0.75 units; about 1.9 m)).
@@ -86,5 +93,5 @@
 ## 4. 참고
 
 - 이전에 쓰던 KayKit 바바리안·스켈레톤과 Patch 오우거는 Kenney 캐릭터로 교체되어 더 이상 쓰지 않습니다. 해당 파일은 프로젝트에서 삭제했습니다.
-- 몬스터는 Kenney 캐릭터(해골·오우거)에서 Quaternius 동물로 다시 교체되었습니다.
+- 몬스터는 Kenney 캐릭터(해골·오우거)에서 Quaternius 동물로, 다시 사용자가 Blender에서 만든 동물 5종(`Assets/_Project/Art/Animals/`: 토끼, 멧돼지, 사슴, 늑대, 곰)으로 교체되었습니다. `Assets/ThirdParty/Ultimate Animated Animals - July 2021/`는 더 이상 참조하지 않지만 파일은 남아 있습니다(CC0).
 - 코드와 설정은 저작권 표시 대상이 아닙니다.

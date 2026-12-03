@@ -1061,6 +1061,13 @@ MonoBehaviour:
   - {x: 24.075, y: 3.853603, z: 9.3}
   - {x: 29.325, y: 3.4189563, z: -5.7}
   - {x: 35.979202, y: 5.0256305, z: -0.0022087097}
+  encounterSiteNames:
+  - Bear
+  - Boar
+  - Wolf
+  - Deer
+  - Forest
+  - Ore
   advanceSpeedMps: 2.9
   runSpeedMps: 5.8
 --- !u!4 &1212973331

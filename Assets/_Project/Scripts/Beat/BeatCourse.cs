@@ -22,6 +22,35 @@ namespace BeatCatch.Beat
             return encounter % siteCount;
         }
 
+        // Which site each animal waits at (indexes into `siteNames`, the sites in the order the controller keeps them). An animal
+        // stands at the site named for its kind ("Bear" for the bear, "Deer" for the spirit deer: the id ends with the name);
+        // the rest take, in order, the first site nobody is named for, and once those run out they come round again.
+        public static int[] AssignSites(IReadOnlyList<string> animalIds, IReadOnlyList<string> siteNames)
+        {
+            if (siteNames.Count == 0) throw new ArgumentException("There is no site to wait at.", nameof(siteNames));
+            var result = new int[animalIds.Count];
+            var taken = new bool[siteNames.Count];
+            for (int a = 0; a < animalIds.Count; a++)
+            {
+                result[a] = -1;
+                for (int s = 0; s < siteNames.Count; s++)
+                {
+                    if (taken[s] || string.IsNullOrEmpty(siteNames[s])) continue;
+                    if (!animalIds[a].EndsWith(siteNames[s], StringComparison.OrdinalIgnoreCase)) continue;
+                    result[a] = s; taken[s] = true; break;
+                }
+            }
+            // Every site named for an animal is settled by now, so the others only ever take the ones nobody is named for.
+            for (int a = 0; a < animalIds.Count; a++)
+            {
+                if (result[a] >= 0) continue;
+                int free = Array.FindIndex(taken, t => !t);
+                if (free < 0) { result[a] = SiteIndex(a, siteNames.Count); continue; }
+                result[a] = free; taken[free] = true;
+            }
+            return result;
+        }
+
         // Which of several monsters standing in the field is the one on it: the nearest to `from` (flat distance) that is not
         // gone, or -1 when none is left. `current` keeps the lead unless another is more than `stickyM` nearer, so two at about
         // the same distance do not trade places as the player moves; a current one that is gone keeps nothing.

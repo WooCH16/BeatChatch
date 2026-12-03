@@ -622,9 +622,11 @@ namespace BeatCatch.EditorTools
 
             var ordered = BeatCourse.ByDistanceFrom(start.Value, sites);
             var report = new System.Text.StringBuilder();
+            var orderedNames = new string[ordered.Count];
             for (int i = 0; i < ordered.Count; i++)
             {
                 string name = siteNames[ordered[i]];
+                orderedNames[i] = name;
                 float away = BeatMonster.DistFlat(start.Value, ordered[i]);
                 if (!grid.CanStand(ordered[i], biggest))
                 {
@@ -642,6 +644,9 @@ namespace BeatCatch.EditorTools
             var array = so.FindProperty("encounterSites");
             array.arraySize = ordered.Count;
             for (int i = 0; i < ordered.Count; i++) array.GetArrayElementAtIndex(i).vector3Value = ordered[i];
+            var nameArray = so.FindProperty("encounterSiteNames");
+            nameArray.arraySize = orderedNames.Length;
+            for (int i = 0; i < orderedNames.Length; i++) nameArray.GetArrayElementAtIndex(i).stringValue = orderedNames[i];
             so.ApplyModifiedPropertiesWithoutUndo();
             Debug.Log($"BeatMeleeSetup: start {start.Value}, portal {portal.Value} ({BeatMonster.DistFlat(start.Value, portal.Value):0} m), monster sites:{report}");
         }

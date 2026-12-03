@@ -53,6 +53,9 @@ namespace BeatCatch.Beat
         [SerializeField] private Vector3 playerStart;
         [SerializeField] private Vector3 portal;
         [SerializeField] private Vector3[] encounterSites = Array.Empty<Vector3>();
+        // The marker name of each site ("Bear" for Spawn_Bear), in the same order; an animal waits at the site named for its kind.
+        [SerializeField] private string[] encounterSiteNames = Array.Empty<string>();
+        private int[] siteOfAnimal = Array.Empty<int>();
 
         // WASD walking speed (the field keeps its old name so the scene value survives); Shift runs.
         [SerializeField] private float advanceSpeedMps = 2.9f;
@@ -188,6 +191,9 @@ namespace BeatCatch.Beat
             }
             gone = new bool[roster.Length];
             spots = new Vector3[roster.Length];
+            var siteNames = new string[encounterSites.Length];
+            for (int i = 0; i < siteNames.Length; i++) siteNames[i] = i < encounterSiteNames.Length ? encounterSiteNames[i] : "";
+            siteOfAnimal = BeatCourse.AssignSites(Array.ConvertAll(roster, s => s.Def.Id), siteNames);
             if (encounterSites.Length < roster.Length)
                 Debug.LogWarning($"Beat: {roster.Length} animals but only {encounterSites.Length} sites; some will share a site.", this);
             SelectMonster(0);

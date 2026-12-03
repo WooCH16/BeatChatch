@@ -117,6 +117,28 @@ namespace BeatCatch.Tests.Editor
             Assert.GreaterOrEqual(sites.Length, roster.arraySize, "fewer sites than animals: some would stand on top of each other");
         }
 
+        // Spawn_Bear holds the bear, Spawn_Boar the boar, Spawn_Wolf the wolf, Spawn_Deer the spirit deer; the rabbit has no
+        // marker of its own and stands at a marker nobody else is named for.
+        [Test]
+        public void EachAnimalStandsAtTheMarkerNamedForIt()
+        {
+            var names = controller.FindProperty("encounterSiteNames");
+            Assert.AreEqual(sites.Length, names.arraySize, "a name for every site (run Build Island)");
+            var siteNames = Enumerable.Range(0, names.arraySize).Select(i => names.GetArrayElementAtIndex(i).stringValue).ToArray();
+            var roster = controller.FindProperty("roster");
+            var ids = Enumerable.Range(0, roster.arraySize)
+                .Select(i => ((BeatMonsterDef)roster.GetArrayElementAtIndex(i).FindPropertyRelative("def").objectReferenceValue).Id).ToArray();
+            var at = BeatCourse.AssignSites(ids, siteNames);
+            for (int i = 0; i < ids.Length; i++)
+            {
+                var marker = island.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Spawn_" + siteNames[at[i]]);
+                Assert.IsNotNull(marker, $"{ids[i]}: no marker for site {siteNames[at[i]]}");
+                Assert.LessOrEqual(BeatMonster.DistFlat(marker.position, sites[at[i]]), 5f, $"{ids[i]} at {siteNames[at[i]]}");
+                if (ids[i] != "rabbit") StringAssert.EndsWith(siteNames[at[i]].ToLowerInvariant(), ids[i], $"{ids[i]} stands at Spawn_{siteNames[at[i]]}");
+            }
+            Assert.AreEqual(ids.Length, at.Distinct().Count(), "no two animals share a site");
+        }
+
         [Test]
         public void TheStartAndThePortalHaveRoomForTheParty()
         {

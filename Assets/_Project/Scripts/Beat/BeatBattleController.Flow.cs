@@ -131,8 +131,8 @@ namespace BeatCatch.Beat
             return BeatCourse.NearestIndex(playerT.position, spots, gone, current, SwitchMarginM);
         }
 
-        // The site of the n-th animal (counting from 0); with fewer sites than animals they come round again.
-        private Vector3 SiteAt(int animal) => encounterSites[BeatCourse.SiteIndex(animal, encounterSites.Length)];
+        // The site of the n-th animal of the roster: the marker named for its kind, else a free one (see BeatCourse.AssignSites).
+        private Vector3 SiteAt(int animal) => encounterSites[siteOfAnimal[animal]];
 
         // An animal waits at `site` facing the player, and the ground round it is read for its attack gauge.
         private void PlaceMonsterAt(Transform animal, Vector3 site)

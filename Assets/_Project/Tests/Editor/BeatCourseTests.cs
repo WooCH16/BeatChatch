@@ -70,6 +70,40 @@ namespace BeatCatch.Tests.Editor
             Assert.Throws<ArgumentException>(() => BeatCourse.SiteIndex(0, 0));
         }
 
+        // Each animal waits at the marker named for its kind (Spawn_Bear holds the bear, Spawn_Deer the spirit deer); an
+        // animal with no marker of its kind takes the nearest marker nobody else is named for.
+        [Test]
+        public void AssignSites_PutsEachAnimalAtTheMarkerNamedForIt()
+        {
+            var animals = new[] { "rabbit", "boar", "spiritdeer", "wolf", "bear" };
+            var sites = new[] { "Bear", "Boar", "Wolf", "Deer", "Forest", "Ore" };   // nearest the start first
+            CollectionAssert.AreEqual(new[] { 4, 1, 3, 2, 0 }, BeatCourse.AssignSites(animals, sites));
+        }
+
+        [Test]
+        public void AssignSites_AnAnimalWithoutAMarkerTakesTheNearestMarkerThatIsNamedForNobody()
+        {
+            var animals = new[] { "rabbit", "bear" };
+            // Bear's marker is taken by the bear; Deer is named for nobody here, so the rabbit stands at the first free one.
+            CollectionAssert.AreEqual(new[] { 1, 0 }, BeatCourse.AssignSites(animals, new[] { "Bear", "Deer" }));
+            // Two animals without a marker each get their own, in order.
+            CollectionAssert.AreEqual(new[] { 0, 1 }, BeatCourse.AssignSites(new[] { "rabbit", "mouse" }, new[] { "Forest", "Ore" }));
+        }
+
+        [Test]
+        public void AssignSites_WithoutMarkerNames_KeepsTheOldOrder()
+        {
+            var animals = new[] { "rabbit", "boar", "wolf" };
+            CollectionAssert.AreEqual(new[] { 0, 1, 2 }, BeatCourse.AssignSites(animals, new[] { "", "", "", "" }));
+        }
+
+        [Test]
+        public void AssignSites_WithMoreAnimalsThanMarkers_TheLastOnesComeRound()
+        {
+            var animals = new[] { "boar", "wolf", "bear" };
+            CollectionAssert.AreEqual(new[] { 0, 1, 0 }, BeatCourse.AssignSites(animals, new[] { "Boar", "Wolf" }));
+        }
+
         // With a free camera W no longer points at the portal, so the HUD says which way it lies as seen from the camera.
         [TestCase(0f, 10f, "↑")]
         [TestCase(10f, 10f, "↗")]

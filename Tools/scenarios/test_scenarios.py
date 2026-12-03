@@ -126,6 +126,14 @@ class ScenarioCacheTests(unittest.TestCase):
     def test_show_fills_in_the_parameters(self):
         self.assertEqual("int idx = 3;", sc.show(self.root, self.manifest, "play:one").splitlines()[0])
 
+    def test_common_watches_apply_to_every_play_scenario(self):
+        self.manifest["common_watches"] = ["Assets/_Project/Scripts/Beat/B.cs"]
+        self.mark("play:one")
+        write(self.root, "Assets/_Project/Scripts/Beat/B.cs", "class B { int q; }")
+        st = self.states()["play:one"]
+        self.assertEqual("stale", st[0])
+        self.assertEqual(["Assets/_Project/Scripts/Beat/B.cs"], st[1])
+
     def test_each_expands_one_scenario_per_entry(self):
         self.manifest = {"play": [{
             "id": "play:a:{name}", "harness": "play/h.txt", "params": {"idx": "{idx}"}, "expect": "{name}",
@@ -138,6 +146,48 @@ class ScenarioCacheTests(unittest.TestCase):
         self.mark("edit:ATests")
         sc.forget(self.cache, ["edit:ATests"])
         self.assertEqual("new", self.states()["edit:ATests"][0])
+
+    def test_a_type_is_found_by_its_declaration_not_only_by_its_file_name(self):
+        # Several types live in one file: the test reaches Kind through a file that is not called Kind.cs.
+        write(self.root, "Assets/_Project/Scripts/Beat/Runner.cs", "enum Kind { X } struct Timing { } class Runner { }")
+        write(self.root, "Assets/_Project/Tests/Editor/KindTests.cs",
+              "class KindTests { [Test] void T() { var k = Kind.X; } }")
+        self.mark("edit:KindTests")
+        write(self.root, "Assets/_Project/Scripts/Beat/Runner.cs", "enum Kind { X, Y } struct Timing { } class Runner { }")
+        self.assertEqual("stale", self.states()["edit:KindTests"][0])
+
+    def test_a_meta_file_of_a_watched_asset_counts(self):
+        # An import setting (scale, clips) lives in the .meta next to the asset.
+        write(self.root, "Assets/_Project/Art/Map/m.glb", "bytes")
+        write(self.root, "Assets/_Project/Art/Map/m.glb.meta", "scale: 1")
+        write(self.root, "Assets/_Project/Tests/Editor/MapTests.cs",
+              "class MapTests { [Test] void T() { AssetDatabase.LoadAssetAtPath(x); } }")
+        self.mark("edit:MapTests")
+        write(self.root, "Assets/_Project/Art/Map/m.glb", "bytes2")
+        self.assertEqual("stale", self.states()["edit:MapTests"][0], "the map folder is watched")
+        self.mark("edit:MapTests")
+        write(self.root, "Assets/_Project/Art/Map/m.glb.meta", "scale: 2")
+        self.assertEqual("stale", self.states()["edit:MapTests"][0])
+
+    def test_a_script_meta_file_does_not_count(self):
+        self.mark("edit:ATests")
+        write(self.root, "Assets/_Project/Scripts/Beat/B.cs.meta", "guid: 1")
+        self.assertEqual("fresh", self.states()["edit:ATests"][0])
+
+    def test_a_watched_file_that_was_deleted_stales_the_scenario(self):
+        self.mark("play:one")
+        (self.root / "Assets/_Project/Scripts/Beat/C.cs").unlink()
+        st = self.states()["play:one"]
+        self.assertEqual("stale", st[0])
+        self.assertEqual(["Assets/_Project/Scripts/Beat/C.cs"], st[1])
+
+    def test_a_glob_that_lost_a_file_stales_the_scenario(self):
+        write(self.root, "Assets/_Project/Data/m/a.asset", "a")
+        write(self.root, "Assets/_Project/Data/m/b.asset", "b")
+        self.manifest["play"][0]["watches"] = ["Assets/_Project/Data/m/*.asset", "play/h.txt"]
+        self.mark("play:one")
+        (self.root / "Assets/_Project/Data/m/b.asset").unlink()
+        self.assertEqual("stale", self.states()["play:one"][0])
 
     def test_full_test_name_includes_the_namespace(self):
         found = {s["id"]: s for s in sc.discover(self.root, self.manifest)}

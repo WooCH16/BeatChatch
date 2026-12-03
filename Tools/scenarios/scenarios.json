@@ -1,4 +1,13 @@
 {
+  "common_watches": [
+    "Assets/_Project/Scripts/Beat/BeatBattleController*.cs",
+    "Assets/_Project/Scripts/Beat/BeatWalkGrid.cs",
+    "Assets/_Project/Scripts/Beat/BeatIslandGrid.cs",
+    "Assets/_Project/Scripts/Beat/BeatCourse.cs",
+    "Assets/_Project/Scripts/Beat/BeatTerrain.cs",
+    "Assets/_Project/Scripts/Beat/BeatHeightField.cs",
+    "Assets/_Project/Scripts/Beat/BeatMove.cs"
+  ],
   "play": [
     {
       "id": "play:attacks:{name}",

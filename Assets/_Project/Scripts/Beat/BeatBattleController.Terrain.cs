@@ -63,7 +63,13 @@ namespace BeatCatch.Beat
             monster.ChasesPlayer = standingUnits.Count == 0;
             monster.Tick(now, playerT.position, prey);
             Vector3 after = monsterT.position;
-            if (!onLane && !monster.PassesThrough) after = Walk(before, after, monsterBody.BodyRadiusM);
+            if (!onLane && !monster.PassesThrough)
+            {
+                bool walked = monster.Chasing;
+                float meant = Vector3.Distance(BeatMonster.Flat(before), BeatMonster.Flat(after));
+                after = Walk(before, after, monsterBody.BodyRadiusM);
+                if (walked) monster.NoteChaseStep(meant, Vector3.Distance(BeatMonster.Flat(before), BeatMonster.Flat(after)));   // blocked for long: it gives up walking
+            }
             after.y = before.y;   // the charge is placed from where it started; the height is the ground's to set
             // It dashes about half a metre a frame, over a slope in a frame: walking height-following would leave it up to
             // 0.36 m off the ground, so the dash puts it on the ground where it is placed.

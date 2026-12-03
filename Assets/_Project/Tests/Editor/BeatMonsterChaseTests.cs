@@ -92,6 +92,86 @@ namespace BeatCatch.Tests.Editor
             Assert.AreEqual(0f, m.transform.position.x, 1e-3f);
         }
 
+        // Plays the controller's part: the walk is undone (something is in the way) and the monster is told so.
+        private static bool TickBlocked(BeatMonster m, double t, Vector3 player)
+        {
+            Vector3 before = m.transform.position;
+            m.Tick(t, player, player);
+            bool walked = m.Chasing;
+            if (walked)
+            {
+                float intended = (m.transform.position - before).magnitude;
+                m.transform.position = before;
+                m.NoteChaseStep(intended, 0f);
+            }
+            return walked;
+        }
+
+        [Test]
+        public void EndBattle_TakesTheFightOff_SoNothingIsLockedOnAnymore()
+        {
+            var m = Monster(true);
+            Assert.IsTrue(m.BattleStarted);
+            m.EndBattle();
+            Assert.IsFalse(m.BattleStarted, "after the last capture the camera is the player's again");
+            Run(m, new Vector3(10f, 0f, 0f), 0.0, 1.0);
+            Assert.AreEqual(0f, m.transform.position.x, 1e-3f, "and a monster that is out of the fight does nothing");
+        }
+
+        [Test]
+        public void IsBlocked_WhenItMovedLessThanAQuarterOfTheStepItMeant()
+        {
+            Assert.IsTrue(BeatMonster.IsBlocked(0.06f, 0f));
+            Assert.IsTrue(BeatMonster.IsBlocked(0.06f, 0.014f));
+            Assert.IsFalse(BeatMonster.IsBlocked(0.06f, 0.03f), "sliding along a wall still gets somewhere");
+            Assert.IsFalse(BeatMonster.IsBlocked(0f, 0f), "no step meant, nothing blocked");
+        }
+
+        [Test]
+        public void WalkingIntoSomethingForASecond_ItGivesUpWalkingAndAttacksFromWhereItStands()
+        {
+            var m = Monster(true);
+            var player = new Vector3(10f, 0f, 0f);
+            bool attacked = false;
+            double walkedUntil = 0;
+            for (double t = 0; t < 20.0 && !attacked; t += 0.02)
+            {
+                if (TickBlocked(m, t, player)) walkedUntil = t;
+                attacked = m.Attacking;
+            }
+            Assert.IsTrue(attacked, "it does not walk against the obstacle for ever");
+            Assert.AreEqual(BeatMonster.ChaseGiveUpSec, walkedUntil, 0.1, "it walked for about the give-up time");
+            Assert.AreEqual(0f, m.transform.position.x, 1e-3f, "it never got anywhere");
+        }
+
+        [Test]
+        public void WalkingThatGetsSomewhere_IsNotGivenUp()
+        {
+            var m = Monster(true);
+            var player = new Vector3(10f, 0f, 0f);
+            for (double t = 0; t < 1.5; t += 0.02)
+            {
+                Vector3 before = m.transform.position;
+                m.Tick(t, player, player);
+                if (m.Chasing) m.NoteChaseStep((m.transform.position - before).magnitude, (m.transform.position - before).magnitude * 0.5f);
+            }
+            Assert.IsTrue(m.Chasing, "half the step is still progress");
+            Assert.Greater(m.transform.position.x, 3f);
+        }
+
+        [Test]
+        public void AfterGivingUp_ItWalksAgainOnceThePlayerHasMovedOffToANewSpot()
+        {
+            var m = Monster(true);
+            var player = new Vector3(10f, 0f, 0f);
+            double t = 0;
+            for (; t < 1.2; t += 0.02) TickBlocked(m, t, player);
+            Assert.IsFalse(m.Chasing, "it gave up");
+            player = new Vector3(14f, 0f, 0f);   // 4 m further: a new situation
+            m.Tick(t, player, player);
+            Assert.IsTrue(m.Chasing, "it tries walking again");
+        }
+
         [Test]
         public void WhileACompanionStands_ItHoldsItsGround()
         {

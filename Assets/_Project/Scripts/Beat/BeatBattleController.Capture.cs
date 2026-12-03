@@ -68,6 +68,7 @@ namespace BeatCatch.Beat
         private void BeginFinishRun(double now)
         {
             finishRun = true;
+            monster.EndBattle();   // the camera and the body were locked on the monster; the walk to the portal is free
             Groggy = false;
             MonsterHp = 0;
             MonsterHpShown = 0; MonsterHpLag = 0;

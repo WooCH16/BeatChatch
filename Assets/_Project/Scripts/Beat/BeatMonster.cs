@@ -32,6 +32,11 @@ namespace BeatCatch.Beat
         private bool charging;        // dashing along the lane (the body passes through the player)
         private bool chasing;         // walking toward the player until it is close enough
         private double lastTick = -1;
+        private float lastDt;
+        private float lastDist;
+        private float chaseBlockedSec;   // how long its walking steps have been getting nowhere
+        private bool gaveUp;             // the way to the player is blocked: it stopped walking and fights from here
+        private float gaveUpDist;        // how far the player was when it gave up
         private Vector3 chargeOrigin;
         private double chargeStart;
         private System.Func<Vector3, Vector3, float, float> laneProbe;
@@ -43,7 +48,29 @@ namespace BeatCatch.Beat
         // Set by the controller when no companion is left standing: the monster then walks to a player who has moved off.
         public bool ChasesPlayer { get; set; }
         public bool Attacking => attacking;
+        public bool Chasing => chasing;
         public bool Charging => charging;
+
+        // Walking straight at the player has no path finding. A step that got less than a quarter of the way it meant
+        // (the controller slid it against a wall, a bank, a rock) counts as blocked; after ChaseGiveUpSec of that the
+        // monster stops walking and attacks from where it stands, so a player behind an obstacle cannot shoot it for ever.
+        public const float ChaseGiveUpSec = 1f;
+        private const float GaveUpMovedM = 1.5f;   // the player moving this much farther or nearer is a new situation
+
+        public static bool IsBlocked(float intendedM, float movedM) => intendedM > 1e-4f && movedM < intendedM * 0.25f;
+
+        // The controller reports each walking step after it has run it through the obstacles.
+        public void NoteChaseStep(float intendedM, float movedM)
+        {
+            if (!chasing) return;
+            chaseBlockedSec = IsBlocked(intendedM, movedM) ? chaseBlockedSec + lastDt : 0f;
+            if (chaseBlockedSec >= ChaseGiveUpSec)
+            {
+                gaveUp = true;
+                gaveUpDist = lastDist;
+                chaseBlockedSec = 0f;
+            }
+        }
         // Charging: the body passes through the player instead of shoving it along.
         public bool PassesThrough => charging;
         // Where the monster holds its ground: its own position, or the spot a charge started from while it dashes. After the
@@ -88,12 +115,17 @@ namespace BeatCatch.Beat
             nextAttackAt = 1;
             facingLocked = false;
             chasing = false;
+            gaveUp = false;
+            chaseBlockedSec = 0f;
             lastTick = -1;
             effects.HideTelegraph();
             body.ShowRenderers(true);
         }
 
         public void StartBattle() => battleStarted = true;
+
+        // The hunt is over (the last capture): nothing is fought, so nothing is locked onto either.
+        public void EndBattle() => battleStarted = false;
 
         public void CancelAttack()
         {
@@ -109,6 +141,7 @@ namespace BeatCatch.Beat
             // Capped: the AI is not ticked while the monster is down, so the first gap after that can be long.
             float dt = lastTick < 0 ? 0f : Mathf.Min((float)(now - lastTick), 0.1f);
             lastTick = now;
+            lastDt = dt;
             if (!battleStarted) return;
             if (attacking)
             {
@@ -144,9 +177,12 @@ namespace BeatCatch.Beat
             // The monster holds its ground: it only turns to its prey and attacks once the prey is in range. With no
             // companion left it walks to a player who has moved off, and attacks again once it has stopped.
             float dist = DistFlat(transform.position, preyPos);
+            lastDist = dist;
             FaceTowards(preyPos);
-            if (ChasesPlayer && !AttacksHeld) chasing = NextChasing(chasing, dist, cfg.MonsterStartRangeM, cfg.MonsterChaseStopM);
+            if (gaveUp && (dist <= cfg.MonsterStartRangeM || Mathf.Abs(dist - gaveUpDist) > GaveUpMovedM)) gaveUp = false;
+            if (ChasesPlayer && !AttacksHeld && !gaveUp) chasing = NextChasing(chasing, dist, cfg.MonsterStartRangeM, cfg.MonsterChaseStopM);
             else chasing = false;
+            if (!chasing) chaseBlockedSec = 0f;
             if (chasing)
             {
                 Vector3 to = Flat(preyPos - transform.position);
@@ -158,7 +194,7 @@ namespace BeatCatch.Beat
 
             // Attacks sit on the measure grid so the player can read the telegraph and answer with a defend command.
             int beatIdx = (int)System.Math.Floor((now - cfg.OffsetSec) / cfg.BeatSec);
-            if (!AttacksHeld && dist <= cfg.MonsterStartRangeM && now >= nextAttackAt && dist > 0f && BeatLogic.CanStartMonsterAttack(beatIdx))
+            if (!AttacksHeld && (dist <= cfg.MonsterStartRangeM || gaveUp) && now >= nextAttackAt && dist > 0f && BeatLogic.CanStartMonsterAttack(beatIdx))
                 BeginAttack(now, AimTarget(nextKind, preyPos, playerPos), beatIdx);
         }
 

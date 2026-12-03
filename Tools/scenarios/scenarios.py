@@ -28,13 +28,14 @@ from pathlib import Path
 SCRIPT_ROOTS = ["Assets/_Project/Scripts", "Assets/_Project/Editor"]
 TEST_ROOT = "Assets/_Project/Tests"
 ASSET_ROOTS = ["Assets/_Project/Data", "Assets/_Project/Animations", "Assets/_Project/Scenes",
-               "Assets/_Project/Art/Animals", "Assets/_Project/Art/Player"]
+               "Assets/_Project/Art/Animals", "Assets/_Project/Art/Player", "Assets/_Project/Art/Map"]
 ASSET_API = re.compile(r"AssetDatabase|OpenScene|LoadAssetAtPath|FindAssets")
 TOKEN = re.compile(r"[A-Za-z_]\w*")
 ASSET_LITERAL = re.compile(r'"(Assets/[^"]+)"')
 # Comments and string/char literals; strings come first in the alternation so a // inside a string is not a comment.
 NOT_CODE = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|//[^\n]*|/\*.*?\*/', re.S)
 CLASS = re.compile(r"\bclass\s+(\w+)")
+DECLARED = re.compile(r"\b(?:class|struct|enum|interface|record)\s+(\w+)")
 NAMESPACE = re.compile(r"\bnamespace\s+([\w.]+)")
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = Path(__file__).resolve().parent / "scenarios.json"
@@ -50,7 +51,7 @@ def read(p):
 
 
 def expand(root, spec):
-    """Files a watch entry stands for: a file, a folder (all its files) or a glob; .meta files never count."""
+    """Files a watch entry stands for: a file, a folder (all its files) or a glob; script .meta files never count."""
     found = []
     if any(c in spec for c in "*?["):
         found = [p for p in root.glob(spec) if p.is_file()]
@@ -60,7 +61,10 @@ def expand(root, spec):
             found = [q for q in p.rglob("*") if q.is_file()]
         elif p.is_file():
             found = [p]
-    return [p for p in found if p.suffix != ".meta"]
+    # A script's .meta is only Unity bookkeeping; an asset's .meta holds its import settings, so it counts (and an asset
+    # named directly brings its own .meta along).
+    found += [p.with_name(p.name + ".meta") for p in found if (p.with_name(p.name + ".meta")).is_file()]
+    return [p for p in dict.fromkeys(found) if not p.name.endswith(".cs.meta")]
 
 
 class Sources:
@@ -72,7 +76,11 @@ class Sources:
         self._tokens = {}
         for r in SCRIPT_ROOTS:
             for p in sorted((root / r).rglob("*.cs")):
-                self.types.setdefault(p.name.split(".")[0], []).append(p)
+                # A type is found by its file name (partial classes: BeatX.Part.cs is BeatX) and by every type the file
+                # declares (BeatCommandRunner.cs also declares CommandKind and BeatTiming).
+                names = {p.name.split(".")[0], *DECLARED.findall(NOT_CODE.sub(" ", read(p)))}
+                for n in names:
+                    self.types.setdefault(n, []).append(p)
 
     def tokens(self, p):
         """Identifiers the code uses; comments and string contents do not count (a type named only there is no dependency)."""
@@ -112,7 +120,7 @@ def test_scenarios(root, sources):
             for r in ASSET_ROOTS:
                 watched.update(expand(root, r))
         out.append({"id": "edit:" + m.group(1), "kind": "edit", "full_name": (ns.group(1) + "." if ns else "") + m.group(1),
-                    "watches": sorted(rel(root, f) for f in watched if f.suffix != ".meta")})
+                    "watches": sorted(rel(root, f) for f in watched)})
     return out
 
 
@@ -138,7 +146,7 @@ def play_scenarios(root, manifest):
         for entry in entries:
             s = {k: fill(v, entry) for k, v in spec.items() if k != "each"}
             files = set(expand(root, s["harness"]))
-            for w in s.get("watches", []):
+            for w in [*manifest.get("common_watches", []), *s.get("watches", [])]:
                 files.update(expand(root, w))
             out.append({"id": s["id"], "kind": "play", "harness": s["harness"], "params": s.get("params", {}),
                         "expect": s.get("expect", ""), "log_tag": s.get("log_tag", ""), "notes": s.get("notes", ""),
@@ -193,7 +201,9 @@ def status(root, found, cache):
             continue
         # A file the scenario no longer watches cannot have changed its result (dropping a reference changes the file
         # that held it); one it newly watches is unknown, so it counts.
-        changed = sorted(f for f in now if now[f] != before.get(f))
+        # A file that was watched and is gone from disk did change (deleted); the watch list itself shrinking does not.
+        changed = sorted({f for f in now if now[f] != before.get(f)} |
+                         {f for f in before if f not in now and not (root / f).exists()})
         result.append((s, "stale" if changed else "fresh", changed))
     return result
 

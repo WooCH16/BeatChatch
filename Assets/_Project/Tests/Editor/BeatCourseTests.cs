@@ -60,6 +60,25 @@ namespace BeatCatch.Tests.Editor
             Assert.AreEqual(1, BeatCourse.NearestIndex(Vector3.zero, spots, new[] { true, false }, 0, 100f));
         }
 
+        // A captured animal comes back at its own site once its time is up, but never in front of the player.
+        [Test]
+        public void CanRespawn_NeedsTheTimeToBeUp()
+        {
+            var far = new Vector3(0f, 0f, 50f);
+            Assert.IsFalse(BeatCourse.CanRespawn(59.9, 60.0, Vector3.zero, far, 12f), "0.1 s early");
+            Assert.IsTrue(BeatCourse.CanRespawn(60.0, 60.0, Vector3.zero, far, 12f), "exactly on time");
+            Assert.IsTrue(BeatCourse.CanRespawn(200.0, 60.0, Vector3.zero, far, 12f), "late is fine");
+        }
+
+        [Test]
+        public void CanRespawn_WaitsWhileThePlayerStandsNearTheSite_ByFlatDistance()
+        {
+            var site = new Vector3(0f, 0f, 10f);
+            Assert.IsFalse(BeatCourse.CanRespawn(100.0, 60.0, Vector3.zero, site, 12f), "10 m away is too close");
+            Assert.IsTrue(BeatCourse.CanRespawn(100.0, 60.0, Vector3.zero, new Vector3(0f, 0f, 12f), 12f), "12 m is clear enough");
+            Assert.IsFalse(BeatCourse.CanRespawn(100.0, 60.0, Vector3.zero, new Vector3(0f, 40f, 5f), 12f), "the height does not count");
+        }
+
         [Test]
         public void SiteIndex_WrapsAroundTheList()
         {

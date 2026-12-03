@@ -48,12 +48,16 @@ namespace BeatCatch.Beat
                 // A capture does not end the run: register it and bring in the next wild monster.
                 LastCaptured = CurrentDef;
                 BeatPokedex.Register(CurrentDef.Id);
-                bool joined = !companionIds.Contains(CurrentDef.Id);
-                AddCompanion(roster[Array.FindIndex(roster, s => s.Def == CurrentDef)]);
-                ShowToast(joined ? $"포획 성공! {CurrentDef.DisplayName} 동료 합류" : $"포획 성공! {CurrentDef.DisplayName} 도감 등록", now);
+                // It joins the party when there is a free slot, otherwise it waits in the box.
+                OwnedMonster owned = box.Add(CurrentDef.Id, CurrentDef.CompanionHp);
+                string fate = owned == null ? "도감 등록 (보관함이 가득 참)"
+                    : box.SlotOf(owned) >= 0 ? "동료 합류" : "보관함에 보관";
+                ShowToast($"포획 성공! {CurrentDef.DisplayName} {fate}", now);
                 monster.CancelAttack();
-                monstersCaptured++;
+                if (capturedSpecies.Add(CurrentDef.Id)) monstersCaptured++;
+                quest.SetCaptured(monstersCaptured);
                 gone[currentIndex] = true;   // out of the arena (its object is switched off when the next one is put on the field)
+                respawnAt[currentIndex] = now + respawnSec;
                 if (BeatLogic.ShouldStartFinishRun(monstersCaptured, monstersBeforeFinish)) BeginFinishRun(now);
                 else NextWildMonster(now);
                 return;
@@ -64,7 +68,8 @@ namespace BeatCatch.Beat
             ShowToast("포획 실패! 다시 던지세요", now);
         }
 
-        // The last capture ends the hunt: no more wild monsters, and the (hidden) monster body stands at the portal.
+        // The last capture ends the hunt: no more wild monsters, and the (hidden) monster body stands at the portal. The
+        // player goes back to the guide at the camp, who opens the portal (the quest, BeatBattleController.Quest.cs).
         private void BeginFinishRun(double now)
         {
             finishRun = true;
@@ -78,7 +83,7 @@ namespace BeatCatch.Beat
             ReviveParty();
             monsterBody.ShowRenderers(false);
             monsterT.position = portal;
-            ShowToast("포털로 가세요! (왼쪽 위 화살표)", now);
+            ShowToast("퀘스트 완료! 야영지의 길잡이에게 보고하세요", now);
         }
 
         private void EnterWin(double now)

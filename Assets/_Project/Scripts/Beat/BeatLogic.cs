@@ -39,6 +39,15 @@ namespace BeatCatch.Beat
             return m < 0 ? m + MeasureBeats : m;
         }
 
+        // The beat grid on screen: the beat of the measure (0-7) nearest to time `t`, and how strongly it is struck right
+        // now: 1 on the beat itself, 0 half a beat away (where the next beat takes over).
+        public static int CellAt(double t, double bpm, double offsetSec, out float pulse)
+        {
+            Beat beat = NearestBeat(t, bpm, offsetSec);
+            pulse = (float)Math.Max(0.0, 1.0 - Math.Abs(t - beat.Time) / (BeatSec(bpm) / 2.0));
+            return MeasureBeat(beat.Index);
+        }
+
         // The game's call drums the first four beats of the measure.
         public static bool IsCallBeat(int beatIndex) => MeasureBeat(beatIndex) < CommandLength;
 

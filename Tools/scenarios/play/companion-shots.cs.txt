@@ -11,7 +11,6 @@ var playerT = (UnityEngine.Transform)T.GetField("playerT", bf).GetValue(game);
 var monsterF = T.GetField("monster", bf);
 var hpF = T.GetField("<MonsterHp>k__BackingField", bf); var phF = T.GetField("<PlayerHp>k__BackingField", bf);
 var roster = (System.Array)T.GetField("roster", bf).GetValue(game);
-var add = T.GetMethod("AddCompanion", bf);
 var compsF = T.GetField("companions", bf);
 var runner = T.GetField("runner", bf).GetValue(game);
 var modeF = runner.GetType().GetField("<Mode>k__BackingField", bf);
@@ -31,8 +30,10 @@ h = () => {
   case 0:
     if (frame == 3) UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.Enter));
     if (frame == 6) UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+    if (game.Started && game.DialogueOpen) game.SkipDialogue();   // the guide's opening words stop the game
     if (frame > 20 && game.Started) {
-      for (int i = 0; i < roster.Length; i++) add.Invoke(game, new object[] { roster.GetValue(i) });
+      // one of every species joins the party (the starter rabbit is already there; the box holds five at most)
+      for (int i = 0; i < roster.Length; i++) { var d = game.Defs[i]; bool owned = false; foreach (var o in game.Box.Stored) if (o.SpeciesId == d.Id) owned = true; if (!owned) game.Box.Add(d.Id, d.CompanionHp); }
       foreach (BeatCatch.Beat.BeatCompanion c in (System.Collections.IEnumerable)compsF.GetValue(game)) comps.Add(c);
       wasPending = new bool[comps.Count];
       var p = body.transform.position; playerT.position = new UnityEngine.Vector3(p.x, playerT.position.y, p.z - 6f); camF.Face(p - playerT.position);

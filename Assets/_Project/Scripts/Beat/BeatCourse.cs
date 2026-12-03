@@ -68,6 +68,11 @@ namespace BeatCatch.Beat
             return BeatMonster.DistFlat(from, spots[current]) - bestDist > stickyM ? best : current;
         }
 
+        // A captured animal comes back at its own site once its time is up (`readyAt`, on the game clock), but not while the
+        // player stands within `clearM` of the site (flat distance): it never pops up in front of them.
+        public static bool CanRespawn(double now, double readyAt, Vector3 player, Vector3 site, float clearM) =>
+            now >= readyAt && BeatMonster.DistFlat(player, site) >= clearM;
+
         // Which way `to` lies from `from` as the camera sees it (`forward` is where it looks): one of eight arrows, or a dot
         // when the two are on top of each other. Heights do not count.
         public static string Arrow(Vector3 from, Vector3 to, Vector3 forward)

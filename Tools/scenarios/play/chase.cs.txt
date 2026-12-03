@@ -27,6 +27,7 @@ h = () => {
   case 0:
     if (frame == 3) UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.Enter));
     if (frame == 6) UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+    if (game.Started && game.DialogueOpen) game.SkipDialogue();   // the guide's opening words stop the game
     if (frame > 6 && game.Started) { var p = body.transform.position; playerFix = new UnityEngine.Vector3(p.x, playerT.position.y, p.z - 9f); playerT.position = playerFix; camF.Face(p - playerT.position); phase = 1; phaseT = t; }
     break;
   case 1: if (t - phaseT > 0.5) { UnityEngine.InputSystem.InputSystem.QueueStateEvent(ms, new UnityEngine.InputSystem.LowLevel.MouseState().WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left)); rel = 3; phase = 2; phaseT = t; } break;

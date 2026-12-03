@@ -6,31 +6,61 @@ namespace BeatCatch.Beat
     // Companions: joining, formation, their own swings, being hit, and reviving.
     public sealed partial class BeatBattleController
     {
+        // The player's box (the animals they own and the five in the party) lives as long as the session, not the run.
+        private readonly BeatMonsterBox box = new();
+        public BeatMonsterBox Box => box;
+
         // A copy of that species' roster body joins the party; the wild-monster AI is stripped from it.
-        private void AddCompanion(MonsterSlot source)
+        private BeatCompanion SpawnCompanion(OwnedMonster owned)
         {
+            var source = Array.Find(roster, s => s.Def.Id == owned.SpeciesId);
+            if (source == null) { Debug.LogError($"Beat: '{owned.SpeciesId}' is not in the roster", this); return null; }
             var def = source.Def;
-            if (!companionIds.Add(def.Id)) return;
             var go = Instantiate(source.Body.gameObject, transform);
             Destroy(go.GetComponent<BeatMonster>());
-            go.name = "Companion_" + def.Id;
+            go.name = $"Companion_{def.Id}_{owned.Id}";
             go.SetActive(true);
             go.transform.localScale = Vector3.one * def.Scale * companionScale;
             go.transform.SetPositionAndRotation(FormationSlot(companions.Count), playerT.rotation);
             var body = go.GetComponent<BeatCharacter>();
             body.ShowRenderers(true);
             Settle(body, float.PositiveInfinity);
-            companions.Add(new BeatCompanion(body, def, UnityEngine.Random.Range(0f, MaxCompanionJitterSec)));
+            return new BeatCompanion(body, def, UnityEngine.Random.Range(0f, MaxCompanionJitterSec), owned);
         }
 
-        // Every run starts with these animals at the player's side; they count as known in the dex, not as captures.
+        // The bodies beside the player are the box's party, in slot order: those leaving are removed, those joining
+        // are made, and the ones that stay keep their body (and so their place, their swing schedule and their HP).
+        private void SyncCompanions()
+        {
+            if (roster == null || playerT == null) return;
+            var kept = new System.Collections.Generic.List<BeatCompanion>(BeatMonsterBox.PartySize);
+            for (int slot = 0; slot < BeatMonsterBox.PartySize; slot++)
+            {
+                OwnedMonster owned = box.PartyAt(slot);
+                if (owned == null) continue;
+                BeatCompanion unit = companions.Find(u => u.Owned == owned) ?? SpawnCompanion(owned);
+                if (unit != null) kept.Add(unit);
+            }
+            foreach (var u in companions)
+            {
+                if (kept.Contains(u)) continue;
+                if (u == preyUnit) preyUnit = null;
+                if (u.Body != null) Destroy(u.Body.gameObject);
+            }
+            companions.Clear();
+            companions.AddRange(kept);
+        }
+
+        // Every run starts with these animals at the player's side when the box is empty (the first run); later runs
+        // start with the party the player left. They count as known in the dex, not as captures.
         private void AddStarterCompanions()
         {
+            if (box.Stored.Count > 0) return;
             foreach (var id in starterIds)
             {
                 var slot = Array.Find(roster, s => s.Def.Id == id);
                 if (slot == null) { Debug.LogError($"Beat: starter '{id}' is not in the roster", this); continue; }
-                AddCompanion(slot);
+                box.Add(id, slot.Def.CompanionHp);
                 BeatPokedex.Register(id);
             }
         }
@@ -46,7 +76,6 @@ namespace BeatCatch.Beat
         {
             foreach (var u in companions) if (u.Body != null) Destroy(u.Body.gameObject);
             companions.Clear();
-            companionIds.Clear();
         }
 
         // The next wild monster arrives and the fallen get back on their feet with full HP.

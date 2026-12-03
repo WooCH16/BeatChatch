@@ -6,19 +6,20 @@ namespace BeatCatch.Beat
     // the battle controller moves it and resolves its hits (design: units act independently, on the beat).
     public sealed class BeatCompanion
     {
-        public BeatCompanion(BeatCharacter body, BeatMonsterDef def, float jitterSec)
+        // `owned` is the individual in the player's box this body stands for: its HP lives there, so it outlasts the body.
+        public BeatCompanion(BeatCharacter body, BeatMonsterDef def, float jitterSec, OwnedMonster owned = null)
         {
             Body = body;
             Def = def;
-            MaxHp = Mathf.Max(1, def.CompanionHp);
-            Hp = MaxHp;
+            Owned = owned ?? new OwnedMonster(0, def.Id, def.CompanionHp);
             JitterSec = jitterSec;
         }
 
         public BeatCharacter Body { get; }
         public BeatMonsterDef Def { get; }
-        public int MaxHp { get; }
-        public int Hp { get; set; }
+        public OwnedMonster Owned { get; }
+        public int MaxHp => Owned.MaxHp;
+        public int Hp { get => Owned.Hp; set => Owned.Hp = value; }
         public bool Down => Hp <= 0;
         public Vector3 Position => Body.transform.position;
 

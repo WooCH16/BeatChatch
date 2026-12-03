@@ -23,6 +23,9 @@ namespace BeatCatch.Beat
         // Left click or the gamepad's right trigger: the shot that opens a fight (the capture ball is Throw, E). Built here
         // like skipTutorial.
         private readonly InputAction fire = new("Fire", InputActionType.Button);
+        // Talks to the guide at the camp and turns the pages of what they say: F, or pressing the right stick. Built here
+        // like the two above.
+        private readonly InputAction interact = new("Interact", InputActionType.Button);
 
         public BeatInput()
         {
@@ -39,10 +42,12 @@ namespace BeatCatch.Beat
             skipTutorial.AddBinding("<Gamepad>/leftShoulder");
             fire.AddBinding("<Mouse>/leftButton");
             fire.AddBinding("<Gamepad>/rightTrigger");
+            interact.AddBinding("<Keyboard>/f");
+            interact.AddBinding("<Gamepad>/rightStickPress");
         }
 
-        public void Enable() { actions.Beat.Enable(); skipTutorial.Enable(); fire.Enable(); }
-        public void Disable() { actions.Beat.Disable(); skipTutorial.Disable(); fire.Disable(); }
+        public void Enable() { actions.Beat.Enable(); skipTutorial.Enable(); fire.Enable(); interact.Enable(); }
+        public void Disable() { actions.Beat.Disable(); skipTutorial.Disable(); fire.Disable(); interact.Disable(); }
 
         // The command key (0..3 = left, up, right, down) pressed since the last EndFrame, or -1; `inputTime` is its
         // event time on the InputState clock.
@@ -63,6 +68,7 @@ namespace BeatCatch.Beat
         public bool Title => actions.Beat.Title.WasPressedThisFrame();
         public bool StartGame => actions.Beat.StartGame.WasPressedThisFrame();
         public bool SkipTutorial => skipTutorial.WasPressedThisFrame();
+        public bool Interact => interact.WasPressedThisFrame();
 
         // WASD or the left stick: x = sideways (A/D), y = forward / back along the camera (W/S). Shift held runs.
         public Vector2 Move => actions.Beat.Move.ReadValue<Vector2>();
@@ -78,6 +84,7 @@ namespace BeatCatch.Beat
             actions.Dispose();
             skipTutorial.Dispose();
             fire.Dispose();
+            interact.Dispose();
         }
     }
 }

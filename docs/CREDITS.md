@@ -53,6 +53,13 @@
 - 출처: 사용자가 Antigravity(Gemini)로 생성해 제공한 이미지 `beatchatch_titlescreen_3d_1795615005563.jpg`. 제3자 에셋이 아니며 CC0 라이선스 대상이 아닙니다.
 - 사용: 메인 화면 배경. 그림 가운데의 빈 버튼 판 위에 코드가 "게임 시작" 글자를 그립니다.
 
+## 1-3. 파티 창 그림
+
+- 파일: `Assets/_Project/Resources/UI/PartyWindow/` (패널 3장, 파티 카드 2장, 보관함 칸 2장, 번호 배지, 미리보기 틀, 검·과녁 아이콘, 장식 별 — PNG 12장)
+- 출처: 사용자가 제공한 이미지 `inventory.png`를 겹치는 층으로 잘라내고, 그림에 박혀 있던 글자와 장면 배경을 지워 만든 것. 제3자 에셋이 아니며 CC0 라이선스 대상이 아닙니다. 위쪽 탭 줄은 그림을 쓰지 않고 코드가 그립니다.
+- 사용: Tab으로 여는 "보유 몬스터" 창(`BeatPartyWindow`). 글자·HP 바·몬스터 그림은 코드가 얹습니다.
+- 몬스터 초상: `Assets/_Project/Resources/UI/Monsters/` 의 PNG 5장은 메뉴 `BeatCatch → Beat Melee → Bake Monster Icons`가 몬스터 모델(1-2)을 찍어 만든 것입니다.
+
 ## 2. 명중 이펙트 스프라이트
 
 - `Assets/ThirdParty/Kenney/slash01.png`

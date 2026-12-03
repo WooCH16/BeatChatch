@@ -90,6 +90,35 @@ namespace BeatCatch.Tests.Editor
             Assert.AreEqual(0, BeatLogic.MeasureBeat(-8));
         }
 
+        // The beat grid on screen: which beat of the measure is lit (the one nearest the clock) and how strongly it is
+        // struck: 1 on the beat itself, 0 half a beat away. 120 BPM = 0.5 s per beat, offset 0.1 s.
+        [Test]
+        public void CellAt_OnTheBeat_IsThatBeatOfTheMeasure_AtFullStrength()
+        {
+            int cell = BeatLogic.CellAt(0.1 + 4 * 0.5, 120, 0.1, out float pulse);
+            Assert.AreEqual(4, cell);
+            Assert.AreEqual(1f, pulse, 1e-4f);
+            Assert.AreEqual(3, BeatLogic.CellAt(0.1 + 11 * 0.5, 120, 0.1, out _), "beat 11 is beat 3 of the next measure");
+        }
+
+        [Test]
+        public void CellAt_FadesWithTheDistanceFromTheBeat_AndMovesOnAtTheMidpoint()
+        {
+            int cell = BeatLogic.CellAt(0.1 + 4 * 0.5 + 0.1, 120, 0.1, out float pulse);   // 0.1 s late of 0.25 s
+            Assert.AreEqual(4, cell);
+            Assert.AreEqual(0.6f, pulse, 1e-4f);
+            Assert.AreEqual(4, BeatLogic.CellAt(0.1 + 4 * 0.5 - 0.24, 120, 0.1, out float early), "still beat 4, a little early");
+            Assert.AreEqual(0.04f, early, 1e-3f);
+            Assert.AreEqual(5, BeatLogic.CellAt(0.1 + 4 * 0.5 + 0.26, 120, 0.1, out _), "past the midpoint it is beat 5");
+        }
+
+        [Test]
+        public void CellAt_WorksInTheLeadIn_BeforeBeatZero()
+        {
+            Assert.AreEqual(7, BeatLogic.CellAt(0.1 - 0.5, 120, 0.1, out float pulse));   // beat -1
+            Assert.AreEqual(1f, pulse, 1e-4f);
+        }
+
         [Test]
         public void IsCallBeat_FirstFourBeatsOfTheMeasureOnly()
         {

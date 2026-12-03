@@ -20,10 +20,15 @@ namespace BeatCatch.Beat
         // The animals standing in the arena, weakest first. They all wait at their own sites at once; the one nearest the
         // player is the monster on the field (monsterBody, monster, monsterT) until a fight has been opened with it.
         [SerializeField] private MonsterSlot[] roster;
-        private bool[] gone;          // captured: no longer in the arena
+        private bool[] gone;          // captured: no longer in the arena (until it comes back, see TickRespawns)
+        private double[] respawnAt;   // game-clock time from which a gone animal may come back
         private Vector3[] spots;      // where the animals stand now (scratch for NearestMonster)
         private int currentIndex;
         private const float SwitchMarginM = 1f;   // another animal must be this much nearer before the field switches to it
+        // A captured animal stands at its site again this long after the capture (game clock, so a pause does not count)...
+        [SerializeField] private float respawnSec = 60f;
+        // ...unless the player is closer than this to the site: it waits until they have walked away.
+        private const float RespawnClearM = 12f;
         private BeatCharacter monsterBody;
         [SerializeField] private BeatMonster monster;
         [SerializeField] private BeatEffects effects;
@@ -42,9 +47,11 @@ namespace BeatCatch.Beat
         // The animals every run starts with (ids of roster species): the rabbit, so the tutorial has an animal to command.
         [SerializeField] private string[] starterIds = { "rabbit" };
         private const float MaxCompanionJitterSec = 0.2f;   // each companion lags the beat by up to this much
-        // The run: capture this many monsters, then walk to the portal to clear it.
+        // The run: capture this many different species, then walk to the portal to clear it. A species caught again (it comes
+        // back after a while) fills the box but does not count twice.
         [SerializeField] private int monstersBeforeFinish = 5;
         private int monstersCaptured;
+        private readonly HashSet<string> capturedSpecies = new();
         private bool finishRun;
 
         // The places of the field, written by BeatMeleeSetup (Build Island) from the map's Spawn_* markers: where the player
@@ -64,7 +71,6 @@ namespace BeatCatch.Beat
         // Captured monsters follow the player (one per species). Each one has its own HP and swing schedule and, in attack
         // mode, walks up to the monster to its own reach and hits it by itself.
         private readonly List<BeatCompanion> companions = new();
-        private readonly HashSet<string> companionIds = new();
         public int CompanionCount => companions.Count;
         public bool FinishRun => finishRun;
         public int MonstersCaptured => monstersCaptured;
@@ -172,6 +178,7 @@ namespace BeatCatch.Beat
             capture = new BeatCapture(config.BallFlightSec, config.BallCooldownSec);
             input = new BeatInput();
             playerT = playerBody.transform;
+            box.Changed += SyncCompanions;
             playerBody.AnimEvent += OnPlayerAnimEvent;
             playerBody.AddHitEvent("shoot", PlayerShotHitSec, "playerShot");
             foreach (var s in roster)
@@ -190,6 +197,7 @@ namespace BeatCatch.Beat
                 s.Ai.SetLaneProbe((origin, dir, max) => WalkGrid.OpenLength(origin, dir, max, body.BodyRadiusM));
             }
             gone = new bool[roster.Length];
+            respawnAt = new double[roster.Length];
             spots = new Vector3[roster.Length];
             var siteNames = new string[encounterSites.Length];
             for (int i = 0; i < siteNames.Length; i++) siteNames[i] = i < encounterSiteNames.Length ? encounterSiteNames[i] : "";
@@ -197,6 +205,9 @@ namespace BeatCatch.Beat
             if (encounterSites.Length < roster.Length)
                 Debug.LogWarning($"Beat: {roster.Length} animals but only {encounterSites.Length} sites; some will share a site.", this);
             SelectMonster(0);
+            quest = new BeatQuest(monstersBeforeFinish);
+            SpawnGuide();
+            InitPortalGlow();
             hud.Init(this);
             ResetFight();
         }
@@ -214,6 +225,7 @@ namespace BeatCatch.Beat
         private void OnDestroy()
         {
             input?.Dispose();
+            if (portalMat != null) Destroy(portalMat);
             if (playerBody != null) playerBody.AnimEvent -= OnPlayerAnimEvent;
             if (roster != null)
                 foreach (var s in roster)
@@ -230,11 +242,23 @@ namespace BeatCatch.Beat
             int key = input.TakeCommand(out double keyInputTime);
             Vector2 look = input.LookDelta;
 
-            // R is a command key now, so returning to the start screen moved to Tab.
-            if (input.Title && Started)
+            // The party cannot be rearranged while a fight is open.
+            box.Locked = FightOpen;
+
+            // While the guide talks nothing else is read: the pages turn with Enter / Space / F (or the buttons).
+            if (Started && DialogueOpen)
             {
-                ShowTitle();
+                UpdateCamera(Vector2.zero);   // the view stays on the camp (the mouse does not turn it meanwhile)
+                if (input.StartGame || input.Interact) AdvanceDialogue();
                 return;
+            }
+
+            // Tab opens the party window while playing; on the result screen it still returns to the start screen
+            // (R is a command key, so the start screen has no letter key).
+            if (input.Title && Started && !opening)
+            {
+                if (CurrentPhase != Phase.Play) { ShowTitle(); return; }
+                hud.TogglePartyWindow();
             }
             if (!Started)
             {
@@ -242,8 +266,12 @@ namespace BeatCatch.Beat
                 if (input.StartGame) StartFight();
                 return;
             }
-            if (input.Dex) hud.ToggleDex();
-            if (input.Pause) TogglePause();
+            if (input.Dex && !opening)
+            {
+                if (hud.PartyWindowOpen) hud.TogglePartyWindow();   // ESC closes the window it is in
+                else hud.ToggleDex();
+            }
+            if (input.Pause && !hud.PartyWindowOpen && !opening) TogglePause();
             if (Paused) return;
 
             float dt = Time.deltaTime;
@@ -258,9 +286,14 @@ namespace BeatCatch.Beat
 
             if (input.SkipTutorial) tutorial.Skip();
             monster.AttacksHeld = !tutorial.MonsterMayAttack;
+            // The portal is waking up: the player watches (the camera is the scene's, see ApplyOpeningCamera).
+            if (opening) { TickOpening(dt); TickCommon(now, dt); return; }
             TickMove(dt);
             TickRetreat(now, dt);
-            if (finishRun && BeatLogic.HasReached(playerT.position, portal, BeatCourse.PortalReachM)) { EnterWin(now); return; }
+            TickGuide(dt);
+            // The portal only takes the player in once it has been opened (the report to the guide).
+            if (finishRun && quest.PortalOpen && BeatLogic.HasReached(playerT.position, portal, BeatCourse.PortalReachM)) { EnterWin(now); return; }
+            TickRespawns(now);
             if (!finishRun && !monster.BattleStarted && !Groggy) FocusNearestMonster();
             if (input.Fire) TryOpenFire(now);
             if (monster.BattleStarted) tutorial.BattleStarted();
@@ -314,11 +347,16 @@ namespace BeatCatch.Beat
         // A fight is open from the click that starts it, through the groggy moment, until the capture: camera and body stay on the monster.
         private bool FightOpen => Started && monster != null && monster.BattleStarted;
 
+        // The beat grid is on screen while a fight is on and the player can type (not while the monster is down).
+        public bool BeatGridVisible => FightOpen && CurrentPhase == Phase.Play && !Groggy && !finishRun;
+        public double BeatClockNow => clock.Now;
+
         private void UpdateCamera(Vector2 look)
         {
             if (battleCamera == null) return;
             Vector3? lockOn = FightOpen ? monsterT.position : null;
             followCam.Apply(battleCamera.transform, playerT.position, look, MouseSens, lockOn);
+            if (opening) ApplyOpeningCamera();
         }
 
         // Hit feel: the player's blow landing shakes the camera this long (companions' blows do not shake it).

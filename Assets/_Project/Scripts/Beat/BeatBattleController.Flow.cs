@@ -18,8 +18,9 @@ namespace BeatCatch.Beat
         public void StartFight()
         {
             LastCaptured = null;
-            // Each new run shows the tutorial again until it has been finished or skipped once.
-            tutorial = new BeatTutorial(active: PlayerPrefs.GetInt(TutorialSeenKey, 0) == 0);
+            // For now every new run shows the tutorial. (Showing it only until it has been finished or skipped once is
+            // `active: PlayerPrefs.GetInt(TutorialSeenKey, 0) == 0`; the key is still written below.)
+            tutorial = new BeatTutorial(active: true);
             tutorial.Completed += () => { PlayerPrefs.SetInt(TutorialSeenKey, 1); PlayerPrefs.Save(); };
             ResetFight();
             Started = true;
@@ -28,6 +29,7 @@ namespace BeatCatch.Beat
             metronome.Begin(clock, (float)config.BeatSec, config.OffsetSec);
             SetCursor(false);
             battleCamera.enabled = true;
+            OpenIntroDialogue();   // the guide at the camp gives the quest before anything else happens
         }
 
         public void TogglePause()
@@ -66,6 +68,7 @@ namespace BeatCatch.Beat
             runner.Reset();
             finishRun = false;
             monstersCaptured = 0;
+            capturedSpecies.Clear();
             attackUntil = -1;
             shotPending = false;
             swingBeat = 0;   // the clock restarts with the fight
@@ -83,6 +86,7 @@ namespace BeatCatch.Beat
             // nearest is on the field first (and the camera opens on it).
             playerT.SetPositionAndRotation(playerStart, Quaternion.identity);
             Array.Clear(gone, 0, gone.Length);
+            Array.Clear(respawnAt, 0, respawnAt.Length);
             for (int i = 0; i < roster.Length; i++)
             {
                 roster[i].Body.gameObject.SetActive(true);
@@ -93,11 +97,14 @@ namespace BeatCatch.Beat
             }
             SelectMonster(NearestMonster(-1));
             Vector3 first = monsterT.position;
+            ResetQuest(first);
             playerT.rotation = Facing(playerStart, first);
             followCam.Face(first - playerStart);   // the camera opens on it; from here on it is the player's to turn
             ClearCompanions();
             preyUnit = null;
             AddStarterCompanions();
+            box.HealAll();        // a new run starts with everyone they own on their feet
+            SyncCompanions();
             playerBody.ShowRenderers(true);
             playerBody.ResetPose();   // after a defeat the player is still in the Death state
             playerBody.SetMoving(false);
@@ -115,6 +122,24 @@ namespace BeatCatch.Beat
             int next = NearestMonster(currentIndex);
             if (next < 0) { BeginFinishRun(now); return; }
             SelectMonster(next);
+        }
+
+        // A captured animal stands at its own site again once its time is up and the player is not near it. Nothing comes
+        // back while a fight is open (resetting it would hide the fight's gauge) or once the hunt is over.
+        private void TickRespawns(double now)
+        {
+            if (finishRun || Groggy || ballActive || monster.BattleStarted) return;
+            for (int i = 0; i < roster.Length; i++)
+            {
+                if (!gone[i] || !BeatCourse.CanRespawn(now, respawnAt[i], playerT.position, SiteAt(i), RespawnClearM)) continue;
+                gone[i] = false;
+                var body = roster[i].Body;
+                body.gameObject.SetActive(true);
+                roster[i].Ai.ResetFight();   // also shows its renderers again
+                body.ResetPose();
+                PlaceMonsterAt(body.transform, SiteAt(i));
+                Settle(body, float.PositiveInfinity);
+            }
         }
 
         // While nobody has been shot at, the animal the player stands nearest to is the one on the field: the one in range

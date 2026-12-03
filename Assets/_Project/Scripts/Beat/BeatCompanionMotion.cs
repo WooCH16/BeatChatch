@@ -13,6 +13,7 @@ namespace BeatCatch.Beat
         public const float ArriveM = 0.6f;         // following ends this close to the slot
         public const float WanderM = 1.0f;         // idle strolls stay this close to the resting place
         public const float BackOffDistanceM = 0.6f;
+        public const float TeleportM = 10f;        // further from the player than this, a unit that follows is brought to their side
         private const float FollowGain = 2.5f;     // speed per metre of gap: a walking player is trailed without stopping
         private const float MinFollowMps = 1.5f;
         private const float WanderMps = 1.2f;
@@ -122,6 +123,9 @@ namespace BeatCatch.Beat
             double stepIn = (nextSwingStart - now) / BackOffStepSec;
             return BackOffDistanceM * Mathf.Clamp01((float)Math.Min(stepOut, stepIn));
         }
+
+        // Left so far behind (flat distance) that it is stuck rather than slow: nothing outruns the player for that long.
+        public static bool IsLostBehind(Vector3 unit, Vector3 player) => Gap(unit, player) > TeleportM;
 
         // A unit stands still through its own swing or shot, except a melee unit whose blow has not landed yet: knocked
         // back mid-swing, it closes in again instead of missing.

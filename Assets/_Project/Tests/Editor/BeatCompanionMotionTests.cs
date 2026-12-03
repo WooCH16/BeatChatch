@@ -174,6 +174,18 @@ namespace BeatCatch.Tests.Editor
             UnityEngine.Object.DestroyImmediate(def);
         }
 
+        // Stuck behind a wall or a tree, a unit that has been left far behind is brought to the player's side instead.
+        [Test]
+        public void ALeftBehindUnit_IsFetchedOnceItIsFurtherThanTheTeleportDistance()
+        {
+            var player = new Vector3(3f, 0f, 4f);
+            float d = BeatCompanionMotion.TeleportM;
+            Assert.IsFalse(BeatCompanionMotion.IsLostBehind(player + new Vector3(d - 0.5f, 0f, 0f), player), "just inside");
+            Assert.IsTrue(BeatCompanionMotion.IsLostBehind(player + new Vector3(0f, 0f, -(d + 0.5f)), player), "just outside");
+            Assert.IsTrue(BeatCompanionMotion.IsLostBehind(new Vector3(player.x + d + 1f, 40f, player.z), player), "height does not count");
+            Assert.IsFalse(BeatCompanionMotion.IsLostBehind(new Vector3(player.x + 1f, 40f, player.z), player), "height does not count");
+        }
+
         [Test]
         public void DuringASwing_AMeleeUnitMayStillCloseInUntilTheBlowLands()
         {

@@ -57,6 +57,16 @@ namespace BeatCatch.Beat
 
         public void QuitToTitle() => ShowTitle();
 
+        // Closes the program (in the editor, which cannot be closed from the game, it leaves Play mode).
+        public void QuitGame()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
         private void ResetFight()
         {
             PlayerHp = config.PlayerHp;

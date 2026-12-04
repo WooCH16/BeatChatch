@@ -64,7 +64,7 @@ namespace BeatCatch.Beat
         public bool Throw => actions.Beat.Throw.WasPressedThisFrame();
         public bool Fire => fire.WasPressedThisFrame();
         public bool Pause => actions.Beat.Pause.WasPressedThisFrame();
-        public bool Dex => actions.Beat.Dex.WasPressedThisFrame();
+        public bool Escape => actions.Beat.Dex.WasPressedThisFrame();   // ESC (the action keeps its old name)
         public bool Title => actions.Beat.Title.WasPressedThisFrame();
         public bool StartGame => actions.Beat.StartGame.WasPressedThisFrame();
         public bool SkipTutorial => skipTutorial.WasPressedThisFrame();

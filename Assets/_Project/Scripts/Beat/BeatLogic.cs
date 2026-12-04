@@ -6,6 +6,9 @@ namespace BeatCatch.Beat
     public enum CompanionStance { Beside, Engage, Hold }
 
     // Pure judgement rules ported from beat-melee/logic.js. No engine types, so EditMode tests can call it directly.
+    // What one press of ESC does.
+    public enum EscapeAction { CancelQuit, CloseWindow, CloseDex, AskQuit }
+
     public static class BeatLogic
     {
         private const double Eps = 1e-9;
@@ -133,6 +136,13 @@ namespace BeatCatch.Beat
         // ---------- Auto fire and the animals (docs/superpowers/specs/2026-12-01-starter-animals-design.md) ----------
 
         public const int PlayerShotDamage = 3;       // the player's shot, whatever the party's mode
+
+        // ESC takes away what is on top (the quit question, the Tab window, the dex); with nothing open it asks to quit.
+        public static EscapeAction Escape(bool quitOpen, bool windowOpen, bool dexOpen) =>
+            quitOpen ? EscapeAction.CancelQuit
+            : windowOpen ? EscapeAction.CloseWindow
+            : dexOpen ? EscapeAction.CloseDex
+            : EscapeAction.AskQuit;
 
         // The dex lists one row per animal: 44 px apart when they fit in `availableHeight`, closer when they do not.
         public static float DexRowPitch(int count, float availableHeight) =>

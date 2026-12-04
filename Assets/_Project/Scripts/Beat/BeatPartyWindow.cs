@@ -49,9 +49,21 @@ namespace BeatCatch.Beat
         // The close button was clicked; whoever opened the window (it paused the game) closes it.
         public System.Action CloseRequested;
 
+        // The second tab: whoever knows the dex draws it from the given screen y down.
+        public System.Action<float> DrawDexPage;
+        private bool showingDex;
+
+        // The window's top bar, in the art's coordinates.
+        private const float BarH = 54f;
+        private static readonly Rect PartyTab = new(518, 6, 170, 40);
+        private static readonly Rect DexTab = new(698, 6, 170, 40);
+        private static readonly Rect CloseButton = new(1308, 4, 56, 46);
+
+        // Tab always opens on the monsters.
         public void Open()
         {
             IsOpen = true;
+            showingDex = false;
             ResetDrag();
         }
 
@@ -85,6 +97,17 @@ namespace BeatCatch.Beat
             origin = new Vector2((Screen.width - Design.x * scale) / 2f, (Screen.height - Design.y * scale) / 2f);
 
             DrawTabBar();
+            HandleBar();
+            if (showingDex)
+            {
+                // The dex is plain text and buttons, so the field behind it is darkened further.
+                float top = origin.y + BarH * scale;
+                GUI.color = new Color(0, 0, 0, 0.55f);
+                GUI.DrawTexture(new Rect(0, top, Screen.width, Screen.height - top), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                DrawDexPage?.Invoke(top);
+                return;
+            }
             Layer("panel_party", PanelParty);
             Layer("panel_storage", PanelStorage);
             Layer("panel_detail", PanelDetail);
@@ -113,18 +136,34 @@ namespace BeatCatch.Beat
             DrawGhost();
         }
 
-        // The tab bar of the art holds the other pages (map, dex, settings); only this page exists, so the bar is a plain
-        // translucent strip with the page's name and the close button.
+        // A plain translucent strip with the two pages (the monsters, the dex) and the close button.
         private void DrawTabBar()
         {
-            Fill(new Rect(0, 0, Design.x, 54), new Color(0.05f, 0.09f, 0.11f, 0.82f), fullWidth: true);
-            Fill(new Rect(0, 53, Design.x, 1.5f), new Color(0.55f, 0.43f, 0.22f, 0.7f), fullWidth: true);
-            Text(new Rect(568, 6, 240, 38), "보유 몬스터", 24, Gold, TextAnchor.MiddleCenter, true);
-            Fill(new Rect(588, 48, 200, 3), Gold);
-            var close = new Rect(1308, 4, 56, 46);
-            Fill(close, new Color(0.08f, 0.12f, 0.14f, 0.9f));
-            Outline(close, new Color(0.6f, 0.62f, 0.62f, 0.8f), 1.5f);
-            Text(close, "취소\nESC", 12, Cream, TextAnchor.MiddleCenter, true);
+            Fill(new Rect(0, 0, Design.x, BarH), new Color(0.05f, 0.09f, 0.11f, 0.82f), fullWidth: true);
+            Fill(new Rect(0, BarH - 1f, Design.x, 1.5f), new Color(0.55f, 0.43f, 0.22f, 0.7f), fullWidth: true);
+            DrawTab(PartyTab, "보유 몬스터", !showingDex);
+            DrawTab(DexTab, "도감", showingDex);
+            Fill(CloseButton, new Color(0.08f, 0.12f, 0.14f, 0.9f));
+            Outline(CloseButton, new Color(0.6f, 0.62f, 0.62f, 0.8f), 1.5f);
+            Text(CloseButton, "취소\nESC", 12, Cream, TextAnchor.MiddleCenter, true);
+        }
+
+        private void DrawTab(Rect tab, string name, bool current)
+        {
+            Text(tab, name, 24, current ? Gold : Slate, TextAnchor.MiddleCenter, true);
+            if (current) Fill(new Rect(tab.x + 15f, 48, tab.width - 30f, 3), Gold);
+        }
+
+        private void HandleBar()
+        {
+            var e = Event.current;
+            if (e.type != EventType.MouseDown || e.button != 0) return;
+            Vector2 p = MouseDesign();
+            if (CloseButton.Contains(p)) { e.Use(); CloseRequested?.Invoke(); return; }
+            if (!PartyTab.Contains(p) && !DexTab.Contains(p)) return;
+            showingDex = DexTab.Contains(p);
+            ResetDrag();
+            e.Use();
         }
 
         private void DrawCard(int slot, OwnedMonster m)
@@ -228,7 +267,6 @@ namespace BeatCatch.Beat
             switch (e.type)
             {
                 case EventType.MouseDown when e.button == 0:
-                    if (new Rect(1308, 4, 56, 46).Contains(p)) { CloseRequested?.Invoke(); e.Use(); return; }
                     int slot = CardAt(p), cellIndex = CellAt(p);
                     OwnedMonster hit = slot >= 0 ? box.PartyAt(slot) : cellIndex >= 0 && cellIndex < box.Stored.Count ? box.Stored[cellIndex] : null;
                     if (hit == null) return;

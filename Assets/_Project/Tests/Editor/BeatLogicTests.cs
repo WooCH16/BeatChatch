@@ -8,6 +8,26 @@ namespace BeatCatch.Tests.Editor
     {
         private const double Tol = 1e-9;
 
+        [Test]
+        public void Escape_WithNothingOpen_AsksToQuit()
+        {
+            Assert.AreEqual(EscapeAction.AskQuit, BeatLogic.Escape(quitOpen: false, windowOpen: false, dexOpen: false));
+        }
+
+        [Test]
+        public void Escape_ClosesWhatIsOpen_BeforeItEverAsksToQuit()
+        {
+            Assert.AreEqual(EscapeAction.CloseWindow, BeatLogic.Escape(false, windowOpen: true, dexOpen: false));
+            Assert.AreEqual(EscapeAction.CloseDex, BeatLogic.Escape(false, false, dexOpen: true));
+        }
+
+        [Test]
+        public void Escape_OnTheQuitQuestion_CancelsIt()
+        {
+            Assert.AreEqual(EscapeAction.CancelQuit, BeatLogic.Escape(quitOpen: true, windowOpen: false, dexOpen: false));
+            Assert.AreEqual(EscapeAction.CancelQuit, BeatLogic.Escape(true, true, true), "the question is on top of everything");
+        }
+
         // A click opens the fight only on a monster that is still unprovoked, alive and standing, within shooting range.
         [TestCase(false, false, false, 5f, 9f, ExpectedResult = true)]
         [TestCase(false, false, false, 9f, 9f, ExpectedResult = true, TestName = "CanOpenFire_AtExactlyTheRange")]

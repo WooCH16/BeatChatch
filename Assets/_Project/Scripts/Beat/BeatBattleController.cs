@@ -245,6 +245,11 @@ namespace BeatCatch.Beat
             // The party cannot be rearranged while a fight is open.
             box.Locked = FightOpen;
 
+            // ESC works everywhere: it closes what is open, and otherwise asks whether to quit the game. While that
+            // question is up nothing else is read.
+            if (input.Escape) hud.PressEscape();
+            if (hud.QuitOpen) return;
+
             // While the guide talks nothing else is read: the pages turn with Enter / Space / F (or the buttons).
             if (Started && DialogueOpen)
             {
@@ -265,11 +270,6 @@ namespace BeatCatch.Beat
                 UpdateCamera(look);
                 if (input.StartGame) StartFight();
                 return;
-            }
-            if (input.Dex && !opening)
-            {
-                if (hud.PartyWindowOpen) hud.TogglePartyWindow();   // ESC closes the window it is in
-                else hud.ToggleDex();
             }
             if (input.Pause && !hud.PartyWindowOpen && !opening) TogglePause();
             if (Paused) return;

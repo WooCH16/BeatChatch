@@ -1,0 +1,49 @@
+int idx = @@idx@@;   // roster index of the monster; every companion is knocked down, the player stands 9 m away
+var kb = UnityEngine.InputSystem.Keyboard.current; var ms = UnityEngine.InputSystem.Mouse.current;
+UnityEngine.InputSystem.InputSystem.EnableDevice(kb); UnityEngine.InputSystem.InputSystem.EnableDevice(ms);
+var st = UnityEngine.InputSystem.InputSystem.settings;
+st.backgroundBehavior = UnityEngine.InputSystem.InputSettings.BackgroundBehavior.IgnoreFocus;
+st.editorInputBehaviorInPlayMode = UnityEngine.InputSystem.InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+var game = UnityEngine.Object.FindFirstObjectByType<BeatCatch.Beat.BeatBattleController>();
+var bf = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+var T = typeof(BeatCatch.Beat.BeatBattleController);
+var playerT = (UnityEngine.Transform)T.GetField("playerT", bf).GetValue(game);
+var monsterF = T.GetField("monster", bf);
+var hpF = T.GetField("<MonsterHp>k__BackingField", bf); var phF = T.GetField("<PlayerHp>k__BackingField", bf);
+var compsF = T.GetField("companions", bf);
+var rosterF = (System.Array)T.GetField("roster", bf).GetValue(game);
+var camF = (BeatCatch.Beat.BeatFollowCamera)T.GetField("followCam", bf).GetValue(game);
+var bodyP = rosterF.GetValue(0).GetType().GetProperty("Body");
+var body = (BeatCatch.Beat.BeatCharacter)bodyP.GetValue(rosterF.GetValue(idx));
+int phase = 0, frame = 0, rel = 0; double t0 = UnityEngine.Time.unscaledTimeAsDouble, phaseT = 0, lastLog = -1;
+bool wasAttacking = false; var log = new System.Collections.Generic.List<string>(); UnityEngine.Vector3 playerFix = default;
+System.Action h = null;
+h = () => {
+  if (!UnityEngine.Application.isPlaying || game == null) { UnityEngine.InputSystem.InputSystem.onBeforeUpdate -= h; return; }
+  double t = UnityEngine.Time.unscaledTimeAsDouble - t0; frame++;
+  var m = (BeatCatch.Beat.BeatMonster)monsterF.GetValue(game);
+  if (rel > 0 && --rel == 0) UnityEngine.InputSystem.InputSystem.QueueStateEvent(ms, new UnityEngine.InputSystem.LowLevel.MouseState());
+  switch (phase) {
+  case 0:
+    if (frame == 3) UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.Enter));
+    if (frame == 6) UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+    if (game.Started && game.DialogueOpen) game.SkipDialogue();   // the guide's opening words stop the game
+    if (frame > 6 && game.Started) { var p = body.transform.position; playerFix = new UnityEngine.Vector3(p.x, playerT.position.y, p.z - 9f); playerT.position = playerFix; camF.Face(p - playerT.position); phase = 1; phaseT = t; }
+    break;
+  case 1: if (t - phaseT > 0.5) { UnityEngine.InputSystem.InputSystem.QueueStateEvent(ms, new UnityEngine.InputSystem.LowLevel.MouseState().WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left)); rel = 3; phase = 2; phaseT = t; } break;
+  case 2: {
+    if (t - phaseT > 0.5 && t - phaseT < 0.6) UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.Enter));
+    else UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+    foreach (var c in (System.Collections.IEnumerable)compsF.GetValue(game)) ((BeatCatch.Beat.BeatCompanion)c).Hp = 0;
+    hpF.SetValue(game, game.MonsterMaxHp); phF.SetValue(game, 100);
+    if (!m.Attacking && !m.Charging) playerT.position = playerFix;
+    var mp = body.transform.position; float dist = BeatCatch.Beat.BeatMonster.DistFlat(playerT.position, mp);
+    if (t - lastLog > 0.5) { lastLog = t; log.Add($"t{t - phaseT:F1} d{dist:F2}" + (m.Attacking ? " A:" + m.CurrentKind : "")); }
+    if (m.Attacking && !wasAttacking) log.Add($"ATTACK-BEGIN {m.CurrentKind} d{dist:F2}");
+    wasAttacking = m.Attacking;
+    if (t - phaseT > 14) { UnityEngine.Debug.Log("CHASE [" + UnityEngine.SceneManagement.SceneManager.GetActiveScene().name + "] " + string.Join(" | ", log)); UnityEngine.InputSystem.InputSystem.onBeforeUpdate -= h; }
+    } break;
+  }
+};
+UnityEngine.InputSystem.InputSystem.onBeforeUpdate += h;
+return "armed";

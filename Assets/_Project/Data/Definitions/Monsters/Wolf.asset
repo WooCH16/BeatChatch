@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02839675dd21f984a8dc1818eb543073, type: 3}
+  m_Name: Wolf
+  m_EditorClassIdentifier: Assembly-CSharp::BeatCatch.Beat.BeatMonsterDef
+  id: wolf
+  displayName: "\uBC29\uB791 \uB291\uB300"
+  description: "\uAC00\uC8FD \uAC11\uC637\uACFC \uC548\uC7A5 \uAC00\uBC29\uC744 \uB450\uB978 \uD478\uB978 \uB291\uB300. \uB4F1\uC758 \uAC00\uC2DC\uB97C \uACE4\uB450\uC138\uC6B0\uACE0 \uB9E4\uC12D\uAC8C \uBB3C\uC5B4\uB72F\uB294\uB2E4."
+  habitat: "\uB2EC\uBE5B\uC774 \uBE44\uCE58\uB294 \uC232\uAE38"
+  traits: "\uBD80\uCC44\uAF34\uB85C \uBB3C\uC5B4\uB72F\uACE0, \uB3CC\uC9C4\uD55C \uB4A4, \uC6B8\uBD80\uC9D6\uC5B4 \uC8FC\uBCC0\uC744 \uB113\uAC8C \uD729\uC4F4\uB2E4\n\uB3D9\uB8CC\uAC00 \uB418\uBA74 \uC790\uC8FC \uACF5\uACA9\uD55C\uB2E4"
+  maxHp: 120
+  scale: 1.1408623
+  reachM: 6.2
+  fanRangeM: 8.4
+  bodyRadiusM: 1.6199999
+  attacks: 010000000200000000000000i
+  fanClip: bite
+  fanHitSec: 0.43333334
+  circleClip: howl
+  circleHitSec: 1.5
+  chargeLengthM: 10
+  chargeWidthM: 3
+  companionHp: 80
+  companionReachM: 3
+  companionSwingBeats: 3
+  companionDamage: 5
+  companionRangedReachM: 8
+  companionRangedDamage: 3
+  companionShotHitSec: 0.5

@@ -9,6 +9,36 @@ namespace BeatCatch.Tests.Editor
         private const double Tol = 1e-9;
 
         [Test]
+        public void Escape_WithNothingOpen_AsksToQuit()
+        {
+            Assert.AreEqual(EscapeAction.AskQuit, BeatLogic.Escape(quitOpen: false, windowOpen: false, dexOpen: false));
+        }
+
+        [Test]
+        public void Escape_ClosesWhatIsOpen_BeforeItEverAsksToQuit()
+        {
+            Assert.AreEqual(EscapeAction.CloseWindow, BeatLogic.Escape(false, windowOpen: true, dexOpen: false));
+            Assert.AreEqual(EscapeAction.CloseDex, BeatLogic.Escape(false, false, dexOpen: true));
+        }
+
+        [Test]
+        public void Escape_OnTheQuitQuestion_CancelsIt()
+        {
+            Assert.AreEqual(EscapeAction.CancelQuit, BeatLogic.Escape(quitOpen: true, windowOpen: false, dexOpen: false));
+            Assert.AreEqual(EscapeAction.CancelQuit, BeatLogic.Escape(true, true, true), "the question is on top of everything");
+        }
+
+        // A click opens the fight only on a monster that is still unprovoked, alive and standing, within shooting range.
+        [TestCase(false, false, false, 5f, 9f, ExpectedResult = true)]
+        [TestCase(false, false, false, 9f, 9f, ExpectedResult = true, TestName = "CanOpenFire_AtExactlyTheRange")]
+        [TestCase(false, false, false, 9.1f, 9f, ExpectedResult = false, TestName = "CanOpenFire_JustOutOfRange")]
+        [TestCase(true, false, false, 5f, 9f, ExpectedResult = false, TestName = "CanOpenFire_FightAlreadyStarted")]
+        [TestCase(false, true, false, 5f, 9f, ExpectedResult = false, TestName = "CanOpenFire_MonsterIsDown_ClickThrowsTheBallInstead")]
+        [TestCase(false, false, true, 5f, 9f, ExpectedResult = false, TestName = "CanOpenFire_HuntIsOver_OnlyThePortalIsLeft")]
+        public bool CanOpenFire(bool battleStarted, bool groggy, bool finishRun, float distance, float range) =>
+            BeatLogic.CanOpenFire(battleStarted, groggy, finishRun, distance, range);
+
+        [Test]
         public void BeatSec_100Bpm_IsPointSixSeconds()
         {
             Assert.That(BeatLogic.BeatSec(100), Is.EqualTo(0.6).Within(Tol));
@@ -80,6 +110,35 @@ namespace BeatCatch.Tests.Editor
             Assert.AreEqual(0, BeatLogic.MeasureBeat(-8));
         }
 
+        // The beat grid on screen: which beat of the measure is lit (the one nearest the clock) and how strongly it is
+        // struck: 1 on the beat itself, 0 half a beat away. 120 BPM = 0.5 s per beat, offset 0.1 s.
+        [Test]
+        public void CellAt_OnTheBeat_IsThatBeatOfTheMeasure_AtFullStrength()
+        {
+            int cell = BeatLogic.CellAt(0.1 + 4 * 0.5, 120, 0.1, out float pulse);
+            Assert.AreEqual(4, cell);
+            Assert.AreEqual(1f, pulse, 1e-4f);
+            Assert.AreEqual(3, BeatLogic.CellAt(0.1 + 11 * 0.5, 120, 0.1, out _), "beat 11 is beat 3 of the next measure");
+        }
+
+        [Test]
+        public void CellAt_FadesWithTheDistanceFromTheBeat_AndMovesOnAtTheMidpoint()
+        {
+            int cell = BeatLogic.CellAt(0.1 + 4 * 0.5 + 0.1, 120, 0.1, out float pulse);   // 0.1 s late of 0.25 s
+            Assert.AreEqual(4, cell);
+            Assert.AreEqual(0.6f, pulse, 1e-4f);
+            Assert.AreEqual(4, BeatLogic.CellAt(0.1 + 4 * 0.5 - 0.24, 120, 0.1, out float early), "still beat 4, a little early");
+            Assert.AreEqual(0.04f, early, 1e-3f);
+            Assert.AreEqual(5, BeatLogic.CellAt(0.1 + 4 * 0.5 + 0.26, 120, 0.1, out _), "past the midpoint it is beat 5");
+        }
+
+        [Test]
+        public void CellAt_WorksInTheLeadIn_BeforeBeatZero()
+        {
+            Assert.AreEqual(7, BeatLogic.CellAt(0.1 - 0.5, 120, 0.1, out float pulse));   // beat -1
+            Assert.AreEqual(1f, pulse, 1e-4f);
+        }
+
         [Test]
         public void IsCallBeat_FirstFourBeatsOfTheMeasureOnly()
         {
@@ -120,7 +179,7 @@ namespace BeatCatch.Tests.Editor
             Assert.Less(BeatLogic.CommandLength * 2 - 1, BeatLogic.MonsterHitBeat(0));
         }
 
-        // The run: after enough monsters are captured the road ahead is empty and ends at a finish line.
+        // The run: after enough monsters are captured the party walks to the portal.
         [Test]
         public void ShouldStartFinishRun_OnceTheRequiredMonstersAreCaptured()
         {
@@ -128,14 +187,6 @@ namespace BeatCatch.Tests.Editor
             Assert.IsFalse(BeatLogic.ShouldStartFinishRun(1, 2));
             Assert.IsTrue(BeatLogic.ShouldStartFinishRun(2, 2));
             Assert.IsTrue(BeatLogic.ShouldStartFinishRun(3, 2));
-        }
-
-        [Test]
-        public void HasCrossedFinish_OnTheLineOrBeyond()
-        {
-            Assert.IsFalse(BeatLogic.HasCrossedFinish(79.9f, 80f));
-            Assert.IsTrue(BeatLogic.HasCrossedFinish(80f, 80f));
-            Assert.IsTrue(BeatLogic.HasCrossedFinish(81.5f, 80f));
         }
 
         // A companion swings on its own schedule: the first scheduled beat strictly after the current one.

@@ -44,12 +44,32 @@ namespace BeatCatch.Beat
         {
             // The schedule runs every frame, so becoming able to shoot between beats waits for the next slot.
             if (!BeatLogic.SwingDue(now, ref swingBeat, config.BeatSec, config.OffsetSec, PlayerShotHitSec)) return;
+            // Before the fight is opened (by a click, TryOpenFire) the player does not shoot.
+            if (!monster.BattleStarted) return;
             if (!BeatLogic.PlayerShoots(mode) || Groggy || ballActive || MonsterHp <= 0) return;
             if (MonsterDistance > config.RangedAttackRangeM) return;
+            Shoot(now);
+        }
+
+        // A click on a monster that has not noticed the player yet: one shot, and the fight begins. Too far away, it only
+        // says so.
+        private void TryOpenFire(double now)
+        {
+            if (monster.BattleStarted || Groggy || finishRun) return;   // the fight is on, the monster is down (E throws) or the hunt is over
+            if (!BeatLogic.CanOpenFire(monster.BattleStarted, Groggy, finishRun, MonsterDistance, config.RangedAttackRangeM))
+            {
+                ShowToast("더 가까이 가세요", now);
+                return;
+            }
             monster.StartBattle();
+            Shoot(now);
+        }
+
+        private void Shoot(double now)
+        {
             playerBody.Play("Shoot");
             shotPending = true;
-            attackUntil = now + 0.45;
+            attackUntil = now + PlayerShotHitSec + 0.15;   // a hit reaction must not cut the draw before the release
         }
 
         private void OnCommandExecuted(BeatCommand command, int execBeat, string toast)
@@ -72,21 +92,21 @@ namespace BeatCatch.Beat
             if (MonsterHp <= 0) return;
             if (MonsterDistance <= config.RangedAttackRangeM)
             {
-                effects.Tracer(playerT.position + Vector3.up * 1.2f, monsterT.position + Vector3.up * 1.2f, new Color(1f, 0.9f, 0.3f));
-                ApplyHitOnMonster(now, BeatLogic.PlayerShotDamage, byPlayer: true);
+                effects.Tracer(playerT.position + Vector3.up * 1.4f, monsterT.position + Vector3.up * 1.2f, new Color(1f, 0.9f, 0.3f));
+                ApplyHitOnMonster(now, BeatLogic.PlayerShotDamage, playerT.position, byPlayer: true);
             }
             else
                 ShowToast("빗나감", now);
         }
 
         // Only the player's blows shake the camera. Nothing staggers the monster: shots and companion blows never did.
-        private void ApplyHitOnMonster(double now, int damage, bool byPlayer)
+        private void ApplyHitOnMonster(double now, int damage, Vector3 from, bool byPlayer)
         {
             // Every blow (player and companions) is scaled by the current command's perfect keys and by fever, at hit time.
             damage = BeatLogic.ScaledDamage(damage, runner.Combo, runner.ModePerfect);
             MonsterHp = Math.Max(0, MonsterHp - damage);
             monsterHitTaken = now;
-            monsterBody.Flash(Color.white, 0.15f);
+            monsterBody.Flinch(monsterT.position - from, HitFlinchM);
             effects.HitSprite(monsterT.position);
             if (byPlayer)
             {

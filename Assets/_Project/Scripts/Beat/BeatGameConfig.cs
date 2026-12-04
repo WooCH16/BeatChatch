@@ -14,16 +14,22 @@ namespace BeatCatch.Beat
 
         [Header("Player")]
         [SerializeField] private int playerHp = 100;
-        [SerializeField] private int monsterDamage = 10;   // what one monster slam takes from the player or a companion
         [SerializeField] private float playerSpeed = 6f;
         [SerializeField] private float attackRangeM = 3.6f;            // melee reach of the player
         [SerializeField] private float rangedAttackRangeM = 9f;        // how far the player can shoot
 
         [Header("Monster")]
+        // What one monster blow takes from the player or a companion, by attack (fan, wide circle, fan, charge).
+        [SerializeField] private int fanDamage = 10;
+        [SerializeField] private int circleDamage = 30;
+        [SerializeField] private int chargeDamage = 20;
         [SerializeField] private int monsterHp = 150;
         [SerializeField] private float fanHalfAngleDeg = 40f;
         [SerializeField] private float attackLockSec = 0.2f;   // fan / charge stop aiming at the player this long before the blow
         [SerializeField] private float monsterStartRangeM = 4.5f;
+        // With no companion standing the monster walks toward a player further than the start range, and stops this close.
+        [SerializeField] private float monsterChaseStopM = 3.5f;
+        [SerializeField] private float monsterChaseSpeedMps = 3f;
         [SerializeField] private float gaugeHiddenSec = 0.5f;
         [SerializeField] private float hpBarRangeM = 9f;   // the monster HP bar shows from this close (the shooting range)
         [SerializeField] private float playerBodyRadiusM = 0.4f;
@@ -41,7 +47,12 @@ namespace BeatCatch.Beat
         public float OffsetSec => offsetMs / 1000f;
 
         public int PlayerHp => playerHp;
-        public int MonsterDamage => monsterDamage;
+        public int DamageOf(BeatMonster.AttackKind kind) => kind switch
+        {
+            BeatMonster.AttackKind.Fan => fanDamage,
+            BeatMonster.AttackKind.Circle => circleDamage,
+            _ => chargeDamage,
+        };
         public float PlayerSpeed => playerSpeed;
         public float AttackRangeM => attackRangeM;
         public float RangedAttackRangeM => rangedAttackRangeM;
@@ -50,6 +61,8 @@ namespace BeatCatch.Beat
         public float FanHalfAngleDeg => fanHalfAngleDeg;
         public float AttackLockSec => attackLockSec;
         public float MonsterStartRangeM => monsterStartRangeM;
+        public float MonsterChaseStopM => monsterChaseStopM;
+        public float MonsterChaseSpeedMps => monsterChaseSpeedMps;
         public float GaugeHiddenSec => gaugeHiddenSec;
         public float HpBarRangeM => hpBarRangeM;
         public float PlayerBodyRadiusM => playerBodyRadiusM;

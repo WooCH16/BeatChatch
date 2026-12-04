@@ -21,19 +21,23 @@ namespace BeatCatch.Beat
         private void TryThrowBall(double now)
         {
             if (!Groggy || CurrentPhase != Phase.Play) return;
-            Vector3 from = playerT.position + Vector3.up * 1.4f;
-            if (!capture.TryThrow(now, from, monsterT.position + Vector3.up * 1.2f)) return;
+            if (!capture.TryThrow(now, monsterT.position + Vector3.up * 1.2f, BallReleaseSec)) return;
             tutorial.BallThrown();
             monster.StartBattle();
             monster.CancelAttack();
-            ball = effects.CreateBall(0.18f, new Color(0.9f, 0.15f, 0.15f)).transform;
-            ball.position = from;
-            monsterBody.ShowRenderers(false);
             playerBody.Play("Attack");
         }
 
         private void TickBall(double now)
         {
+            // The ball appears, and the monster is drawn into it, only when the arm lets go.
+            Vector3 hand = playerT.TransformPoint(BallHandOffset);
+            if (capture.TryRelease(now, hand))
+            {
+                ball = effects.CreateBall(0.18f, new Color(0.9f, 0.15f, 0.15f)).transform;
+                ball.position = hand;
+                monsterBody.ShowRenderers(false);
+            }
             if (capture.Tick(now, out var p)) { ball.position = p; return; }
             if (!capture.Landed) return;
             effects.DestroyBall();
@@ -44,13 +48,18 @@ namespace BeatCatch.Beat
                 // A capture does not end the run: register it and bring in the next wild monster.
                 LastCaptured = CurrentDef;
                 BeatPokedex.Register(CurrentDef.Id);
-                bool joined = !companionIds.Contains(CurrentDef.Id);
-                AddCompanion(roster[Array.FindIndex(roster, s => s.Def == CurrentDef)]);
-                ShowToast(joined ? $"포획 성공! {CurrentDef.DisplayName} 동료 합류" : $"포획 성공! {CurrentDef.DisplayName} 도감 등록", now);
+                // It joins the party when there is a free slot, otherwise it waits in the box.
+                OwnedMonster owned = box.Add(CurrentDef.Id, CurrentDef.CompanionHp);
+                string fate = owned == null ? "도감 등록 (보관함이 가득 참)"
+                    : box.SlotOf(owned) >= 0 ? "동료 합류" : "보관함에 보관";
+                ShowToast($"포획 성공! {CurrentDef.DisplayName} {fate}", now);
                 monster.CancelAttack();
-                monstersCaptured++;
+                if (capturedSpecies.Add(CurrentDef.Id)) monstersCaptured++;
+                quest.SetCaptured(monstersCaptured);
+                gone[currentIndex] = true;   // out of the arena (its object is switched off when the next one is put on the field)
+                respawnAt[currentIndex] = now + respawnSec;
                 if (BeatLogic.ShouldStartFinishRun(monstersCaptured, monstersBeforeFinish)) BeginFinishRun(now);
-                else NextWildMonster();
+                else NextWildMonster(now);
                 return;
             }
             // Still groggy: the monster stays down and the player can throw again after the cooldown.
@@ -59,11 +68,12 @@ namespace BeatCatch.Beat
             ShowToast("포획 실패! 다시 던지세요", now);
         }
 
-        // The last capture clears the road: no more wild monsters, and the (hidden) monster body stands past the finish
-        // line so the follow camera, facing and W all point down the road.
+        // The last capture ends the hunt: no more wild monsters, and the (hidden) monster body stands at the portal. The
+        // player goes back to the guide at the camp, who opens the portal (the quest, BeatBattleController.Quest.cs).
         private void BeginFinishRun(double now)
         {
             finishRun = true;
+            monster.EndBattle();   // the camera and the body were locked on the monster; the walk to the portal is free
             Groggy = false;
             MonsterHp = 0;
             MonsterHpShown = 0; MonsterHpLag = 0;
@@ -72,8 +82,8 @@ namespace BeatCatch.Beat
             runner.ClearBuffer();
             ReviveParty();
             monsterBody.ShowRenderers(false);
-            monsterT.position = new Vector3(finishX + 3f, 0f, ArenaCenter.z);
-            ShowToast("종료선까지 W로 걸어가세요!", now);
+            monsterT.position = portal;
+            ShowToast("퀘스트 완료! 야영지의 길잡이에게 보고하세요", now);
         }
 
         private void EnterWin(double now)
@@ -83,7 +93,7 @@ namespace BeatCatch.Beat
             runner.ClearMode();
             runner.CancelQueued();
             playerBody.SetMoving(false);
-            ShowToast("종료선 통과!", now);
+            ShowToast("포털 도착!", now);
         }
     }
 }

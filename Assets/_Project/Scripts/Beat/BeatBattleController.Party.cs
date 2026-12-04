@@ -6,30 +6,61 @@ namespace BeatCatch.Beat
     // Companions: joining, formation, their own swings, being hit, and reviving.
     public sealed partial class BeatBattleController
     {
+        // The player's box (the animals they own and the five in the party) lives as long as the session, not the run.
+        private readonly BeatMonsterBox box = new();
+        public BeatMonsterBox Box => box;
+
         // A copy of that species' roster body joins the party; the wild-monster AI is stripped from it.
-        private void AddCompanion(MonsterSlot source)
+        private BeatCompanion SpawnCompanion(OwnedMonster owned)
         {
+            var source = Array.Find(roster, s => s.Def.Id == owned.SpeciesId);
+            if (source == null) { Debug.LogError($"Beat: '{owned.SpeciesId}' is not in the roster", this); return null; }
             var def = source.Def;
-            if (!companionIds.Add(def.Id)) return;
             var go = Instantiate(source.Body.gameObject, transform);
             Destroy(go.GetComponent<BeatMonster>());
-            go.name = "Companion_" + def.Id;
+            go.name = $"Companion_{def.Id}_{owned.Id}";
             go.SetActive(true);
             go.transform.localScale = Vector3.one * def.Scale * companionScale;
             go.transform.SetPositionAndRotation(FormationSlot(companions.Count), playerT.rotation);
             var body = go.GetComponent<BeatCharacter>();
             body.ShowRenderers(true);
-            companions.Add(new BeatCompanion(body, def, UnityEngine.Random.Range(0f, MaxCompanionJitterSec)));
+            Settle(body, float.PositiveInfinity);
+            return new BeatCompanion(body, def, UnityEngine.Random.Range(0f, MaxCompanionJitterSec), owned);
         }
 
-        // Every run starts with these animals at the player's side; they count as known in the dex, not as captures.
+        // The bodies beside the player are the box's party, in slot order: those leaving are removed, those joining
+        // are made, and the ones that stay keep their body (and so their place, their swing schedule and their HP).
+        private void SyncCompanions()
+        {
+            if (roster == null || playerT == null) return;
+            var kept = new System.Collections.Generic.List<BeatCompanion>(BeatMonsterBox.PartySize);
+            for (int slot = 0; slot < BeatMonsterBox.PartySize; slot++)
+            {
+                OwnedMonster owned = box.PartyAt(slot);
+                if (owned == null) continue;
+                BeatCompanion unit = companions.Find(u => u.Owned == owned) ?? SpawnCompanion(owned);
+                if (unit != null) kept.Add(unit);
+            }
+            foreach (var u in companions)
+            {
+                if (kept.Contains(u)) continue;
+                if (u == preyUnit) preyUnit = null;
+                if (u.Body != null) Destroy(u.Body.gameObject);
+            }
+            companions.Clear();
+            companions.AddRange(kept);
+        }
+
+        // Every run starts with these animals at the player's side when the box is empty (the first run); later runs
+        // start with the party the player left. They count as known in the dex, not as captures.
         private void AddStarterCompanions()
         {
+            if (box.Stored.Count > 0) return;
             foreach (var id in starterIds)
             {
                 var slot = Array.Find(roster, s => s.Def.Id == id);
                 if (slot == null) { Debug.LogError($"Beat: starter '{id}' is not in the roster", this); continue; }
-                AddCompanion(slot);
+                box.Add(id, slot.Def.CompanionHp);
                 BeatPokedex.Register(id);
             }
         }
@@ -45,7 +76,6 @@ namespace BeatCatch.Beat
         {
             foreach (var u in companions) if (u.Body != null) Destroy(u.Body.gameObject);
             companions.Clear();
-            companionIds.Clear();
         }
 
         // The next wild monster arrives and the fallen get back on their feet with full HP.
@@ -85,7 +115,9 @@ namespace BeatCatch.Beat
                 Vector3 before = t.position;
                 float side = slot % 2 == 0 ? 1f : -1f;
                 Vector3 target = FormationSlot(slot);
-                double lead = playerHitSec - u.JitterSec;
+                // The blow of a swing lands playerHitSec after it starts; a shot is released where its own clip lets go.
+                float hitSec = ranged ? u.Def.CompanionShotHitSec : playerHitSec;
+                double lead = hitSec - u.JitterSec;
                 bool engaged = stance == CompanionStance.Engage;
                 bool holds = BeatCompanionMotion.HoldsStill(now < u.SwingUntil, u.HitAt >= 0, engaged);
                 float toSpot = 0f;
@@ -104,16 +136,30 @@ namespace BeatCatch.Beat
                     wanted = BeatCompanion.WithinReach(wanted, u.Def.CompanionReachM, CurrentDef.BodyRadiusM + 0.4f);
                     Vector3 spot = u.EngageSpot(monster.Home, monster.Home + wanted);
                     double nextStart = config.OffsetSec + u.NextSwingBeat * config.BeatSec - lead;
-                    target = spot + BeatMonster.Flat(spot - monster.Home).normalized
-                        * BeatCompanionMotion.BackOffM(now, u.SwingUntil, nextStart);
+                    target = Clear(spot + BeatMonster.Flat(spot - monster.Home).normalized
+                        * BeatCompanionMotion.BackOffM(now, u.SwingUntil, nextStart), u.Body.BodyRadiusM);
+                    target.y = t.position.y;
                     toSpot = BeatMonster.DistFlat(t.position, target);
-                    if (!holds) t.position = ClampToRoad(Vector3.MoveTowards(t.position, target, config.PlayerSpeed * 1.2f * dt));
+                    if (!holds) t.position = Walk(t.position,
+                        Vector3.MoveTowards(t.position, target, config.PlayerSpeed * 1.2f * dt), u.Body.BodyRadiusM);
                 }
                 else
                 {
                     u.LeaveEngage();
-                    target = ClampToRoad(target);   // by the fence the outer slot is off the road and could never be reached
-                    if (!holds) t.position = ClampToRoad(u.Motion.Step(t.position, target, dt, playerT.position));
+                    // Stuck behind a wall or a tree, far from the player: it appears at its place beside them.
+                    if (BeatCompanionMotion.IsLostBehind(t.position, playerT.position))
+                    {
+                        Vector3 beside = Clear(target, u.Body.BodyRadiusM);
+                        t.position = beside;
+                        Settle(u.Body, float.PositiveInfinity);
+                        u.Motion.Reset();
+                        before = t.position;   // the jump is not a walk: no walk cycle for it
+                    }
+                    // By a tree or a bank the slot may be somewhere nothing can stand, so it could never be reached.
+                    target = Clear(target, u.Body.BodyRadiusM);
+                    target.y = t.position.y;
+                    var playerAt = new Vector3(playerT.position.x, t.position.y, playerT.position.z);
+                    if (!holds) t.position = Walk(t.position, u.Motion.Step(t.position, target, dt, playerAt), u.Body.BodyRadiusM);
                 }
                 slot++;
 
@@ -147,8 +193,8 @@ namespace BeatCatch.Beat
                         monster.StartBattle();
                         u.HitRanged = ranged;
                         u.Body.Play(ranged ? "Shoot" : "Attack");
-                        u.SwingUntil = now + 0.45;
-                        u.HitAt = now + playerHitSec;
+                        u.SwingUntil = now + Math.Max(0.45, hitSec + 0.15);   // it holds still until the release is behind it
+                        u.HitAt = now + hitSec;
                     }
                     u.NextSwingBeat = BeatLogic.NextScheduledBeat(unitBeat, u.NextSwingBeat, u.Def.CompanionSwingBeats);
                 }
@@ -159,7 +205,8 @@ namespace BeatCatch.Beat
             BeatLogic.CompanionCanShoot(BeatMonster.DistFlat(u.Position, monsterT.position), u.Def.CompanionRangedReachM,
                 MonsterDistance, config.RangedAttackRangeM, settled);
 
-        // The swing connects (about playerHitSec after it starts) if the monster is still within this unit's reach.
+        // The swing connects (playerHitSec after it starts) or the shot is released (CompanionShotHitSec after) if the
+        // monster is still within this unit's reach.
         private void ResolveCompanionHit(BeatCompanion u, double now)
         {
             if (MonsterHp <= 0 || CurrentPhase != Phase.Play) return;
@@ -177,21 +224,21 @@ namespace BeatCatch.Beat
                     if (other != u && !other.Down && other.MeleeOffset.HasValue) neighbourSpots.Add(other.MeleeOffset.Value);
                 u.ShiftEngage(UnityEngine.Random.value < 0.5f ? -SideStepDeg : SideStepDeg, neighbourSpots, NeighbourGapM);
             }
-            ApplyHitOnMonster(now, shot ? u.Def.CompanionRangedDamage : u.Def.CompanionDamage, byPlayer: false);
+            ApplyHitOnMonster(now, shot ? u.Def.CompanionRangedDamage : u.Def.CompanionDamage, u.Position, byPlayer: false);
         }
 
-        // The monster's slam reached this unit: HP down, flash, hit reaction and a small shove away from the monster.
+        // The monster's slam reached this unit: HP down, flinch, hit reaction and a small shove away from the monster.
         private void DamageCompanion(BeatCompanion u, double now)
         {
             if (mode == CommandKind.Defend)
             {
-                u.Body.Flash(new Color(0.3f, 0.8f, 1f), 0.25f);
+                u.Body.Flinch(monster.ShoveDir(u.Position), BlockedFlinchM);
                 return;
             }
-            u.Hp = Mathf.Max(0, u.Hp - config.MonsterDamage);
-            u.Body.Flash(Color.red, 0.2f);
+            u.Hp = Mathf.Max(0, u.Hp - config.DamageOf(monster.CurrentKind));
             Vector3 dir = monster.ShoveDir(u.Position);
-            u.Body.transform.position = ClampToRoad(u.Position + dir * 0.8f);
+            u.Body.Flinch(dir, HitFlinchM);
+            u.Body.transform.position = Walk(u.Position, u.Position + dir * 0.8f, u.Body.BodyRadiusM);
             if (u.Down)
             {
                 u.HitAt = -1;

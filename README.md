@@ -6,8 +6,8 @@
 
 ## 게임 흐름
 
-1. 메인 화면에서 **게임 시작**을 누릅니다. 알파카와 말을 데리고 시작합니다.
-2. 길을 따라 걸어가 야생 몬스터(황소, 사슴, 수사슴, 알파카, 말)를 만납니다.
+1. 메인 화면에서 **게임 시작**을 누릅니다. 섬의 야영지에서 토끼 한 마리를 데리고 시작합니다.
+2. 섬을 자유롭게 걸어 다니며 곳곳에 서 있는 야생 몬스터(토끼, 멧돼지, 숲의 정령 사슴, 늑대, 곰 5종)를 만납니다. 몬스터마다 맵에 정해 둔 자리에서 기다립니다. 시작하면 야영지의 길잡이가 "서로 다른 스피릿 5종을 모아 오라"는 퀘스트를 주고(우상단에 퀘스트 목록이 뜹니다), 5종을 모으면 길잡이에게 돌아가 F로 보고합니다. 그러면 카메라가 포털을 비추며 포털 안쪽이 파랗게 켜지고, 열린 포털의 3 m 안에 들어서면 클리어입니다.
 3. 주인공은 사거리 안에서 자동으로 사격하고, 북소리에 맞춘 명령으로 동물을 움직입니다.
 4. 몬스터 체력을 0으로 만들면 **그로기**가 됩니다. 이때 포획 볼을 던집니다.
 5. 잡은 새 종은 동료가 되어 함께 싸우고, 도감에 기록됩니다.
@@ -40,10 +40,11 @@
 | 이동 / 달리기 | WASD / Shift | 왼쪽 스틱 / 스틱 누르기 |
 | 카메라 | 마우스 | 오른쪽 스틱 |
 | 포획 볼 던지기 | 좌클릭 | RT |
-| 도감 | ESC | Select |
+| 보유 몬스터 · 도감 창 | Tab (위쪽 탭으로 전환) | 없음 |
+| 창 닫기 / 게임 종료 | ESC | Select |
 | 일시 정지 | P | Start |
 | 게임 시작 | Enter / Space | A |
-| 메인 화면으로 | Tab | 없음 |
+| 메인 화면으로 (클리어·패배 화면에서) | Tab | 없음 |
 | 튜토리얼 건너뛰기 | Enter | LB |
 
 ## 실행 방법
@@ -77,11 +78,16 @@ git clone -b NewGameDev https://github.com/WooCH16/BeatChatch.git
 - **테스트:** Window → General → Test Runner → EditMode
 - **직접 확인:** [스모크 테스트 시나리오](docs/smoke-test-beat-melee.md)
 - **튜토리얼 다시 보기:** 메뉴 BeatCatch → Beat Melee → Show Tutorial Again
+- **섬 맵 다시 만들기:** 맵 파일(`Assets/_Project/Art/Map/map_final.glb`)을 바꿨다면 메뉴 BeatCatch → Beat Melee → Build Island. 걸을 수 있는 칸 격자는 Play를 시작할 때 코드가 굽습니다(약 0.1초).
+- **콜라이더 다시 설정:** 캐릭터를 직접 바꿨다면 메뉴 BeatCatch → Beat Melee → Set Up Colliders
+- **로직 확인용 평지:** 이동·조우·포획·포털 확인은 메뉴 BeatCatch → Beat Melee → Build Test Field가 만드는 평지 장면(`BeatTestField`)에서 합니다.
 
 ## 크레딧
 
-- 캐릭터·소품·이펙트: [Kenney](https://kenney.nl) (CC0)
-- 몬스터: [Quaternius](https://quaternius.com) Ultimate Animated Animals (CC0)
+- 플레이어(궁수): 캐릭터 시트를 바탕으로 Blender에서 직접 제작
+- 섬 맵(`Assets/_Project/Art/Map/map_final.glb`): Blender에서 직접 제작, 텍스처는 [Poly Haven](https://polyhaven.com) (CC0)
+- 이펙트: [Kenney](https://kenney.nl) (CC0)
+- 몬스터·동료 5종(토끼, 멧돼지, 숲의 정령 사슴, 늑대, 곰): Blender에서 직접 제작 (`Assets/_Project/Art/Animals/`)
 - 메인 화면 그림: Antigravity(Gemini)로 생성
 - 글꼴: Noto Sans CJK KR ([고지](Assets/_Project/Resources/Demo/FONT-NOTICE.txt), [라이선스](Assets/_Project/Resources/Demo/FONT-LICENSE.txt))
 

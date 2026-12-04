@@ -19,14 +19,23 @@ namespace BeatCatch.Beat
         [SerializeField] private float reachM = 7.8f;
         [SerializeField] private float fanRangeM = 9.6f;
         [SerializeField] private float bodyRadiusM = 2.2f;
-        [SerializeField] private string slamClip = "Melee_2H_Attack_Chop"; // attack clip whose hit frame resolves the slam
 
-        // A charger adds a straight-lane charge to its rotation: circle, charge, fan.
+        // The attacks this monster repeats, in order, and the clip each of the two standing attacks plays with the second
+        // in it where the blow lands (a charge plays the run and has no clip of its own).
+        [Header("Attacks")]
+        [SerializeField] private BeatMonster.AttackKind[] attacks = { BeatMonster.AttackKind.Fan };
+        [SerializeField] private string fanClip = "";
+        [SerializeField] private float fanHitSec = BeatMonster.SlamLeadSec;
+        [SerializeField] private string circleClip = "";
+        [SerializeField] private float circleHitSec = BeatMonster.SlamLeadSec;
+        public System.Collections.Generic.IReadOnlyList<BeatMonster.AttackKind> Attacks => attacks;
+        public string ClipOf(BeatMonster.AttackKind kind) => kind == BeatMonster.AttackKind.Circle ? circleClip : fanClip;
+        public float HitSecOf(BeatMonster.AttackKind kind) => kind == BeatMonster.AttackKind.Circle ? circleHitSec : fanHitSec;
+
+        // The size of the lane when this monster's rotation has a charge; the dash ends where it stops.
         [Header("Charge")]
-        [SerializeField] private bool canCharge;
         [SerializeField] private float chargeLengthM = 10f;
         [SerializeField] private float chargeWidthM = 3f;
-        public bool CanCharge => canCharge;
         public float ChargeLengthM => chargeLengthM;
         public float ChargeWidthM => chargeWidthM;
 
@@ -38,6 +47,7 @@ namespace BeatCatch.Beat
         [SerializeField] private int companionDamage = 5;         // damage of one melee swing
         [SerializeField] private float companionRangedReachM = 8f;  // how far it shoots in ranged mode
         [SerializeField] private int companionRangedDamage = 3;     // damage of one shot
+        [SerializeField] private float companionShotHitSec = 0.2f;  // seconds into its ranged clip where the shot is released
 
         public int CompanionHp => companionHp;
         public float CompanionReachM => companionReachM;
@@ -45,6 +55,7 @@ namespace BeatCatch.Beat
         public int CompanionDamage => companionDamage;
         public float CompanionRangedReachM => companionRangedReachM;
         public int CompanionRangedDamage => companionRangedDamage;
+        public float CompanionShotHitSec => companionShotHitSec;
 
         public string Id => id;
         public string DisplayName => displayName;
@@ -56,6 +67,5 @@ namespace BeatCatch.Beat
         public float ReachM => reachM;
         public float FanRangeM => fanRangeM;
         public float BodyRadiusM => bodyRadiusM;
-        public string SlamClip => slamClip;
     }
 }

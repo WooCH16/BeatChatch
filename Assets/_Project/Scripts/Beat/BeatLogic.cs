@@ -1,10 +1,14 @@
 using System;
+using UnityEngine;
 
 namespace BeatCatch.Beat
 {
     public enum CompanionStance { Beside, Engage, Hold }
 
     // Pure judgement rules ported from beat-melee/logic.js. No engine types, so EditMode tests can call it directly.
+    // What one press of ESC does.
+    public enum EscapeAction { CancelQuit, CloseWindow, CloseDex, AskQuit }
+
     public static class BeatLogic
     {
         private const double Eps = 1e-9;
@@ -36,6 +40,15 @@ namespace BeatCatch.Beat
         {
             int m = beatIndex % MeasureBeats;
             return m < 0 ? m + MeasureBeats : m;
+        }
+
+        // The beat grid on screen: the beat of the measure (0-7) nearest to time `t`, and how strongly it is struck right
+        // now: 1 on the beat itself, 0 half a beat away (where the next beat takes over).
+        public static int CellAt(double t, double bpm, double offsetSec, out float pulse)
+        {
+            Beat beat = NearestBeat(t, bpm, offsetSec);
+            pulse = (float)Math.Max(0.0, 1.0 - Math.Abs(t - beat.Time) / (BeatSec(bpm) / 2.0));
+            return MeasureBeat(beat.Index);
         }
 
         // The game's call drums the first four beats of the measure.
@@ -83,10 +96,15 @@ namespace BeatCatch.Beat
             return (int)Math.Round(baseDamage * mult, MidpointRounding.AwayFromZero);
         }
 
-        // The run ends the road: once enough monsters are captured the party walks to a finish line.
+        // The run ends at the portal: once enough monsters are captured the party walks there.
         public static bool ShouldStartFinishRun(int monstersCaptured, int required) => monstersCaptured >= required;
 
-        public static bool HasCrossedFinish(float playerX, float finishX) => playerX >= finishX;
+        // Whether a body at `p` has come within `radiusM` of `target` on the ground (heights do not count).
+        public static bool HasReached(Vector3 p, Vector3 target, float radiusM)
+        {
+            float dx = p.x - target.x, dz = p.z - target.z;
+            return dx * dx + dz * dz <= radiusM * radiusM;
+        }
 
         // A companion swings every `interval` beats starting at `scheduledBeat`: the first scheduled beat after `currentBeat`.
         // Missed slots are skipped, so a late frame never makes it swing twice.
@@ -118,6 +136,17 @@ namespace BeatCatch.Beat
         // ---------- Auto fire and the animals (docs/superpowers/specs/2026-12-01-starter-animals-design.md) ----------
 
         public const int PlayerShotDamage = 3;       // the player's shot, whatever the party's mode
+
+        // ESC takes away what is on top (the quit question, the Tab window, the dex); with nothing open it asks to quit.
+        public static EscapeAction Escape(bool quitOpen, bool windowOpen, bool dexOpen) =>
+            quitOpen ? EscapeAction.CancelQuit
+            : windowOpen ? EscapeAction.CloseWindow
+            : dexOpen ? EscapeAction.CloseDex
+            : EscapeAction.AskQuit;
+
+        // The dex lists one row per animal: 44 px apart when they fit in `availableHeight`, closer when they do not.
+        public static float DexRowPitch(int count, float availableHeight) =>
+            System.Math.Min(44f, availableHeight / System.Math.Max(1, count));
         private const double MaxSwingLateSec = 0.1;  // a slot found later than this is skipped, not fired off the beat
 
         // True when the swing for `swingBeat` should start now (`leadSec` before its beat). The schedule always moves
@@ -132,6 +161,10 @@ namespace BeatCatch.Beat
         }
 
         public static bool PlayerShoots(CommandKind? mode) => mode != CommandKind.Defend;
+
+        // A click opens the fight on a monster that is still unprovoked, alive and standing, once it is within shooting range.
+        public static bool CanOpenFire(bool battleStarted, bool groggy, bool finishRun, float distanceM, float rangeM) =>
+            !battleStarted && !groggy && !finishRun && distanceM <= rangeM;
 
         // Where the animals stand: guarding holds the spot, a melee order closes in, anything else stays by the player.
         public static CompanionStance StanceFor(CommandKind? mode, bool canFight) =>

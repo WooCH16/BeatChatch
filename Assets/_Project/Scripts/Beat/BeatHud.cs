@@ -19,17 +19,110 @@ namespace BeatCatch.Beat
         private BeatBattleController c;
         private GUIStyle big, small, center, leftInfo, smallCenter, titleButton;
 
-        public void Init(BeatBattleController controller) { c = controller; }
+        public void Init(BeatBattleController controller)
+        {
+            c = controller;
+            party.CloseRequested = () => { if (party.IsOpen) TogglePartyWindow(); };
+            // The window's second tab is the dex, drawn below the tab bar.
+            party.DrawDexPage = top => DrawDexPage(top + 8f, Mathf.Min(420f, Screen.height - top - 16f));
+        }
+
+        // ---------- ESC and quitting ----------
+
+        private bool quitOpen;
+        private bool quitPausedGame;
+        private CursorLockMode quitLockBefore;
+        private bool quitCursorBefore;
+        public bool QuitOpen => quitOpen;
+
+        public void PressEscape()
+        {
+            switch (BeatLogic.Escape(quitOpen, party.IsOpen, showDex))
+            {
+                case EscapeAction.CancelQuit: CancelQuit(); break;
+                case EscapeAction.CloseWindow: TogglePartyWindow(); break;
+                case EscapeAction.CloseDex: CloseDex(); break;
+                default: AskQuit(); break;
+            }
+        }
+
+        // "Quit the game?" The battle waits for the answer (the pause menu and the guide's words hold it already).
+        private void AskQuit()
+        {
+            quitOpen = true;
+            quitLockBefore = Cursor.lockState;
+            quitCursorBefore = Cursor.visible;
+            if (c.Started && !c.Paused && c.CurrentPhase == BeatBattleController.Phase.Play)
+            {
+                c.TogglePause();
+                quitPausedGame = true;
+            }
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+
+        private void CancelQuit()
+        {
+            quitOpen = false;
+            if (quitPausedGame && c.Paused) c.Resume();
+            quitPausedGame = false;
+            Cursor.lockState = quitLockBefore;
+            Cursor.visible = quitCursorBefore;
+        }
+
+        private void DrawQuit()
+        {
+            if (!c.Started)   // over the title art, whose button must not take the click
+            {
+                GUI.enabled = false;
+                DrawTitle();
+                GUI.enabled = true;
+            }
+            GUI.color = new Color(0, 0, 0, 0.7f);
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            float x = Screen.width / 2f - 110, y = Screen.height / 2f - 80;
+            GUI.Label(new Rect(0, y, Screen.width, 36), "게임을 종료할까요?", big);
+            if (GUI.Button(new Rect(x, y + 52, 220, 36), "게임 종료")) c.QuitGame();
+            if (GUI.Button(new Rect(x, y + 98, 220, 36), "계속하기")) CancelQuit();
+            GUI.Label(new Rect(0, y + 142, Screen.width, 20), "ESC: 계속하기", smallCenter);
+        }
+
+        // The party window (Tab). Like the dex it freezes the game while it is open.
+        private readonly BeatPartyWindow party = new();
+        private readonly BeatMeasureGrid measureGrid = new();
+        private readonly BeatQuestHud questHud = new();
+        private bool partyPausedGame;
+        public bool PartyWindowOpen => party.IsOpen;
+
+        public void TogglePartyWindow()
+        {
+            if (party.IsOpen)
+            {
+                party.Close();
+                if (partyPausedGame && c.Paused) c.Resume();
+                partyPausedGame = false;
+                return;
+            }
+            // Only while playing: not over the pause menu, the dex or a result screen.
+            if (!c.Started || c.Paused || showDex || c.CurrentPhase != BeatBattleController.Phase.Play) return;
+            party.Open();
+            c.TogglePause();
+            partyPausedGame = true;
+        }
 
         public void Draw()
         {
             if (c == null) return;
             EnsureStyles();
-            if (!c.Started) { showDex = false; dexPausedGame = false; } // R to the title closes the dex
+            if (!c.Started) { showDex = false; dexPausedGame = false; party.Close(); partyPausedGame = false; } // back to the title closes both
+            if (quitOpen) { DrawQuit(); return; }
+            if (party.IsOpen) { party.Draw(c); return; }
             if (showDex) { DrawDex(); return; }
             if (!c.Started) { DrawTitle(); return; }
             DrawBattle();
-            if (c.Paused) DrawPause();
+            if (c.Paused && !c.DialogueOpen) DrawPause();   // the guide's words stop the game too, but have no pause menu
+            questHud.DrawDialogue(c);
         }
 
         private void DrawBattle()
@@ -48,11 +141,16 @@ namespace BeatCatch.Beat
                 GUI.Label(new Rect((Screen.width - w) / 2f, -2, w, 18), "몬스터", small);
             }
 
-            DrawDexButton();
+            DrawPartyButton();
+            measureGrid.Draw(c);
 
-            // Capture chance, top-right.
+            // The quest checklist at the top right, and the guide at the camp.
+            float questBottom = questHud.DrawTracker(c);
+            questHud.DrawGuide(c);
+
+            // Capture chance, top-right under the checklist.
             if (!c.FinishRun && (c.BallActive || c.CurrentPhase == BeatBattleController.Phase.Play))
-                GUI.Label(new Rect(Screen.width - 170, 48, 160, 20), $"포획 확률 {c.CapturePercent:0}%", small);
+                GUI.Label(new Rect(Screen.width - 170, questBottom + 6f, 160, 20), $"포획 확률 {c.CapturePercent:0}%", small);
 
             // Left column, black text: the commands one per line (name | arrows), then the keys typed so far,
             // the current mode, the party and the run progress.
@@ -81,27 +179,24 @@ namespace BeatCatch.Beat
             }
             DrawPartyBars();
 
-            // Run progress: monsters captured so far, then the distance left to the finish line.
-            y += 20f;
-            GUI.Label(new Rect(16, y, 460, 20), c.FinishRun
-                ? $"종료선까지 {c.DistanceToFinish:0} m  (W로 걸어가세요)"
-                : $"몬스터 포획 {c.MonstersCaptured}/{c.MonstersBeforeFinish}", leftInfo);
+            // The run's progress (species caught, the guide, the portal) is the quest checklist at the top right.
 
             if (c.Groggy)
             {
                 GUI.Label(new Rect(0, Screen.height / 2f - 70, Screen.width, 36), "그로기 상태! 포획하세요!", big);
-                GUI.Label(new Rect(0, Screen.height / 2f - 34, Screen.width, 24), "좌클릭: 포획 볼 던지기", center);
+                GUI.Label(new Rect(0, Screen.height / 2f - 34, Screen.width, 24), "E: 포획 볼 던지기", center);
             }
 
-            // Toast, centred near the top.
+            // Toast, centred near the top (left of the quest checklist, which takes the top-right corner).
             if (c.Toast.Length > 0)
-                GUI.Label(new Rect(0, 60, Screen.width, 30), c.Toast, center);
+                GUI.Label(new Rect(0, 60, Screen.width - 250f, 30), c.Toast, center);
 
             // First-fight tutorial: the current step on a dark strip below the toast, with the skip key.
             if (c.TutorialActive && c.CurrentPhase == BeatBattleController.Phase.Play)
             {
                 float tw = Mathf.Min(720, Screen.width - 40);
-                var box = new Rect((Screen.width - tw) / 2f, 96, tw, 74);
+                // Below the quest checklist at the top right, so the two never overlap.
+                var box = new Rect((Screen.width - tw) / 2f, Mathf.Max(96f, questBottom + 8f), tw, 74);
                 GUI.color = new Color(0, 0, 0, 0.6f);
                 GUI.DrawTexture(box, Texture2D.whiteTexture);
                 GUI.color = Color.white;
@@ -164,17 +259,10 @@ namespace BeatCatch.Beat
             dexPausedGame = false;
         }
 
-        // Shared by the ESC key and the top-left button.
-        public void ToggleDex()
+        // Top-left in-game button (the dex is a tab of the window it opens).
+        private void DrawPartyButton()
         {
-            if (showDex) CloseDex();
-            else if (c.Started) OpenDex();
-        }
-
-        // Top-left in-game button; available during play and on the result screen.
-        private void DrawDexButton()
-        {
-            if (GUI.Button(new Rect(16, 14, 90, 30), "도감")) OpenDex();
+            if (c.CurrentPhase == BeatBattleController.Phase.Play && GUI.Button(new Rect(16, 14, 110, 30), "파티 (Tab)")) TogglePartyWindow();
         }
 
         private void DrawDex()
@@ -183,22 +271,33 @@ namespace BeatCatch.Beat
             GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
 
+            float height = Mathf.Min(420, Screen.height - 32);
+            Rect page = DrawDexPage((Screen.height - height) / 2f, height);
+            if (GUI.Button(new Rect(page.xMax - 120, page.yMax - 40, 120, 36), "닫기")) CloseDex();
+        }
+
+        // The dex itself, from y0 down: the list on the left, the selected entry on the right. Shared by the dex screen and
+        // the Tab window. Returns the area it used.
+        private Rect DrawDexPage(float y0, float h)
+        {
             var defs = c.Defs;
-            float w = Mathf.Min(680, Screen.width - 32), h = Mathf.Min(420, Screen.height - 32);
-            float x0 = (Screen.width - w) / 2f, y0 = (Screen.height - h) / 2f;
+            float w = Mathf.Min(680, Screen.width - 32);
+            float x0 = (Screen.width - w) / 2f;
+            var area = new Rect(x0, y0, w, h);
             GUI.Label(new Rect(x0, y0, w, 30), $"도감  {CountCaptured(defs)}/{defs.Count}", big);
 
             // Left: entry list.
             float listW = 200;
+            float pitch = BeatLogic.DexRowPitch(defs.Count, h - 44f);   // the rows squeeze to fit when there are many
             for (int i = 0; i < defs.Count; i++)
             {
                 bool known = BeatPokedex.IsCaptured(defs[i].Id);
                 string label = (known ? "" : "??? ") + (known ? defs[i].DisplayName : "미확인");
-                if (GUI.Button(new Rect(x0, y0 + 44 + i * 44, listW, 36), $"{i + 1:00}  {label}")) dexSelected = i;
+                if (GUI.Button(new Rect(x0, y0 + 44 + i * pitch, listW, pitch - 8f), $"{i + 1:00}  {label}")) dexSelected = i;
             }
 
             // Right: details of the selected entry.
-            if (defs.Count == 0) return;
+            if (defs.Count == 0) return area;
             dexSelected = Mathf.Clamp(dexSelected, 0, defs.Count - 1);
             var d = defs[dexSelected];
             bool seen = BeatPokedex.IsCaptured(d.Id);
@@ -208,8 +307,7 @@ namespace BeatCatch.Beat
                   $"체력 {d.MaxHp}   크기 x{d.Scale:0.0}\n원형 반경 {d.ReachM:0.0}m   부채꼴 사거리 {d.FanRangeM:0.0}m"
                 : "이름  ???\n\n포획하면 설명, 서식지, 특징과 능력치를 볼 수 있습니다.";
             GUI.Label(new Rect(px, y0 + 44, pw, h - 100), body, wrapped);
-
-            if (GUI.Button(new Rect(x0 + w - 120, y0 + h - 40, 120, 36), "닫기")) CloseDex();
+            return area;
         }
 
         private static int CountCaptured(IReadOnlyList<BeatMonsterDef> defs)
@@ -232,7 +330,8 @@ namespace BeatCatch.Beat
             {
                 if (GUI.Button(new Rect(x, y + 50, 220, 36), "게임 재개")) c.Resume();
                 if (GUI.Button(new Rect(x, y + 96, 220, 36), "설정")) c.InSettings = true;
-                if (GUI.Button(new Rect(x, y + 142, 220, 36), "종료")) c.QuitToTitle();
+                if (GUI.Button(new Rect(x, y + 142, 220, 36), "시작 화면으로")) c.QuitToTitle();
+                if (GUI.Button(new Rect(x, y + 188, 220, 36), "게임 종료")) AskQuit();
             }
             else
             {
@@ -285,8 +384,8 @@ namespace BeatCatch.Beat
             GUI.color = Color.white;
             GUI.Label(new Rect(0, strip.y + 4, screen.width, strip.height - 8),
                 "북이 4박 울리면, 같은 박자로 방향키 4개를 이어서 입력  ·  ←↑→↓ 근접 공격 · ↑↑→→ 원거리 공격 · →→↓↓ 방어\n" +
-                "WASD 이동 (몬스터를 바라본 채)   Shift 달리기   그로기 때 좌클릭 포획 볼\n" +
-                "ESC 도감   P 일시 정지   Tab 시작 화면   Enter/Space 시작   마우스 카메라", smallCenter);
+                "WASD 이동 (보는 방향 기준)   마우스 시점   Shift 달리기   좌클릭 사격(싸움 시작)   그로기 때 E 포획 볼\n" +
+                "ESC 게임 종료   P 일시 정지   Tab 보유 몬스터·도감   Enter/Space 시작", smallCenter);
         }
 
         private static void DrawBar(Rect r, float lagRatio, float ratio, bool showLag, Color? fill = null)

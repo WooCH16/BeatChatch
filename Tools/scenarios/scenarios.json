@@ -1,0 +1,117 @@
+{
+  "common_watches": [
+    "Assets/_Project/Scripts/Beat/BeatBattleController*.cs",
+    "Assets/_Project/Scripts/Beat/BeatWalkGrid.cs",
+    "Assets/_Project/Scripts/Beat/BeatIslandGrid.cs",
+    "Assets/_Project/Scripts/Beat/BeatCourse.cs",
+    "Assets/_Project/Scripts/Beat/BeatTerrain.cs",
+    "Assets/_Project/Scripts/Beat/BeatHeightField.cs",
+    "Assets/_Project/Scripts/Beat/BeatMove.cs"
+  ],
+  "play": [
+    {
+      "id": "play:attacks:{name}",
+      "harness": "Tools/scenarios/play/attack-rotation.cs.txt",
+      "params": { "idx": "{idx}", "want": "{want}" },
+      "log_tag": "MOVE",
+      "expect": "MOVE \\[BeatTestField\\] .*{expect}",
+      "notes": "Play in BeatTestField. Each monster repeats its own attacks in order and plays the matching Blender clip.",
+      "watches": [
+        "Assets/_Project/Scripts/Beat/BeatMonster.cs",
+        "Assets/_Project/Scripts/Beat/BeatMonsterDef.cs",
+        "Assets/_Project/Scripts/Beat/BeatGameConfig.cs",
+        "Assets/_Project/Scripts/Beat/BeatCharacter.cs",
+        "Assets/_Project/Scripts/Beat/BeatEffects.cs",
+        "Assets/_Project/Scripts/Beat/BeatLogic.cs",
+        "Assets/_Project/Scripts/Beat/BeatBattleController.cs",
+        "Assets/_Project/Scripts/Beat/BeatBattleController.Monster.cs",
+        "Assets/_Project/Scripts/Beat/BeatBattleController.Terrain.cs",
+        "Assets/_Project/Data/Definitions/BeatGameConfig.asset",
+        "Assets/_Project/Data/Definitions/Monsters/{asset}.asset",
+        "Assets/_Project/Animations/Controllers/BeatCharacter.controller",
+        "Assets/_Project/Animations/Controllers/Animals/{asset}.overrideController",
+        "Assets/_Project/Art/Animals/{glb}.glb",
+        "Assets/_Project/Scenes/Test/BeatTestField.unity"
+      ],
+      "each": [
+        { "name": "rabbit", "asset": "Rabbit", "glb": "rabbit", "idx": 0, "want": 1,
+          "expect": "#1 Fan clips\\[stomp\\]" },
+        { "name": "boar", "asset": "Boar", "glb": "boar", "idx": 1, "want": 3,
+          "expect": "#1 Fan clips\\[gore\\].*#2 Charge clips\\[run\\].*#3 Fan clips\\[gore\\]" },
+        { "name": "spiritdeer", "asset": "SpiritDeer", "glb": "deer", "idx": 2, "want": 3,
+          "expect": "#1 Circle clips\\[stomp\\].*#2 Charge clips\\[run\\].*#3 Circle clips\\[stomp\\]" },
+        { "name": "wolf", "asset": "Wolf", "glb": "wolf", "idx": 3, "want": 4,
+          "expect": "#1 Fan clips\\[bite\\].*#2 Charge clips\\[run\\].*#3 Circle clips\\[howl\\].*#4 Fan clips\\[bite\\]" },
+        { "name": "bear", "asset": "Bear", "glb": "bear", "idx": 4, "want": 3,
+          "expect": "#1 Fan clips\\[swipe\\].*#2 Circle clips\\[slam\\].*#3 Fan clips\\[swipe\\]" }
+      ]
+    },
+    {
+      "id": "play:charge-stay",
+      "harness": "Tools/scenarios/play/charge-stay.cs.txt",
+      "params": { "idx": 1 },
+      "log_tag": "STAY",
+      "expect": "STAY \\[BeatTestField\\] .*moved 0\\.000",
+      "notes": "Boar charges, then stays where the dash ended for 3 s.",
+      "watches": [
+        "Assets/_Project/Scripts/Beat/BeatMonster.cs",
+        "Assets/_Project/Scripts/Beat/BeatMonsterDef.cs",
+        "Assets/_Project/Scripts/Beat/BeatGameConfig.cs",
+        "Assets/_Project/Scripts/Beat/BeatCharacter.cs",
+        "Assets/_Project/Scripts/Beat/BeatBattleController.cs",
+        "Assets/_Project/Scripts/Beat/BeatBattleController.Monster.cs",
+        "Assets/_Project/Scripts/Beat/BeatBattleController.Terrain.cs",
+        "Assets/_Project/Data/Definitions/BeatGameConfig.asset",
+        "Assets/_Project/Data/Definitions/Monsters/Boar.asset",
+        "Assets/_Project/Scenes/Test/BeatTestField.unity"
+      ]
+    },
+    {
+      "id": "play:chase",
+      "harness": "Tools/scenarios/play/chase.cs.txt",
+      "params": { "idx": 1 },
+      "log_tag": "CHASE",
+      "expect": "CHASE \\[BeatTestField\\] t0\\.0 d9\\.00.*d3\\.50.*ATTACK-BEGIN \\w+ d3\\.50",
+      "notes": "All companions down: the boar walks from 9 m to 3.5 m, stops, then attacks from there.",
+      "watches": [
+        "Assets/_Project/Scripts/Beat/BeatMonster.cs",
+        "Assets/_Project/Scripts/Beat/BeatMonsterDef.cs",
+        "Assets/_Project/Scripts/Beat/BeatGameConfig.cs",
+        "Assets/_Project/Scripts/Beat/BeatCharacter.cs",
+        "Assets/_Project/Scripts/Beat/BeatCompanion.cs",
+        "Assets/_Project/Scripts/Beat/BeatBattleController.cs",
+        "Assets/_Project/Scripts/Beat/BeatBattleController.Monster.cs",
+        "Assets/_Project/Scripts/Beat/BeatBattleController.Terrain.cs",
+        "Assets/_Project/Scripts/Beat/BeatBattleController.Party.cs",
+        "Assets/_Project/Data/Definitions/BeatGameConfig.asset",
+        "Assets/_Project/Data/Definitions/Monsters/Boar.asset",
+        "Assets/_Project/Scenes/Test/BeatTestField.unity"
+      ]
+    },
+    {
+      "id": "play:companion-shots",
+      "harness": "Tools/scenarios/play/companion-shots.cs.txt",
+      "params": { "idx": 2 },
+      "log_tag": "SHOTS",
+      "expect": "SHOTS PASS \\[BeatTestField\\]",
+      "notes": "Five companions in ranged mode: the shot resolves at each ranged clip's release frame (median within 50 ms).",
+      "watches": [
+        "Assets/_Project/Scripts/Beat/BeatMonsterDef.cs",
+        "Assets/_Project/Scripts/Beat/BeatCharacter.cs",
+        "Assets/_Project/Scripts/Beat/BeatCompanion.cs",
+        "Assets/_Project/Scripts/Beat/BeatCompanionMotion.cs",
+        "Assets/_Project/Scripts/Beat/BeatCommandRunner.cs",
+        "Assets/_Project/Scripts/Beat/BeatLogic.cs",
+        "Assets/_Project/Scripts/Beat/BeatBattleController.cs",
+        "Assets/_Project/Scripts/Beat/BeatBattleController.Party.cs",
+        "Assets/_Project/Scripts/Beat/BeatBattleController.Commands.cs",
+        "Assets/_Project/Data/Definitions/BeatGameConfig.asset",
+        "Assets/_Project/Data/Definitions/Monsters/*.asset",
+        "Assets/_Project/Animations/Controllers/BeatCharacter.controller",
+        "Assets/_Project/Animations/Controllers/Animals/*.overrideController",
+        "Assets/_Project/Art/Animals/*.glb",
+        "Assets/_Project/Scenes/Test/BeatTestField.unity"
+      ]
+    }
+  ]
+}

@@ -10,33 +10,89 @@ namespace BeatCatch.EditorTools
     // One-shot, re-runnable setup for the beat melee port (menu: BeatCatch/Beat Melee/Build All).
     // Builds: Sprite import for the two Kenney sprites, Animator controllers from the GLB clips,
     // monster definition assets, and a BeatMelee root in FieldScene that holds the characters,
-    // effects and the controller, and removes the old Field map (the road comes from Build Road).
+    // effects and the controller, and removes the old Field map (the island comes from Build Island).
     public static class BeatMeleeSetup
     {
-        // Kenney Mini Characters: one shared rig and clip set, so one Animator controller serves everyone.
+        // The player: the archer (built in Blender from the user's character sheet), with its own override of the shared
+        // character controller. The ball throw plays the Attack state; Slam and Charge are never used by the player.
+        private const string ArcherGlb = "Assets/_Project/Art/Player/Archer/archer.glb";
+        private const string ArcherCtrl = "Assets/_Project/Animations/Controllers/Archer.overrideController";
+        private static readonly (string from, string to)[] ArcherClipMap =
+        {
+            ("idle", "idle"),
+            ("walk", "walk"),
+            (PlayerAttackClip, "throw"),
+            ("holding-right-shoot", "shoot"),
+            (MonsterSlamClip, "idle"),
+            (CircleBaseClip, "idle"),
+            (ChargeClip, "idle"),
+            ("fall", "hit"),
+            ("die", "die"),
+        };
+
+        // Kenney Mini Characters: the shared Animator controller is built from maleA's clips (the animals and the archer
+        // override them), so the file stays although the player no longer uses its body.
         private const string KenneyChars = "Assets/ThirdParty/Kenney/MiniCharacters/";
         private const string PlayerGlb = KenneyChars + "maleA.glb";
         private const string PlayerAttackClip = "attack-melee-right";
-        private const string MonsterSlamClip = "attack-melee-left";
+        private const string MonsterSlamClip = "attack-melee-left";   // the Slam state: a monster's fan attack
+        private const string CircleBaseClip = "attack-kick-right";    // the Circle state: a monster's wide circle attack
 
-        // Wild monsters: Quaternius "Ultimate Animated Animals" (CC0). Each animal has its own clip set, so it gets an
-        // Animator override of the shared character controller (same states and parameters, its own clips).
-        private const string AnimalFolder = "Assets/ThirdParty/Ultimate Animated Animals - July 2021/glTF/";
+        // The animals (wild monsters and, once captured, companions) are made in Blender (BeatChatch-art): one GLB each,
+        // with its own clips and attacks. Each gets an Animator override of the shared character controller (same states
+        // and parameters, its own clips).
         private const string AnimalCtrlFolder = "Assets/_Project/Animations/Controllers/Animals";
-        // Shared-controller clip -> animal clip. Attack 1 (headbutt) is the companion's swing and shot, attack 2 (kick)
-        // is the wild monster's slam.
-        private static readonly (string from, string to)[] AnimalClipMap =
+        private const string BlenderFolder = "Assets/_Project/Art/Animals/";
+
+        // The clips of one animal model, by the role they play. A captured animal swings with `Melee` and shoots with
+        // `Shot`; the wild monster's fan attack plays `Fan` and its wide circle attack `Circle` (null when it has none),
+        // each landing its blow `FanBlow` / `CircleBlow` seconds into the clip. A charge uses `Run` (the models have no
+        // charge clip).
+        private readonly struct AnimalModel
         {
-            ("idle", "Idle"),
-            ("walk", "Walk"),
-            (PlayerAttackClip, "Attack_Headbutt"),
-            ("holding-right-shoot", "Attack_Headbutt"),
-            (MonsterSlamClip, "Attack_Kick"),
-            (ChargeClip, "Gallop"),   // no charge clip in the pack: the gallop stands in for it
-            ("fall", "Idle_HitReact1"),
-            ("die", "Death"),
+            public readonly string Path, Idle, Walk, Run, Hit, Die, Melee, Shot, Fan, Circle;
+            public readonly float FanBlow, CircleBlow, ShotRelease;
+
+            public AnimalModel(string path, string idle, string walk, string run, string hit, string die, string melee, string shot,
+                float shotRelease, string fan, float fanBlow, string circle, float circleBlow)
+            {
+                Path = path; Idle = idle; Walk = walk; Run = run; Hit = hit; Die = die; Melee = melee; Shot = shot;
+                ShotRelease = shotRelease; Fan = fan; FanBlow = fanBlow; Circle = circle; CircleBlow = circleBlow;
+            }
+
+            // The release and blow frames are the ones the Blender scripts write on each clip (release_frame / hit_frame,
+            // 30 fps). Only the wolf's howl has none: its blow is a time (1.50 s, the head's highest point). The deer's stomp
+            // also strikes a second time at frame 30, which the game does not use.
+            public static AnimalModel Blender(string file, string melee, string shot, float shotReleaseFrame, string fan, float fanBlowFrame,
+                string circle, float circleBlowSec) =>
+                new(BlenderFolder + file + ".glb", "idle", "walk", "run", "hit", "die", melee, shot, shotReleaseFrame / 30f, fan,
+                    fanBlowFrame / 30f, circle, circleBlowSec);
+        }
+
+        private static AnimalModel ModelOf(string animal) => animal switch
+        {
+            "Wolf" => AnimalModel.Blender("wolf", "bite", "howl_blast", 15, "bite", 13, "howl", 1.50f),
+            "Boar" => AnimalModel.Blender("boar", "gore", "dirt_fling", 17, "gore", 14, null, 0f),
+            "SpiritDeer" => AnimalModel.Blender("deer", "gore", "antler_bolt", 16, null, 0, "stomp", 16 / 30f),
+            "Bear" => AnimalModel.Blender("bear", "swipe", "boulder_throw", 32, "swipe", 17, "slam", 27 / 30f),
+            "Rabbit" => AnimalModel.Blender("rabbit", "stomp", "throw", 10, "stomp", 15, null, 0f),
+            _ => throw new System.ArgumentException("No Blender model for " + animal, nameof(animal)),
         };
-        private const string AnimalSlamClip = "Attack_Kick";
+
+        // Shared-controller clip -> animal clip. A state the animal never plays (an animal without a fan attack has no use
+        // for the Slam state) still needs a clip, so it borrows another of its attacks.
+        private static (string from, string to)[] AnimalClips(AnimalModel m) => new[]
+        {
+            ("idle", m.Idle),
+            ("walk", m.Walk),
+            (PlayerAttackClip, m.Melee),
+            ("holding-right-shoot", m.Shot),
+            (MonsterSlamClip, m.Fan ?? m.Circle),
+            (CircleBaseClip, m.Circle ?? m.Fan),
+            (ChargeClip, m.Run),
+            ("fall", m.Hit),
+            ("die", m.Die),
+        };
         // The shared controller's Charge state (a charging monster); Kenney's sprint fills it for the base controller.
         private const string ChargeClip = "sprint";
         private const string SlashPng = "Assets/ThirdParty/Kenney/slash01.png";
@@ -45,7 +101,7 @@ namespace BeatCatch.EditorTools
         private const string ConfigAsset = "Assets/_Project/Data/Definitions/BeatGameConfig.asset";
         private const string CharCtrl = "Assets/_Project/Animations/Controllers/BeatCharacter.controller";
         private const string MonsterDefFolder = "Assets/_Project/Data/Definitions/Monsters";
-        // The player spawns at the road start (world origin); the first monster waits 18 m ahead on +X.
+        // The battle root sits at the world origin: the island's spawn points are world positions.
         private static readonly Vector3 ArenaPosition = Vector3.zero;
 
         [MenuItem("BeatCatch/Beat Melee/Build All")]
@@ -98,6 +154,7 @@ namespace BeatCatch.EditorTools
                 new Motion("Walk", "walk", loop: true, moving: true),
                 new Motion("Attack", PlayerAttackClip, trigger: "Attack"),
                 new Motion("Slam", MonsterSlamClip, trigger: "Slam"),
+                new Motion("Circle", CircleBaseClip, trigger: "Circle"),
                 new Motion("Charge", ChargeClip, trigger: "Charge"),
                 new Motion("Shoot", "holding-right-shoot", trigger: "Shoot"),
                 new Motion("Hit", "fall", trigger: "Hit"),
@@ -191,39 +248,46 @@ namespace BeatCatch.EditorTools
             // how close the player can stand); the body radius follows from it.
             var rows = new[]
             {
-                new { animal = "Bull", file = "SkeletonWarrior", id = "bull", name = "성난 황소", len = 5.0f, charge = true,
-                    desc = "들판을 지키는 커다란 황소. 고개를 숙이고 돌진해 뿔로 들이받는다.",
-                    habitat = "바람이 센 고원의 목초지",
-                    traits = "원형 공격 다음에 일자로 돌진하고, 그다음 부채꼴로 공격한다\n돌진은 아주 빨라서 방어하거나 미리 옆으로 피해야 한다",
-                    hp = 150, reach = 7.8f, fan = 9.6f, chp = 90, creach = 3.2f, cswing = 4, cdmg = 5, crr = 8f, crd = 3 },
-                new { animal = "Deer", file = "SkeletonMinion", id = "deer", name = "날쌘 사슴", len = 4.2f, charge = false,
-                    desc = "숲 가장자리를 무리 지어 다니는 사슴. 몸이 가볍고 뒷발차기가 매섭다.",
-                    habitat = "안개 낀 숲 가장자리",
-                    traits = "몸이 가장 가볍다\n공격 사거리가 짧다",
-                    hp = 150, reach = 5.5f, fan = 7f, chp = 80, creach = 2.6f, cswing = 2, cdmg = 5, crr = 7f, crd = 3 },
-                new { animal = "Stag", file = "SkeletonMage", id = "stag", name = "숲의 수사슴", len = 4.8f, charge = false,
-                    desc = "커다란 뿔을 가진 숲의 우두머리 수사슴. 뿔을 휘둘러 넓게 쓸어낸다.",
-                    habitat = "고목이 늘어선 깊은 숲",
-                    traits = "뿔이 커서 부채꼴 사거리가 가장 길다\n동료가 되면 멀리서도 공격한다",
-                    hp = 150, reach = 6.5f, fan = 11f, chp = 80, creach = 4.5f, cswing = 4, cdmg = 5, crr = 10f, crd = 5 },
-                new { animal = "Alpaca", file = "SkeletonRogue", id = "alpaca", name = "고집쟁이 알파카", len = 4.0f, charge = false,
-                    desc = "털이 복슬복슬한 알파카. 얌전해 보이지만 화나면 박치기와 발차기를 가리지 않는다.",
-                    habitat = "높은 산의 돌밭",
-                    traits = "몸집이 작고 재빠르다\n원형 공격 반경이 좁다",
-                    hp = 150, reach = 6f, fan = 8f, chp = 80, creach = 2.8f, cswing = 2, cdmg = 5, crr = 8f, crd = 3 },
-                new { animal = "Horse", file = "Ogre", id = "horse", name = "야생마", len = 5.2f, charge = false,
-                    desc = "길들여지지 않은 야생마. 앞발을 들어 땅을 내리찍으면 주변이 흔들린다.",
-                    habitat = "강을 따라 펼쳐진 넓은 초원",
-                    traits = "몸이 가장 길다\n충격파 반경이 넓다",
-                    hp = 150, reach = 7f, fan = 9f, chp = 90, creach = 3.8f, cswing = 4, cdmg = 5, crr = 7f, crd = 3 },
+                // All made in Blender. The roster order is the order of their HP: a weaker animal comes before a stronger one.
+                new { animal = "Rabbit", file = "", id = "rabbit", name = "탐험가 토끼", len = 1.3f,
+                    attacks = new[] { BeatMonster.AttackKind.Fan },
+                    desc = "고글을 쓰고 배낭을 멘 토끼. 작아도 주먹 한 방이 매섭다.",
+                    habitat = "캠프 가까운 풀밭",
+                    traits = "몸집이 가장 작고 재빠르다\n부채꼴 주먹 공격만 한다",
+                    hp = 30, reach = 4.4f, fan = 6.2f, chp = 60, creach = 2.2f, cswing = 2, cdmg = 5, crr = 9f, crd = 3 },
+                new { animal = "Boar", file = "", id = "boar", name = "가시 멧돼지", len = 3.4f,
+                    attacks = new[] { BeatMonster.AttackKind.Fan, BeatMonster.AttackKind.Charge },
+                    desc = "등에 가시가 돋고 머리에 투구를 쓴 멧돼지. 엄니를 낮추고 곧장 들이받는다.",
+                    habitat = "가시덤불이 우거진 골짜기",
+                    traits = "부채꼴로 들이받고, 이어서 일자로 돌진한다\n돌진이 빨라서 방어하거나 옆으로 피해야 한다",
+                    hp = 50, reach = 6f, fan = 8f, chp = 90, creach = 2.8f, cswing = 3, cdmg = 5, crr = 7f, crd = 3 },
+                new { animal = "SpiritDeer", file = "", id = "spiritdeer", name = "숲의 정령 사슴", len = 2.6f,
+                    attacks = new[] { BeatMonster.AttackKind.Circle, BeatMonster.AttackKind.Charge },
+                    desc = "수정이 박힌 가지뿔과 덩굴 목걸이를 가진 정령 사슴. 땅을 구르면 숲이 함께 흔들린다.",
+                    habitat = "이끼 낀 고목의 숲",
+                    traits = "땅을 구르며 주변을 넓게 흔들고, 이어서 일자로 돌진한다\n동료가 되면 멀리서도 공격한다",
+                    hp = 80, reach = 5.8f, fan = 10.5f, chp = 80, creach = 3.6f, cswing = 4, cdmg = 5, crr = 10f, crd = 4 },
+                new { animal = "Wolf", file = "", id = "wolf", name = "방랑 늑대", len = 3.6f,
+                    attacks = new[] { BeatMonster.AttackKind.Fan, BeatMonster.AttackKind.Charge, BeatMonster.AttackKind.Circle },
+                    desc = "가죽 갑옷과 안장 가방을 두른 푸른 늑대. 등의 가시를 곤두세우고 매섭게 물어뜯는다.",
+                    habitat = "달빛이 비치는 숲길",
+                    traits = "부채꼴로 물어뜯고, 돌진한 뒤, 울부짖어 주변을 넓게 휩쓴다\n동료가 되면 자주 공격한다",
+                    hp = 120, reach = 6.2f, fan = 8.4f, chp = 80, creach = 3f, cswing = 3, cdmg = 5, crr = 8f, crd = 3 },
+                new { animal = "Bear", file = "", id = "bear", name = "철갑 곰", len = 2.6f,
+                    attacks = new[] { BeatMonster.AttackKind.Fan, BeatMonster.AttackKind.Circle },
+                    desc = "어깨와 가슴에 철갑을 두른 곰. 두 앞발을 높이 들어 내리찍는다.",
+                    habitat = "폐허가 된 산길",
+                    traits = "부채꼴로 후려치고, 이어서 내리찍어 주변을 넓게 덮친다\n내리찍기가 느려서 타이밍이 잘 보인다\n동료가 되면 체력이 가장 든든하다",
+                    hp = 180, reach = 7.4f, fan = 8.8f, chp = 120, creach = 3.2f, cswing = 4, cdmg = 5, crr = 7f, crd = 3 },
             };
             var result = new MonsterAsset[rows.Length];
             for (int i = 0; i < rows.Length; i++)
             {
                 var r = rows[i];
-                string gltf = AnimalFolder + r.animal + ".gltf";
+                var model = ModelOf(r.animal);
+                string gltf = model.Path;
                 SetGlbAnimationMethod(gltf);
-                string ctrlPath = BuildAnimalOverride(r.animal, gltf);
+                string ctrlPath = BuildAnimalOverride(r.animal, gltf, model);
                 // The def asset keeps its GUID (scene and save data point at it); an old skeleton file is renamed.
                 string path = $"{MonsterDefFolder}/{r.animal}.asset";
                 string oldPath = $"{MonsterDefFolder}/{r.file}.asset";
@@ -253,14 +317,20 @@ namespace BeatCatch.EditorTools
                 so.FindProperty("reachM").floatValue = r.reach;
                 so.FindProperty("fanRangeM").floatValue = r.fan;
                 so.FindProperty("bodyRadiusM").floatValue = body;
-                so.FindProperty("slamClip").stringValue = AnimalSlamClip;
-                so.FindProperty("canCharge").boolValue = r.charge;
+                var attacks = so.FindProperty("attacks");
+                attacks.arraySize = r.attacks.Length;
+                for (int a = 0; a < r.attacks.Length; a++) attacks.GetArrayElementAtIndex(a).enumValueIndex = (int)r.attacks[a];
+                so.FindProperty("fanClip").stringValue = model.Fan ?? "";
+                so.FindProperty("fanHitSec").floatValue = model.Fan != null ? model.FanBlow : BeatMonster.SlamLeadSec;
+                so.FindProperty("circleClip").stringValue = model.Circle ?? "";
+                so.FindProperty("circleHitSec").floatValue = model.Circle != null ? model.CircleBlow : BeatMonster.SlamLeadSec;
                 so.FindProperty("companionHp").intValue = r.chp;
                 so.FindProperty("companionReachM").floatValue = r.creach;
                 so.FindProperty("companionSwingBeats").intValue = r.cswing;
                 so.FindProperty("companionDamage").intValue = r.cdmg;
                 so.FindProperty("companionRangedReachM").floatValue = r.crr;
                 so.FindProperty("companionRangedDamage").intValue = r.crd;
+                so.FindProperty("companionShotHitSec").floatValue = model.ShotRelease;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(def);
                 result[i] = new MonsterAsset { glb = gltf, ctrl = ctrlPath, def = def };
@@ -270,14 +340,18 @@ namespace BeatCatch.EditorTools
             return result;
         }
 
-        // An override of the shared character controller with this animal's clips (states, triggers and WalkDir stay shared).
-        private static string BuildAnimalOverride(string animal, string gltf)
+        private static string BuildAnimalOverride(string animal, string gltf, AnimalModel model)
         {
             if (!AssetDatabase.IsValidFolder(AnimalCtrlFolder))
                 AssetDatabase.CreateFolder("Assets/_Project/Animations/Controllers", "Animals");
+            return BuildOverride($"{AnimalCtrlFolder}/{animal}.overrideController", gltf, AnimalClips(model));
+        }
+
+        // An override of the shared character controller with a model's own clips (states, triggers and WalkDir stay shared).
+        private static string BuildOverride(string path, string gltf, (string from, string to)[] clipMap)
+        {
             var baseCtrl = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(CharCtrl);
             var clips = AssetDatabase.LoadAllAssetsAtPath(gltf).OfType<AnimationClip>().ToDictionary(c => c.name);
-            string path = $"{AnimalCtrlFolder}/{animal}.overrideController";
             var ovr = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(path);
             if (ovr == null)
             {
@@ -289,8 +363,8 @@ namespace BeatCatch.EditorTools
             ovr.GetOverrides(pairs);
             for (int i = 0; i < pairs.Count; i++)
             {
-                var (_, to) = AnimalClipMap.FirstOrDefault(m => m.from == pairs[i].Key.name);
-                if (to == null) throw new System.Exception($"No animal clip mapped for '{pairs[i].Key.name}'");
+                var (_, to) = clipMap.FirstOrDefault(m => m.from == pairs[i].Key.name);
+                if (to == null) throw new System.Exception($"No clip mapped for '{pairs[i].Key.name}' in {path}");
                 if (!clips.TryGetValue(to, out var clip)) throw new System.Exception($"Clip '{to}' not found in {gltf}");
                 pairs[i] = new System.Collections.Generic.KeyValuePair<AnimationClip, AnimationClip>(pairs[i].Key, clip);
             }
@@ -300,21 +374,24 @@ namespace BeatCatch.EditorTools
             return path;
         }
 
-        // Adds the Charge state (trigger "Charge", back to Idle when done) to the existing shared controller, keeping
-        // everything else in it (Build All makes it from scratch with the state already in).
-        private static void EnsureChargeState()
+        // Adds the Charge and Circle states (a trigger each, back to Idle when done) to the existing shared controller,
+        // keeping everything else in it (Build All makes it from scratch with the states already in).
+        private static void EnsureChargeState() => EnsureOneShotState("Charge", ChargeClip);
+        private static void EnsureCircleState() => EnsureOneShotState("Circle", CircleBaseClip);
+
+        private static void EnsureOneShotState(string stateName, string clipName)
         {
             var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(CharCtrl);
             var sm = ctrl.layers[0].stateMachine;
-            if (sm.states.Any(st => st.state.name == "Charge")) return;
-            var clip = AssetDatabase.LoadAllAssetsAtPath(PlayerGlb).OfType<AnimationClip>().First(c => c.name == ChargeClip);
-            if (!ctrl.parameters.Any(pr => pr.name == "Charge")) ctrl.AddParameter("Charge", AnimatorControllerParameterType.Trigger);
-            var state = sm.AddState("Charge");
+            if (sm.states.Any(st => st.state.name == stateName)) return;
+            var clip = AssetDatabase.LoadAllAssetsAtPath(PlayerGlb).OfType<AnimationClip>().First(c => c.name == clipName);
+            if (!ctrl.parameters.Any(pr => pr.name == stateName)) ctrl.AddParameter(stateName, AnimatorControllerParameterType.Trigger);
+            var state = sm.AddState(stateName);
             state.motion = clip;
             state.writeDefaultValues = true;
             var any = sm.AddAnyStateTransition(state);
             any.hasExitTime = false; any.duration = 0.1f; any.canTransitionToSelf = false;
-            any.AddCondition(AnimatorConditionMode.If, 0, "Charge");
+            any.AddCondition(AnimatorConditionMode.If, 0, stateName);
             var idle = sm.states.First(st => st.state.name == "Idle").state;
             var back = state.AddTransition(idle);
             back.hasExitTime = true; back.exitTime = 0.95f; back.duration = 0.1f;
@@ -329,7 +406,7 @@ namespace BeatCatch.EditorTools
             finally { Object.DestroyImmediate(go); }
         }
 
-        // Swaps only the wild monsters in the scene (bodies, defs, Animator overrides); the player, road, controller
+        // Swaps only the wild monsters in the scene (bodies, defs, Animator overrides); the player, island, controller
         // settings and the shared character controller stay as they are.
         // The tutorial is shown once per machine (PlayerPrefs); this brings it back for the next Play.
         [MenuItem("BeatCatch/Beat Melee/Show Tutorial Again")]
@@ -354,6 +431,8 @@ namespace BeatCatch.EditorTools
                 if (old != null) Object.DestroyImmediate(old.gameObject);
             }
             EnsureChargeState();
+            EnsureCircleState();
+            BuildOverride(ArcherCtrl, ArcherGlb, ArcherClipMap);   // picks up the new Circle state
             var defs = BuildMonsterDefs();
             roster.arraySize = defs.Length;
             for (int i = 0; i < defs.Length; i++)
@@ -367,10 +446,52 @@ namespace BeatCatch.EditorTools
                 e.FindPropertyRelative("body").objectReferenceValue = go.AddComponent<BeatCharacter>();
                 e.FindPropertyRelative("ai").objectReferenceValue = go.AddComponent<BeatMonster>();
             }
+            // The run starts with the rabbit as its one companion (the tutorial needs an animal to command) and ends once
+            // every animal has been captured.
+            var starters = so.FindProperty("starterIds");
+            starters.arraySize = 1;
+            starters.GetArrayElementAtIndex(0).stringValue = "rabbit";
+            so.FindProperty("monstersBeforeFinish").intValue = defs.Length;
+            so.FindProperty("companionScale").floatValue = 0.6f;   // a captured animal is drawn at 60% of its wild size
             so.ApplyModifiedPropertiesWithoutUndo();
+            ApplyColliders(ctrl);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             Debug.Log($"BeatMeleeSetup: {defs.Length} monsters rebuilt.");
+        }
+
+        // The player's body under the battle root: the archer GLB, its Animator and BeatCharacter.
+        private static BeatCharacter CreatePlayer(Transform root)
+        {
+            SetGlbAnimationMethod(ArcherGlb);
+            BuildOverride(ArcherCtrl, ArcherGlb, ArcherClipMap);
+            var player = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(ArcherGlb), root);
+            player.name = "BeatPlayer";
+            player.transform.localPosition = Vector3.zero;
+            EnsureAnimator(player, ArcherCtrl);
+            return player.AddComponent<BeatCharacter>();
+        }
+
+        // Swaps only the player's body in the scene; monsters, island and controller settings stay as they are.
+        [MenuItem("BeatCatch/Beat Melee/Replace Player")]
+        public static void ReplacePlayer()
+        {
+            var scene = EditorSceneManager.OpenScene(FieldScene, OpenSceneMode.Single);
+            var ctrl = Object.FindAnyObjectByType<BeatBattleController>();
+            if (ctrl == null) throw new System.Exception("No BeatBattleController in " + FieldScene);
+            var so = new SerializedObject(ctrl);
+            var playerBody = so.FindProperty("playerBody");
+            var old = playerBody.objectReferenceValue as BeatCharacter;
+            int order = old != null ? old.transform.GetSiblingIndex() : 0;
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var body = CreatePlayer(ctrl.transform);
+            body.transform.SetSiblingIndex(order);
+            playerBody.objectReferenceValue = body;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            ApplyColliders(ctrl);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("BeatMeleeSetup: player replaced.");
         }
 
         private static void PlaceInFieldScene()
@@ -383,12 +504,7 @@ namespace BeatCatch.EditorTools
             var root = new GameObject("BeatMelee");
             root.transform.position = ArenaPosition;
 
-            var playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerGlb);
-            var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab, root.transform);
-            player.name = "BeatPlayer";
-            player.transform.localPosition = Vector3.zero;
-            EnsureAnimator(player, CharCtrl);
-            var pBody = player.AddComponent<BeatCharacter>();
+            var pBody = CreatePlayer(root.transform);
 
             // One GameObject per monster; the controller activates only the chosen one.
             var defs = BuildMonsterDefs();
@@ -430,191 +546,186 @@ namespace BeatCatch.EditorTools
             ctrl.SetReferences(
                 AssetDatabase.LoadAssetAtPath<BeatGameConfig>(ConfigAsset),
                 pBody, slots, fx, metro, mainCam);
+            ApplyColliders(ctrl);
 
             EditorUtility.SetDirty(root);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
         }
 
-        private const string NatureKit = "Assets/ThirdParty/Kenney/NatureKit/";
-        private const float RoadStartX = -20f;    // some road behind the player spawn at x = 0
-        private const float PastFinishM = 12f;    // a little road after the finish line
-        private static readonly float RoadLengthM = BeatBattleController.DefaultFinishX - RoadStartX + PastFinishM;   // runs along +X
-        private const float FloorTopY = 0.02f;    // top of the path tiles (the characters stand at y = 0)
-        private const float ClearLaneHalfWidthM = 2.0f;   // no props this close to the road centre
-        private const int FloorTilesAcross = 3;            // path tile in the middle, grass tiles beside it
-        private const float PropEdgeMarginM = 1.0f;       // keep props this far inside the tile edge (clear of the wall)
-        private const float PropSpacingM = 4f;            // one prop per side about every 4 m
+        private const string IslandGlb = "Assets/_Project/Art/Map/map_final.glb";
+        private const string TerrainNode = "map_terrain";
+        private const string BridgeDeckNode = "prop_bridge_col";   // the bridge's collision mesh is its deck: ground, not a blocker
+        private const string CollisionSuffix = "_col";
+        private const float FitSearchM = 5f;                       // how far a spawn marker may move to give its monster room
 
-        // Long road toward +X from the battle start, built from Kenney Nature Kit pieces.
-        // Re-runnable: replaces the previous "Road" root. Only scene objects are added.
-        [MenuItem("BeatCatch/Beat Melee/Build Road")]
-        public static void BuildRoad()
+        // The island: the map built in Blender (a glTF with the terrain, the water, the props, their collision meshes and
+        // the Spawn_* markers). Re-runnable: replaces the previous "Island" and the old "Road".
+        [MenuItem("BeatCatch/Beat Melee/Build Island")]
+        public static void BuildIsland()
         {
             var scene = EditorSceneManager.OpenScene(FieldScene, OpenSceneMode.Single);
-            var old = GameObject.Find("Road");
-            if (old != null) Object.DestroyImmediate(old);
-            var root = new GameObject("Road");
-
-            // The floor is ground_pathStraight tiles only, scaled up with the monsters (their average scale; the player is 1x),
-            // so far fewer tiles cover the road.
-            // The floor is FloorTilesAcross tiles wide: the path tile in the middle and plain grass tiles on both sides,
-            // so the dirt strip keeps its width while the player has room to step sideways (WASD).
-            float pathScale = AverageMonsterScale();
-            float tileLen = 0f, tileWidth = 0f;
-            float placed = 0f;
-            int tiles = 0;
-            while (placed < RoadLengthM)
-            {
-                var path = Spawn("ground_pathStraight", root.transform, new Vector3(RoadStartX + placed, 0f, 0f), 90f);
-                path.transform.localScale *= pathScale;
-                Bounds pb = RendererBounds(path);
-                if (tileLen == 0f) { tileLen = pb.size.x; tileWidth = pb.size.z; }   // measured once (yaw 90 puts the length on X)
-                // Centre on its slot with its top at floor level, whatever the scaled thickness is.
-                path.transform.position += new Vector3(RoadStartX + placed + tileLen / 2f - pb.center.x, FloorTopY - pb.max.y, -pb.center.z);
-                tiles++;
-                for (int lane = 1; lane <= FloorTilesAcross / 2; lane++)
-                    foreach (int side in new[] { -1, 1 })
-                    {
-                        var grass = Spawn("ground_grass", root.transform, Vector3.zero, 90f);
-                        grass.transform.localScale *= pathScale;
-                        Bounds gb = RendererBounds(grass);
-                        // Stretch to exactly one path tile in case the grass tile is a different size.
-                        Vector3 k = new(tileLen / gb.size.x, 1f, tileWidth / gb.size.z);
-                        grass.transform.localScale = Vector3.Scale(grass.transform.localScale, new Vector3(k.z, 1f, k.x));
-                        gb = RendererBounds(grass);
-                        float zc = side * lane * tileWidth;
-                        grass.transform.position += new Vector3(RoadStartX + placed + tileLen / 2f - gb.center.x, FloorTopY - gb.max.y, zc - gb.center.z);
-                        tiles++;
-                    }
-                placed += tileLen;
-            }
-            float floorWidth = tileWidth * FloorTilesAcross;
-            Debug.Log($"BeatMeleeSetup: {tiles} floor tiles x{pathScale:0.0} ({tileLen:0.0} m x {tileWidth:0.0} m each, floor {floorWidth:0.0} m wide).");
-
-            // Walls along both edges so nobody walks off the floor. Same scale as the tiles: a segment is one tile long,
-            // and the wall stands ~1.6x the player's height, about half a monster and clearly lower than the trees.
-            float wallLen = 0f, wallThick = 0f;
-            int walls = 0;
-            foreach (int side in new[] { -1, 1 })
-                for (float wx = 0f; wx < RoadLengthM; wx += wallLen > 0f ? wallLen : float.MaxValue)
-                {
-                    var wall = Spawn("fence_planks", root.transform, new Vector3(RoadStartX + wx, 0f, 0f), 0f);
-                    wall.transform.localScale *= pathScale;
-                    Bounds wb = RendererBounds(wall);
-                    if (wallLen == 0f) { wallLen = wb.size.x; wallThick = wb.size.z; }
-                    float zc = side * (floorWidth / 2f - wallThick / 2f);   // flush with the floor edge, inside it
-                    wall.transform.position += new Vector3(RoadStartX + wx + wallLen / 2f - wb.center.x, FloorTopY - wb.min.y, zc - wb.center.z);
-                    walls++;
-                }
-            Debug.Log($"BeatMeleeSetup: {walls} wall segments x{pathScale:0.0} ({wallLen:0.0} m long, {wallThick:0.0} m thick).");
-
-            // Trees, rocks and grass tufts scattered at random on the tiles, from a fixed seed so rebuilds match.
-            // The middle strip stays clear: the player, the monsters and the party walk there.
-            var rng = new System.Random(7);
-            string[] props = { "tree_default", "tree_cone", "tree_default", "rock_largeA", "grass_large" };
-            float edge = floorWidth / 2f - PropEdgeMarginM;
-            int placedProps = 0;
-            for (float x = RoadStartX + 2f; x < RoadStartX + RoadLengthM; x += PropSpacingM)
-                foreach (int side in new[] { -1, 1 })
-                {
-                    string name = props[rng.Next(props.Length)];
-                    float z = side * Mathf.Lerp(Mathf.Max(ClearLaneHalfWidthM, tileWidth / 2f), edge, (float)rng.NextDouble());
-                    float jitterX = ((float)rng.NextDouble() - 0.5f) * PropSpacingM;
-                    Spawn(name, root.transform, new Vector3(x + jitterX, FloorTopY, z), (float)rng.NextDouble() * 360f);
-                    placedProps++;
-                }
-            Debug.Log($"BeatMeleeSetup: {placedProps} props on the path tiles (clear strip +-{ClearLaneHalfWidthM:0.0} m).");
-
-            BuildFinishLine(root.transform, BeatBattleController.DefaultFinishX, floorWidth - 2f * wallThick, pathScale);
-
-            // The controller keeps the player on this floor (inside the walls, one body radius in).
             var ctrl = Object.FindAnyObjectByType<BeatBattleController>();
-            if (ctrl != null)
+            if (ctrl == null) throw new System.Exception("No BeatBattleController in " + FieldScene);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(IslandGlb);
+            if (prefab == null) throw new System.Exception("Missing " + IslandGlb);
+
+            foreach (var n in new[] { "Road", "Island" })
             {
-                var so = new SerializedObject(ctrl);
-                so.FindProperty("roadMinX").floatValue = RoadStartX + 1f;
-                so.FindProperty("roadMaxX").floatValue = RoadStartX + placed - 1f;
-                so.FindProperty("roadHalfWidthM").floatValue = floorWidth / 2f - wallThick - 0.5f;
-                so.ApplyModifiedPropertiesWithoutUndo();
-                Debug.Log($"BeatMeleeSetup: walkable floor x {RoadStartX + 1f:0.0}..{RoadStartX + placed - 1f:0.0}, z +-{floorWidth / 2f - wallThick - 0.5f:0.0}.");
+                var old = GameObject.Find(n);
+                if (old != null) Object.DestroyImmediate(old);
             }
-            else Debug.LogWarning("BeatMeleeSetup: no BeatBattleController in the scene; the walkable floor was not set.");
+            var island = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            island.name = "Island";
+            island.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+
+            ApplyColliders(ctrl);
+            ApplySpawns(ctrl, island);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log("BeatMeleeSetup: road built.");
+            Debug.Log("BeatMeleeSetup: island built.");
         }
 
-        // Finish line: a chequered strip across the road and a red gate over it, sized with the monsters
-        // (the gate stands about as tall as one). Primitives with three small material assets.
-        private static void BuildFinishLine(Transform parent, float x, float width, float scale)
+        // Where the player starts, where the monsters wait (nearest to the start first) and the portal, from the map's
+        // Spawn_* markers. A monster waiting where it does not fit moves to the nearest place it does (reported).
+        private static void ApplySpawns(BeatBattleController ctrl, GameObject island)
         {
-            var white = FinishMaterial("FinishWhite", Color.white);
-            var dark = FinishMaterial("FinishDark", new Color(0.1f, 0.1f, 0.12f));
-            var red = FinishMaterial("FinishRed", new Color(0.85f, 0.15f, 0.15f));
+            Vector3? start = null, portal = null;
+            var sites = new System.Collections.Generic.List<Vector3>();
+            var siteNames = new System.Collections.Generic.Dictionary<Vector3, string>();
+            foreach (var t in island.GetComponentsInChildren<Transform>(true))
+            {
+                if (!t.name.StartsWith("Spawn_")) continue;
+                if (t.name == "Spawn_Player") start = t.position;
+                else if (t.name == "Spawn_Portal") portal = t.position;
+                else { sites.Add(t.position); siteNames[t.position] = t.name.Substring("Spawn_".Length); }
+            }
+            if (start == null || portal == null || sites.Count == 0)
+                throw new System.Exception("The island needs Spawn_Player, Spawn_Portal and at least one more Spawn_* marker.");
 
-            var group = new GameObject("FinishLine");
-            group.transform.SetParent(parent, false);
+            var so = new SerializedObject(ctrl);
+            float biggest = 0f;
+            var roster = so.FindProperty("roster");
+            for (int i = 0; i < roster.arraySize; i++)
+            {
+                var def = roster.GetArrayElementAtIndex(i).FindPropertyRelative("def").objectReferenceValue as BeatMonsterDef;
+                if (def != null) biggest = Mathf.Max(biggest, def.BodyRadiusM);
+            }
 
-            const float cell = 0.75f;
-            int cols = Mathf.Max(2, Mathf.RoundToInt(width / cell));
-            const int rows = 3;
-            for (int r = 0; r < rows; r++)
-                for (int c = 0; c < cols; c++)
+            var ground = ReadColliders(so.FindProperty("groundColliders"));
+            var blockers = ReadColliders(so.FindProperty("blockerColliders"));
+            Physics.SyncTransforms();
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            var grid = BeatIslandGrid.Bake(ground, blockers, start.Value);
+            Debug.Log($"BeatMeleeSetup: walkable grid baked in {timer.ElapsedMilliseconds} ms.");
+
+            var ordered = BeatCourse.ByDistanceFrom(start.Value, sites);
+            var report = new System.Text.StringBuilder();
+            var orderedNames = new string[ordered.Count];
+            for (int i = 0; i < ordered.Count; i++)
+            {
+                string name = siteNames[ordered[i]];
+                orderedNames[i] = name;
+                float away = BeatMonster.DistFlat(start.Value, ordered[i]);
+                if (!grid.CanStand(ordered[i], biggest))
                 {
-                    var tile = Primitive(group.transform, "Check", PrimitiveType.Cube, (r + c) % 2 == 0 ? white : dark);
-                    tile.transform.localScale = new Vector3(cell, 0.04f, cell);
-                    tile.transform.position = new Vector3(x + (r - (rows - 1) / 2f) * cell, FloorTopY + 0.02f, (c - (cols - 1) / 2f) * cell);
+                    Vector3 fit = grid.PushOut(ordered[i], biggest, FitSearchM);
+                    if (!grid.CanStand(fit, biggest))
+                        throw new System.Exception($"Spawn_{name} {ordered[i]} has no room for the largest body ({biggest:0.0} m) within {FitSearchM:0} m.");
+                    report.Append($"\n  {name}: moved {BeatMonster.DistFlat(ordered[i], fit):0.0} m to fit a {biggest:0.0} m body");
+                    ordered[i] = fit;
+                }
+                report.Append($"\n  {i + 1}. {name} at {away:0} m");
+            }
+
+            so.FindProperty("playerStart").vector3Value = start.Value;
+            so.FindProperty("portal").vector3Value = portal.Value;
+            var array = so.FindProperty("encounterSites");
+            array.arraySize = ordered.Count;
+            for (int i = 0; i < ordered.Count; i++) array.GetArrayElementAtIndex(i).vector3Value = ordered[i];
+            var nameArray = so.FindProperty("encounterSiteNames");
+            nameArray.arraySize = orderedNames.Length;
+            for (int i = 0; i < orderedNames.Length; i++) nameArray.GetArrayElementAtIndex(i).stringValue = orderedNames[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log($"BeatMeleeSetup: start {start.Value}, portal {portal.Value} ({BeatMonster.DistFlat(start.Value, portal.Value):0} m), monster sites:{report}");
+        }
+
+        private static System.Collections.Generic.List<Collider> ReadColliders(SerializedProperty array)
+        {
+            var list = new System.Collections.Generic.List<Collider>();
+            for (int i = 0; i < array.arraySize; i++)
+                if (array.GetArrayElementAtIndex(i).objectReferenceValue is Collider c) list.Add(c);
+            return list;
+        }
+
+        [MenuItem("BeatCatch/Beat Melee/Set Up Colliders")]
+        public static void SetUpColliders()
+        {
+            var scene = EditorSceneManager.OpenScene(FieldScene, OpenSceneMode.Single);
+            var ctrl = Object.FindAnyObjectByType<BeatBattleController>();
+            if (ctrl == null) throw new System.Exception("No BeatBattleController in " + FieldScene);
+            ApplyColliders(ctrl);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
+        // Mesh colliders on the island (the terrain and the bridge deck are ground; every other *_col collision mesh blocks
+        // the way and is hidden), a body capsule on every character, and the controller's references to them. Re-runnable.
+        private static void ApplyColliders(BeatBattleController ctrl)
+        {
+            var ground = new System.Collections.Generic.List<Object>();
+            var blockers = new System.Collections.Generic.List<Object>();
+            var island = GameObject.Find("Island");
+            if (island != null)
+                foreach (var filter in island.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    bool isGround = filter.name == TerrainNode || filter.name == BridgeDeckNode;
+                    bool isCollision = filter.name.EndsWith(CollisionSuffix);
+                    if (!isGround && !isCollision) continue;
+                    if (!filter.TryGetComponent<MeshCollider>(out var mesh)) mesh = filter.gameObject.AddComponent<MeshCollider>();
+                    mesh.sharedMesh = filter.sharedMesh;
+                    if (isCollision && filter.TryGetComponent<MeshRenderer>(out var shown)) shown.enabled = false;
+                    (isGround ? ground : blockers).Add(mesh);
                 }
 
-            float height = 1.9f * scale;   // roughly a monster's height
-            float inner = width / 2f - 0.25f;
-            foreach (int side in new[] { -1, 1 })
+            var so = new SerializedObject(ctrl);
+            SetReferenceArray(so.FindProperty("groundColliders"), ground);
+            SetReferenceArray(so.FindProperty("blockerColliders"), blockers);
+
+            var config = (BeatGameConfig)so.FindProperty("config").objectReferenceValue;
+            var player = so.FindProperty("playerBody").objectReferenceValue as BeatCharacter;
+            if (player != null) Capsule(player.gameObject, config.PlayerBodyRadiusM, 1.8f, 1f);
+            var roster = so.FindProperty("roster");
+            for (int i = 0; i < roster.arraySize; i++)
             {
-                var post = Primitive(group.transform, "Post", PrimitiveType.Cube, red);
-                post.transform.localScale = new Vector3(0.5f, height, 0.5f);
-                post.transform.position = new Vector3(x, FloorTopY + height / 2f, side * inner);
+                var slot = roster.GetArrayElementAtIndex(i);
+                var def = slot.FindPropertyRelative("def").objectReferenceValue as BeatMonsterDef;
+                var body = slot.FindPropertyRelative("body").objectReferenceValue as BeatCharacter;
+                // The body is scaled to the monster's size when the fight starts.
+                if (def != null && body != null) Capsule(body.gameObject, def.BodyRadiusM, def.BodyRadiusM * 2f, def.Scale);
             }
-            var bar = Primitive(group.transform, "Bar", PrimitiveType.Cube, red);
-            bar.transform.localScale = new Vector3(0.5f, 0.6f, inner * 2f + 0.5f);
-            bar.transform.position = new Vector3(x, FloorTopY + height - 0.3f, 0f);
-            Debug.Log($"BeatMeleeSetup: finish line at x = {x:0.0} ({cols * cell:0.0} m wide, gate {height:0.0} m tall).");
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log($"BeatMeleeSetup: colliders set up ({ground.Count} ground, {blockers.Count} blockers).");
         }
 
-        private static GameObject Primitive(Transform parent, string name, PrimitiveType type, Material mat)
+        // A standing capsule `radius` x `height` metres on an object drawn at `scale`, foot at its pivot. A trigger: the
+        // movement code reads it, physics does not push anything.
+        private static CapsuleCollider Capsule(GameObject go, float radius, float height, float scale)
         {
-            var go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            go.transform.SetParent(parent, false);
-            Object.DestroyImmediate(go.GetComponent<Collider>());   // purely visual: nothing walks into physics here
-            go.GetComponent<Renderer>().sharedMaterial = mat;
-            return go;
+            if (!go.TryGetComponent<CapsuleCollider>(out var capsule)) capsule = go.AddComponent<CapsuleCollider>();
+            capsule.isTrigger = true;
+            capsule.direction = 1;
+            capsule.radius = radius / scale;
+            capsule.height = height / scale;
+            capsule.center = new Vector3(0f, height / 2f / scale, 0f);
+            return capsule;
         }
 
-        private static Material FinishMaterial(string name, Color color)
+        private static void SetReferenceArray(SerializedProperty array, System.Collections.Generic.List<Object> items)
         {
-            const string folder = "Assets/_Project/Art/Materials";
-            if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder("Assets/_Project/Art", "Materials");
-            string path = $"{folder}/{name}.mat";
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat == null)
-            {
-                mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                AssetDatabase.CreateAsset(mat, path);
-            }
-            mat.SetColor("_BaseColor", color);
-            EditorUtility.SetDirty(mat);
-            AssetDatabase.SaveAssets();
-            return mat;
-        }
-
-        // Average Scale of the monster definitions: how much bigger than the player (1x) the monsters are.
-        private static float AverageMonsterScale()
-        {
-            var defs = AssetDatabase.FindAssets("t:BeatMonsterDef", new[] { MonsterDefFolder })
-                .Select(g => AssetDatabase.LoadAssetAtPath<BeatMonsterDef>(AssetDatabase.GUIDToAssetPath(g))).ToArray();
-            return defs.Length > 0 ? defs.Average(d => d.Scale) : 1f;
+            array.arraySize = items.Count;
+            for (int i = 0; i < items.Count; i++) array.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
         }
 
         private static Bounds RendererBounds(GameObject go)
@@ -623,15 +734,6 @@ namespace BeatCatch.EditorTools
             var b = rs[0].bounds;
             foreach (var r in rs) b.Encapsulate(r.bounds);
             return b;
-        }
-
-        private static GameObject Spawn(string file, Transform parent, Vector3 pos, float yaw)
-        {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(NatureKit + file + ".glb");
-            if (prefab == null) throw new System.Exception($"Missing {NatureKit}{file}.glb");
-            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
-            go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
-            return go;
         }
 
         private static Animator EnsureAnimator(GameObject go, string ctrlPath)

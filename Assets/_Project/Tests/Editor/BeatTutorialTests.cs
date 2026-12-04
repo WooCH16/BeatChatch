@@ -109,11 +109,24 @@ namespace BeatCatch.Tests.Editor
         }
 
         [Test]
-        public void Text_SaysThePlayerShootsByItself_AndTheAnimalsFollowCommands()
+        public void Text_SaysAClickOpensTheFight_AndTheRabbitFollowsCommands()
         {
-            StringAssert.Contains("자동", AtStep(BeatTutorial.Step.Approach).Text);
-            StringAssert.Contains("동물", AtStep(BeatTutorial.Step.Melee).Text);
-            StringAssert.Contains("동물", AtStep(BeatTutorial.Step.Ranged).Text);
+            // The run starts with the rabbit as its one companion and five monsters standing in the field.
+            var approach = AtStep(BeatTutorial.Step.Approach).Text;
+            StringAssert.Contains("가까운 몬스터", approach);
+            StringAssert.Contains("사거리", approach);
+            StringAssert.Contains("좌클릭", approach);
+            StringAssert.Contains("토끼", approach);
+            StringAssert.Contains("동료 토끼", AtStep(BeatTutorial.Step.Melee).Text);
+            StringAssert.Contains("동료 토끼", AtStep(BeatTutorial.Step.Ranged).Text);
+        }
+
+        [Test]
+        public void Text_ExplainsHowAMonsterGoesGroggy_AndThrowsTheBallWithE()
+        {
+            StringAssert.Contains("체력", AtStep(BeatTutorial.Step.Groggy).Text);
+            StringAssert.Contains("그로기", AtStep(BeatTutorial.Step.Groggy).Text);
+            StringAssert.Contains("E키", AtStep(BeatTutorial.Step.Capture).Text);
         }
 
         [Test]

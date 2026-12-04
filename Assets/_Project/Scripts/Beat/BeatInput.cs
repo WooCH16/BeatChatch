@@ -20,6 +20,12 @@ namespace BeatCatch.Beat
         // Skips the first-fight tutorial: Enter, or the gamepad's left shoulder (south is the ↓ command). Built here
         // rather than in GameInputActions so it works without regenerating the wrapper; it can move there later.
         private readonly InputAction skipTutorial = new("SkipTutorial", InputActionType.Button);
+        // Left click or the gamepad's right trigger: the shot that opens a fight (the capture ball is Throw, E). Built here
+        // like skipTutorial.
+        private readonly InputAction fire = new("Fire", InputActionType.Button);
+        // Talks to the guide at the camp and turns the pages of what they say: F, or pressing the right stick. Built here
+        // like the two above.
+        private readonly InputAction interact = new("Interact", InputActionType.Button);
 
         public BeatInput()
         {
@@ -34,10 +40,14 @@ namespace BeatCatch.Beat
             }
             skipTutorial.AddBinding("<Keyboard>/enter");
             skipTutorial.AddBinding("<Gamepad>/leftShoulder");
+            fire.AddBinding("<Mouse>/leftButton");
+            fire.AddBinding("<Gamepad>/rightTrigger");
+            interact.AddBinding("<Keyboard>/f");
+            interact.AddBinding("<Gamepad>/rightStickPress");
         }
 
-        public void Enable() { actions.Beat.Enable(); skipTutorial.Enable(); }
-        public void Disable() { actions.Beat.Disable(); skipTutorial.Disable(); }
+        public void Enable() { actions.Beat.Enable(); skipTutorial.Enable(); fire.Enable(); interact.Enable(); }
+        public void Disable() { actions.Beat.Disable(); skipTutorial.Disable(); fire.Disable(); interact.Disable(); }
 
         // The command key (0..3 = left, up, right, down) pressed since the last EndFrame, or -1; `inputTime` is its
         // event time on the InputState clock.
@@ -52,13 +62,15 @@ namespace BeatCatch.Beat
         public void EndFrame() => pendingKey = -1;
 
         public bool Throw => actions.Beat.Throw.WasPressedThisFrame();
+        public bool Fire => fire.WasPressedThisFrame();
         public bool Pause => actions.Beat.Pause.WasPressedThisFrame();
-        public bool Dex => actions.Beat.Dex.WasPressedThisFrame();
+        public bool Escape => actions.Beat.Dex.WasPressedThisFrame();   // ESC (the action keeps its old name)
         public bool Title => actions.Beat.Title.WasPressedThisFrame();
         public bool StartGame => actions.Beat.StartGame.WasPressedThisFrame();
         public bool SkipTutorial => skipTutorial.WasPressedThisFrame();
+        public bool Interact => interact.WasPressedThisFrame();
 
-        // WASD or the left stick: x = sideways (A/D), y = toward / away from the monster (W/S). Shift held runs.
+        // WASD or the left stick: x = sideways (A/D), y = forward / back along the camera (W/S). Shift held runs.
         public Vector2 Move => actions.Beat.Move.ReadValue<Vector2>();
         public bool Run => actions.Beat.Run.IsPressed();
 
@@ -71,6 +83,8 @@ namespace BeatCatch.Beat
             for (int i = 0; i < commands.Length; i++) commands[i].performed -= handlers[i];
             actions.Dispose();
             skipTutorial.Dispose();
+            fire.Dispose();
+            interact.Dispose();
         }
     }
 }

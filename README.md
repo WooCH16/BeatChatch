@@ -12,14 +12,14 @@
 4. 몬스터 체력을 0으로 만들면 **그로기**가 됩니다. 이때 포획 볼을 던집니다.
 5. 잡은 새 종은 동료가 되어 함께 싸우고, 도감에 기록됩니다.
 
-첫 전투에서는 튜토리얼이 순서대로 안내합니다. 한 번 끝내거나 건너뛰면 다시 나오지 않습니다.
+게임을 새로 시작할 때마다 튜토리얼이 순서대로 안내합니다. Enter로 건너뛸 수 있습니다.
 
 ## 박자와 명령
 
 - 120 BPM이며 한 마디는 8박입니다.
 - 앞 4박은 북이 울리는 신호이고, 뒤 4박이 **입력 차례**입니다.
 - 입력 차례의 첫 박부터 **한 박에 한 키씩** 누릅니다.
-- 화면에 박자 표시가 없으므로 **소리를 켜고** 플레이하세요.
+- 전투 중에는 화면 오른쪽 가운데의 박자 칸(4칸 두 줄)이 박마다 빛납니다. 위 줄(초록)은 내가 입력할 박, 아래 줄(빨강)은 적의 박입니다. 북소리와 함께 맞추도록 **소리를 켜고** 플레이하세요.
 
 | 명령 | 입력 | 효과 |
 |---|---|---|
@@ -39,7 +39,9 @@
 | 명령 입력 | 방향키 | 십자키 또는 ABXY 버튼(같은 방향) |
 | 이동 / 달리기 | WASD / Shift | 왼쪽 스틱 / 스틱 누르기 |
 | 카메라 | 마우스 | 오른쪽 스틱 |
-| 포획 볼 던지기 | 좌클릭 | RT |
+| 사격 (몬스터 가까이에서 전투 시작) | 좌클릭 | RT |
+| 포획 볼 던지기 | E | RB |
+| 길잡이와 대화 · 보고 | F | 오른쪽 스틱 누르기 |
 | 보유 몬스터 · 도감 창 | Tab (위쪽 탭으로 전환) | 없음 |
 | 창 닫기 / 게임 종료 | ESC | Select |
 | 일시 정지 | P | Start |
@@ -53,7 +55,7 @@
 
 ```bash
 git lfs install
-git clone -b NewGameDev https://github.com/WooCH16/BeatChatch.git
+git clone https://github.com/WooCH16/BeatChatch.git
 ```
 
 1. Unity Hub에서 `BeatChatch` 폴더를 엽니다.
@@ -77,7 +79,6 @@ git clone -b NewGameDev https://github.com/WooCH16/BeatChatch.git
 
 - **테스트:** Window → General → Test Runner → EditMode
 - **직접 확인:** [스모크 테스트 시나리오](docs/smoke-test-beat-melee.md)
-- **튜토리얼 다시 보기:** 메뉴 BeatCatch → Beat Melee → Show Tutorial Again
 - **섬 맵 다시 만들기:** 맵 파일(`Assets/_Project/Art/Map/map_final.glb`)을 바꿨다면 메뉴 BeatCatch → Beat Melee → Build Island. 걸을 수 있는 칸 격자는 Play를 시작할 때 코드가 굽습니다(약 0.1초).
 - **콜라이더 다시 설정:** 캐릭터를 직접 바꿨다면 메뉴 BeatCatch → Beat Melee → Set Up Colliders
 - **로직 확인용 평지:** 이동·조우·포획·포털 확인은 메뉴 BeatCatch → Beat Melee → Build Test Field가 만드는 평지 장면(`BeatTestField`)에서 합니다.

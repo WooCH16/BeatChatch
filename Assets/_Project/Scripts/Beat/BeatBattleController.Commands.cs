@@ -7,9 +7,9 @@ namespace BeatCatch.Beat
     // Beat commands and the player's attacks: typed keys, the queued command, attack mode and hits on the monster.
     public sealed partial class BeatBattleController
     {
-        // Arrow keys typed one per beat. Each key must land on the next beat of the run. A wrong key, or a beat
-        // that passes with no key, fails the whole command; a stray off-beat press is just ignored.
-        // Once four keys match a pattern the attack is played.
+        // Arrow keys typed one per beat. Each key must land on the next beat of the run. A beat that passes with no
+        // key clears the typed keys; a wrong key or a stray off-beat press is just ignored (BeatCommandRunner.Press).
+        // Once four keys match a pattern the command runs on the beat of the 4th key.
         private void HandleCommandKeys(int key, double keyInputTime, double now)
         {
             // Input is ignored while the monster is down or the ball flies, so the combo waits instead of breaking.

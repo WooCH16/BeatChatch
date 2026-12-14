@@ -32,7 +32,7 @@ namespace BeatCatch.Beat
         public const int CommandLength = 4;
 
         // A measure is two turns: the game drums the call (beats 0-3, same drum each beat), then the player
-        // types the command back in silence (beats 4-7). Judged by ear only, nothing is shown on screen.
+        // types the command back in silence (beats 4-7). The beat grid on screen (BeatMeasureGrid) lights the current beat.
         public const int MeasureBeats = 8;
 
         // Position inside the measure. Floor-mod, because beat indexes are negative during the start lead-in.
